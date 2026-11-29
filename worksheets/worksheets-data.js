@@ -221,5 +221,17 @@ var worksheets = [
     saveAs: '행성우주과학_보충 자료_Ia형 초신성 그래프 한 장으로 읽기.pdf',
     pages:  1,
     bytes:  382884
+  },
+  {
+    unit:   'Ⅲ. 은하와 우주',
+    title:  '은하의 공간 분포와 우주 거대 구조',
+    note:   '소단원 내용 정리',
+    no:     8,
+    exam:   '기말고사',
+    file:   'final-08-galaxy-distribution.pdf',
+    added:  '2026-11-29',
+    saveAs: '행성우주과학_은하의 공간 분포와 우주 거대 구조.pdf',
+    pages:  2,
+    bytes:  189310
   }
 ];
