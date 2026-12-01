@@ -3,7 +3,7 @@
 // 오른쪽: 두 우주를 같은 배율로 늘리며 보낸 빛 — 늘 같은 파장, 출발한 곳만 다르다.
 // 장면은 z 를 바꿀 때 한 번만 만들고, 프레임마다 몇 개 요소의 속성만 바꾼다.
 import {
-  compare, journeyAt, OURS_HISTORY, speedAtTime, zAtTime, timeOfZ,
+  compare, journeyAt, journeyAtTime, OURS_HISTORY, speedAtTime, zAtTime, timeOfZ,
   TRANSITION_Z, EQUAL_SPEED_Z, EQUAL_DISTANCE_Z, EQUAL_BRIGHTNESS_Z, MPC_TO_100MLY,
 } from './journey.js';
 
@@ -197,55 +197,59 @@ function buildRace() {
   el('text', { x: clamp((c.startX + o.startX) / 2, 150, 490), y: yM - 8, 'text-anchor': 'middle', class: 't-m', fill: C.gold }, svg,
     Math.abs(pct) < 0.5 ? '출발한 곳이 거의 같다' : `우리 우주가 ${Math.abs(pct).toFixed(1)}% ${pct > 0 ? '더 멀리서' : '더 가까이서'}`);
   const legend = el('text', { x: 14, y: H - 12, class: 't-s', fill: C.mute }, svg, '세로 눈금 = 공간에 찍힌 눈금 (우주가 커지면 사이가 벌어짐)');
-  R = { lanes, xE, S, gap, legend };
+  const clock = el('text', { x: 320, y: tall ? 30 : 22, 'text-anchor': 'middle', class: 't-m', fill: '#fff' }, svg, '');
+  R = { lanes, xE, S, gap, legend, clock };
 }
 
 // ── 매 프레임 ───────────────────────────────────────────
 function update() {
-  const ae = 1 / (1 + K.z), a = Math.exp(Math.log(ae) * (1 - st.u));
-  const sent = st.phase !== 'ready';
-  const tall = small();
-  // 오른쪽
-  let stretch = 1;
+  // 공통 시계 T (지금으로부터 Gyr 전): 우리 우주의 빛이 먼저 출발하고, 등속 우주의 빛은 나중에 출발한다.
+  const tFirst = Math.max(K.ours.emit.lookbackGyr, K.coast.emit.lookbackGyr);
+  const T = st.phase === 'ready' ? tFirst : st.phase === 'arrived' ? 0 : tFirst * (1 - st.u);
+  const tall = small(), ae = 1 / (1 + K.z);
   const live = {};
   R.lanes.forEach((L) => {
-    const now = journeyAt(L.j, a);
-    stretch = now.stretch;
-    L.tg.setAttribute('transform', `translate(${R.xE} 0) scale(${a} 1) translate(${-R.xE} 0)`);
+    const te = L.j.emit.lookbackGyr, now = journeyAtTime(L.j, T);
+    const flying = st.phase !== 'ready' && now.phase !== 'waiting';
+    L.tg.setAttribute('transform', `translate(${R.xE} 0) scale(${now.a} 1) translate(${-R.xE} 0)`);
     const xS = R.xE - R.S * now.sourceMpc, xP = R.xE - R.S * now.photonMpc;
     L.sn.setAttribute('cx', xS);
-    L.trail.setAttribute('x1', xS); L.trail.setAttribute('x2', sent ? xP : xS);
+    L.trail.setAttribute('x1', xS); L.trail.setAttribute('x2', flying ? xP : xS);
     const lam = (tall ? 12 : 10) * now.stretch, len = Math.min(3 * lam, Math.max(0, xP - xS)), pts = [];
-    for (let i = 0; i <= 60; i++) { const s = i / 60 * len; pts.push([xP - s, L.y - 12 * Math.sin(2 * Math.PI * s / lam)]); }
-    L.wave.setAttribute('d', sent && len > 1 ? pathOf(pts) : '');
+    for (let i = 0; i <= 60; i++) { const q = i / 60 * len; pts.push([xP - q, L.y - 12 * Math.sin(2 * Math.PI * q / lam)]); }
+    L.wave.setAttribute('d', flying && len > 1 ? pathOf(pts) : '');
     L.wave.setAttribute('stroke', waveColor(400 * now.stretch));
     L.wTxt.setAttribute('x', clamp(xP - lam * 1.5, 90, 560));
-    L.wTxt.textContent = sent ? `파장 ${Math.round(400 * now.stretch)} nm` : '';
-    L.tTxt.textContent = sent ? `출발 뒤 ${(10 * now.elapsedGyr).toFixed(1)}억 년` : `출발: 약 ${Math.round(10 * L.j.emit.lookbackGyr)}억 년 전`;
-    // 왼쪽 그래프의 점 (두 우주는 늘 같은 크기 a, 시간만 다르다)
-    const tStart = 10 * L.j.emit.lookbackGyr, tNow = sent ? tStart - 10 * now.elapsedGyr : tStart;
+    L.wTxt.textContent = flying ? `파장 ${Math.round(400 * now.stretch)} nm` : '';
+    L.tTxt.textContent = st.phase === 'ready' ? `출발: 약 ${(10 * te).toFixed(1)}억 년 전`
+      : now.phase === 'waiting' ? `${(10 * (T - te)).toFixed(1)}억 년 뒤 출발` : `출발 뒤 ${(10 * now.elapsedGyr).toFixed(1)}억 년`;
+    // 왼쪽 그래프: 같은 시계라 두 점은 같은 가로 위치(시각)에 있다. 출발 전에는 출발점에서 기다린다.
+    const tStart = 10 * te, tNow = flying ? 10 * T : tStart;
     const dot = L.key === 'ours' ? G.dO : G.dC;
     dot.setAttribute('cx', G.xs(Math.min(tNow, T_MAX)));
     if (G.view === 'size') {
-      dot.setAttribute('cy', G.ys(now.a));
+      dot.setAttribute('cy', G.ys(flying ? now.a : ae));
     } else {
       const line = L.key === 'ours' ? G.eO : G.eC;
       line.setAttribute('x1', G.xs(Math.min(tStart, T_MAX))); line.setAttribute('x2', G.xs(Math.min(tStart, T_MAX)));
       dot.setAttribute('cy', G.ys(L.key === 'ours' ? speedAtTime(tNow) : 1));
       const r = L.key === 'ours' ? G.rO : G.rC, x0 = G.xs(Math.min(tStart, T_MAX)), x1 = G.xs(tNow);
-      r.setAttribute('x', x0); r.setAttribute('width', sent ? Math.max(0, x1 - x0) : 0);
+      r.setAttribute('x', x0); r.setAttribute('width', flying ? Math.max(0, x1 - x0) : 0);
     }
-    live[L.key] = { elapsed: 10 * now.elapsedGyr, grown: now.a - 1 / (1 + K.z) };
+    live[L.key] = { elapsed: flying ? 10 * now.elapsedGyr : 0, grown: flying ? now.a - ae : 0, waiting: !flying, stretch: now.stretch };
   });
   if (G.view === 'speed') {
-    G.areaTxt.textContent = sent ? `우리 우주 ${live.ours.grown.toFixed(2)} = 등속 ${live.coast.grown.toFixed(2)} (늘 같은 넓이)` : '빛을 보내면 넓이가 칠해집니다';
+    G.areaTxt.textContent = st.phase === 'ready' ? '빛을 보내면 넓이가 칠해집니다'
+      : st.phase === 'arrived' ? `우리 우주 ${live.ours.grown.toFixed(2)} = 등속 ${live.coast.grown.toFixed(2)} (도착하면 같은 넓이)`
+      : `지금까지 넓이: 우리 우주 ${live.ours.grown.toFixed(2)} · 등속 ${live.coast.grown.toFixed(2)} → 도착하면 같아짐`;
   }
+  R.clock.textContent = st.phase === 'ready' ? '같은 시계로 봅니다' : st.phase === 'arrived' ? '오늘 · 두 빛이 같은 파장으로 동시에 도착' : `공통 시계: 약 ${(10 * T).toFixed(0)}억 년 전`;
   R.gap.setAttribute('opacity', st.phase === 'arrived' ? 1 : 0.35);
   // 설명
-  $('result').innerHTML = table(live) + `<div class="explain">${explain(stretch)}</div>`;
+  $('result').innerHTML = table(live) + `<div class="explain">${explain(live)}</div>`;
   $('t-out').textContent = `약 ${Math.round(st.t)}억 년 전 (z = ${K.z.toFixed(2)})`;
   $('t').value = Math.round(st.t);
-  $('play').textContent = st.phase === 'travel' ? '빛이 오는 중…' : st.phase === 'arrived' ? '↺ 다시 보내기' : '▶ 두 우주에서 빛 보내기';
+  $('play').textContent = st.phase === 'travel' ? '빛이 오는 중…' : st.phase === 'arrived' ? '↺ 다시 보내기' : '▶ 빛 보내기 (오늘 동시에 도착)';
   document.querySelectorAll('#presets [data-z]').forEach((b) => b.setAttribute('aria-pressed', String(Math.abs(+b.dataset.z - K.z) < 0.02)));
 }
 
@@ -255,6 +259,8 @@ function table(live) {
     const j = K[key].emit, L = live[key], done = st.phase === 'arrived';
     const t = done ? 10 * j.lookbackGyr : L.elapsed;
     const grown = done ? 1 - 1 / (1 + K.z) : L.grown;
+    if (!done && L.waiting && st.phase === 'travel') return `<tr><th style="color:${color}">${name}</th><td colspan="2">아직 출발 전</td>`
+      + `<td><b>${(j.properMpc * MPC_TO_100MLY).toFixed(1)}</b>억 광년</td><td>—</td></tr>`;
     return `<tr><th style="color:${color}">${name}</th><td><b>${t.toFixed(1)}</b>억 년</td><td><b>${t.toFixed(1)}</b>억 광년</td>`
       + `<td><b>${(j.properMpc * MPC_TO_100MLY).toFixed(1)}</b>억 광년</td><td><b>${grown.toFixed(2)}</b></td></tr>`;
   };
@@ -278,15 +284,15 @@ function handoutLine() {
   return `<span class="handout">보충 자료처럼 <b>밝기</b>로 비교하면: 거리 지수 차이 <b>${sign}등급</b> → ${verdict}.${why}</span>`;
 }
 
-function explain(stretch) {
-  return explainMain(stretch) + (st.phase === 'arrived' ? handoutLine() : '');
+function explain(live) {
+  return explainMain(live) + (st.phase === 'arrived' ? handoutLine() : '');
 }
-function explainMain(stretch) {
+function explainMain(live) {
   const o = K.ours.emit, c = K.coast.emit, pct = (K.distanceRatio - 1) * 100;
   const dO = (o.properMpc * MPC_TO_100MLY).toFixed(1), dC = (c.properMpc * MPC_TO_100MLY).toFixed(1);
   const tO = (10 * o.lookbackGyr).toFixed(1), tC = (10 * c.lookbackGyr).toFixed(1), nm = Math.round(400 * (1 + K.z));
-  if (st.phase === 'ready') return `우리 우주에서 <b>약 ${Math.round(st.t)}억 년 전</b>에 출발한 빛(z = ${K.z.toFixed(2)})과, 등속 팽창 우주에서 <b>같은 파장</b>으로 도착하는 빛을 비교합니다. ▶ <b>두 우주에서 빛 보내기</b>를 눌러 보세요.`;
-  if (st.phase === 'travel') return `두 우주는 늘 같은 크기로 커지게 맞춰 두었습니다 → 두 빛의 파장은 <b>늘 같습니다</b>(지금 ${Math.round(400 * stretch)} nm). 왼쪽 그래프의 두 점을 보세요. 우리 우주는 <span style="color:${C.slow}">등속보다 느린 구간</span>을 지나는 동안 같은 만큼 커지는 데 <b>시간이 더 걸립니다</b>.`;
+  if (st.phase === 'ready') return `오늘 <b>같은 파장(${nm} nm, z = ${K.z.toFixed(2)})</b>으로 동시에 도착하는 두 빛을 비교합니다. 우리 우주의 빛은 약 ${tO}억 년 전, 등속 팽창 우주의 빛은 약 ${tC}억 년 전에 출발합니다. ▶ <b>빛 보내기</b>를 눌러 보세요.`;
+  if (st.phase === 'travel') return `<b>같은 시계</b>로 봅니다. 팽창이 느린 우리 우주는 같은 만큼 커지는 데 시간이 더 걸리므로, 우리 우주의 빛이 <b>먼저(약 ${tO}억 년 전)</b> 출발하고 등속 우주의 빛은 <b>${(tO - tC).toFixed(1)}억 년 뒤(약 ${tC}억 년 전)</b> 출발합니다. 지금 파장: 우리 우주 <b>${Math.round(400 * live.ours.stretch)} nm</b> · 등속 <b>${live.coast.waiting ? '출발 전' : Math.round(400 * live.coast.stretch) + ' nm'}</b> → 오늘 둘 다 <b>${nm} nm</b>로 동시에 도착합니다.`;
   const head = `두 빛 모두 <b>400 → ${nm} nm</b> = 우주가 같은 양만큼 커짐 → 속도 그래프의 <b>넓이가 같다</b>. 평균 높이(팽창 속도)가 낮은 우리 우주는 가로(시간)가 더 길어야 같은 넓이 → 빛이 <b>${tO}억 년</b> 동안 <b>${tO}억 광년</b>을 달려옴(등속 ${tC}).<br>`;
   if (st.t < T_ACC) return head + `<b style="color:${C.accel}">가속 팽창 시기</b>에 출발한 빛입니다. 이 시기 우리 우주는 등속 팽창보다 <b style="color:${C.slow}">느리게</b> 커졌습니다(분홍) → 같은 배율이 되는 데 오래 걸림 → <b>${pct.toFixed(1)}% 더 멀리서</b> 출발 → 예상보다 어둡다 = <b>멀게</b>. <span class="dim">(보충 자료 ②, 최근 가속 팽창)</span>`;
   if (st.t < T_EQV) return head + `<b style="color:${C.decel}">감속 팽창 시기</b>에 출발한 빛입니다. 이 시기에도 등속보다는 느렸지만, 과거로 갈수록 팽창이 다시 <b>빨라져</b> 등속에 가까워졌습니다(분홍 영역이 좁아짐) → '더 멀리서'의 차이(${pct.toFixed(1)}%)가 <b>더 커지지 않고</b>, 더 먼 초신성에서는 줄어듭니다. <span class="dim">(보충 자료 ③, 꺾임 = 과거 감속)</span>`;
