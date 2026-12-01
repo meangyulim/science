@@ -1,0 +1,5 @@
+{
+  "private": true,
+  "description": "이 폴더의 js/*.js 는 ES 모듈이다 (tests/redshift-lab-*.test.mjs 가 불러 쓴다).",
+  "type": "module"
+}
