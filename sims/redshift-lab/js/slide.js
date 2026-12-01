@@ -249,7 +249,8 @@ function update() {
   $('result').innerHTML = table(live) + `<div class="explain">${explain(live)}</div>`;
   $('t-out').textContent = `약 ${Math.round(st.t)}억 년 전 (z = ${K.z.toFixed(2)})`;
   $('t').value = Math.round(st.t);
-  $('play').textContent = st.phase === 'travel' ? '빛이 오는 중…' : st.phase === 'arrived' ? '↺ 다시 보내기' : '▶ 빛 보내기 (오늘 동시에 도착)';
+  $('play').textContent = st.phase === 'travel' ? (st.play ? '❚❚ 일시 정지' : '▶ 계속 재생') : st.phase === 'arrived' ? '↺ 다시 보내기' : '▶ 빛 보내기 (오늘 동시에 도착)';
+  $('stop').disabled = st.phase === 'ready';
   document.querySelectorAll('#presets [data-z]').forEach((b) => b.setAttribute('aria-pressed', String(Math.abs(+b.dataset.z - K.z) < 0.02)));
 }
 
@@ -303,17 +304,30 @@ function explainMain(live) {
 // ── 조작 ────────────────────────────────────────────────
 function rebuild() { buildGraph(); buildRace(); update(); }
 function choose(t, go) { setZFromTime(t); st.phase = 'ready'; st.u = 0; st.play = null; buildGraph(); buildRace(); update(); if (go) send(); }
-function send() { st.phase = 'travel'; st.u = 0; st.play = { t0: performance.now() }; update(); requestAnimationFrame(loop); }
+const DURATION = 9000;   // 빛이 출발해서 도착할 때까지 (ms)
+function send() { st.phase = 'travel'; st.u = 0; play(); }
+// 재생 / 일시 정지: 멈춘 자리(st.u)에서 다시 이어 간다
+function play() { st.play = { t0: performance.now() - st.u * DURATION }; update(); requestAnimationFrame(loop); }
+function pause() { st.play = null; update(); }
+function stop() { st.play = null; st.phase = 'ready'; st.u = 0; update(); }
 function loop(now) {
   if (!st.play) return;
-  const k = clamp((now - st.play.t0) / 8000, 0, 1);
+  const k = clamp((now - st.play.t0) / DURATION, 0, 1);
   st.u = k;
   if (k >= 1) { st.play = null; st.phase = 'arrived'; }
   update();
   if (st.play) requestAnimationFrame(loop);
 }
 $('t').addEventListener('input', (e) => { setZFromTime(+e.target.value); st.phase = 'arrived'; st.u = 1; st.play = null; if (st.view === 'size') buildGraph(); buildRace(); update(); });
-$('play').addEventListener('click', () => { if (st.phase !== 'travel') send(); });
+$('play').addEventListener('click', () => {
+  if (st.phase === 'travel') { if (st.play) pause(); else play(); }
+  else send();
+});
+$('stop').addEventListener('click', stop);
+document.addEventListener('keydown', (e) => {            // 스페이스: 재생 / 일시 정지
+  if (e.code !== 'Space' || /INPUT|BUTTON|SELECT|TEXTAREA/.test(e.target.tagName)) return;
+  e.preventDefault(); $('play').click();
+});
 document.querySelectorAll('#view [data-view]').forEach((b) => b.addEventListener('click', () => {
   st.view = b.dataset.view;
   document.querySelectorAll('#view [data-view]').forEach((x) => x.setAttribute('aria-pressed', String(x.dataset.view === st.view)));
