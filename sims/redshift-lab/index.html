@@ -1,0 +1,377 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#090c18">
+  <meta name="description" content="팽창하는 우주에서 빛의 파장이 늘어나는 모습을 보고, 가까운 초신성과 먼 초신성의 밝기를 등속 팽창 예상과 비교하는 시뮬레이션.">
+  <title>적색 편이 실험실 · 가까운 초신성은 왜 '멀게', 먼 초신성은 왜 '가깝게'</title>
+  <link rel="icon" href="./assets/tycho.webp" type="image/webp">
+  <link rel="stylesheet" href="./css/styles.css?v=20261201c">
+  <link rel="stylesheet" href="./css/lesson.css?v=20261201c">
+  <script type="module" src="./js/lesson.js?v=20261201c"></script>
+  <script type="module" src="./js/app.js?v=20261201c"></script>
+</head>
+<body>
+  <a class="skip-link" href="#light">빛의 파장 실험으로 건너뛰기</a>
+  <header class="site-header">
+    <div class="frame header-inner">
+      <a class="brand" href="#top" aria-label="적색 편이 실험실 처음으로">
+        <span class="brand-mark" aria-hidden="true"></span><span>적색 편이<span class="brand-accent"> 실험실</span></span>
+      </a>
+      <nav class="site-nav" aria-label="페이지 탐색">
+        <a href="#light" aria-current="location">빛의 파장</a>
+        <a href="#supernovae">초신성 비교</a>
+        <a href="#analysis-panel">더 알아보기</a>
+        <a href="#methods">원리 정리</a>
+      </nav>
+      <button class="button button-small reset-all" id="reset-all" type="button">
+        <span class="reset-icon" aria-hidden="true">↺</span> 초기화
+      </button>
+    </div>
+  </header>
+
+  <main id="top" class="frame">
+    <section id="light" class="light-lesson" aria-labelledby="light-title">
+      <header class="lesson-intro">
+        <h1 id="light-title">우주가 팽창하면 <em>빛의 파장도 길어집니다</em></h1>
+        <p>초신성에서 출발한 빛이 지구에 도착할 때까지, 공간의 눈금 한 칸과 빛의 마루 사이 간격(파장)이 함께 넓어지는 모습을 보세요. 우주가 커진 배율만큼 파장이 길어지는 것이 <b>적색 편이</b>입니다.</p>
+      </header>
+      <div class="stretch-card">
+        <div class="stretch-header">
+          <h2>초신성에서 지구까지</h2>
+          <div id="scene-select" class="segments scene-select" role="group" aria-label="초신성 선택">
+            <button type="button" data-scene="near" aria-pressed="true">가까운 초신성</button>
+            <button type="button" data-scene="far" aria-pressed="false">먼 초신성</button>
+          </div>
+        </div>
+
+        <div class="stretch-stage" id="stretch-stage">
+          <div class="scene-hud">
+            <div class="scene-era">
+              <span id="scene-phase" class="era-badge" data-era="accelerating">가속 팽창</span>
+              <span id="scene-epoch">약 50억 년 전</span>
+            </div>
+            <div class="scene-wavelength"><span>빛의 파장</span><strong id="scene-wavelength" class="mono">400 nm</strong></div>
+          </div>
+          <canvas id="space-canvas" class="space-canvas" role="img" aria-label="왼쪽 초신성에서 출발한 빛의 파형이 팽창하는 공간을 지나 오른쪽 지구에 도착합니다. 이동 중에 마루 사이의 간격이 넓어집니다.">초신성에서 지구로 이동하는 빛의 파형</canvas>
+          <div class="wave-reference">
+            <p><span>출발할 때 파장</span> <strong class="mono">400 nm</strong></p>
+            <canvas id="emission-canvas" role="img" aria-label="같은 배율로 본 출발할 때의 파형">출발할 때의 파형</canvas>
+          </div>
+        </div>
+
+        <div class="scene-controls">
+          <button id="scene-play" class="button play-button" type="button"><span class="play-icon" aria-hidden="true"></span><span id="scene-play-label">재생</span></button>
+          <button id="scene-rewind" class="button icon-button" type="button" title="출발 순간으로" aria-label="출발 순간으로">↺</button>
+          <div class="scene-scrubber">
+            <div class="scene-time-line">
+              <input id="scene-time" type="range" min="0" max="1000" value="0" aria-label="빛의 이동 시간">
+              <div class="scene-time-marks" aria-hidden="true"><span id="scene-turn-tick" hidden></span></div>
+            </div>
+            <div class="range-labels">
+              <span class="route-label"><img src="./assets/tycho.webp" width="16" height="16" alt=""> 초신성에서 출발</span>
+              <span class="route-label">지구에 도착 <span class="earth-mark" aria-hidden="true"></span></span>
+            </div>
+          </div>
+        </div>
+        <p class="scene-footnote" id="scene-footnote">위아래 파형을 같은 배율로 그렸습니다.</p>
+      </div>
+    </section>
+
+    <section id="supernovae" class="supernova-lesson" aria-labelledby="supernovae-title">
+      <header class="lesson-section-heading">
+        <h2 id="supernovae-title">가까운 초신성은 왜 ‘멀게’,<br class="narrow-break"> 먼 초신성은 왜 ‘가깝게’ 보일까요?</h2>
+        <p>우주는 오랫동안 <b>감속 팽창</b>하다가 약 61억 년 전부터 <b>가속 팽창</b>했습니다. 가까운 초신성의 빛은 가속 팽창 시기에만, 먼 초신성의 빛은 감속 팽창 시기에 출발해 두 시기를 모두 지나왔습니다.</p>
+      </header>
+
+      <div class="panel history-panel" id="history-panel">
+        <h3>빛이 지나온 팽창의 역사</h3>
+        <div class="history-chart" aria-label="가까운 빛과 먼 빛의 출발 시점을 비교한 시간축">
+          <div class="history-header">
+            <div class="history-eras">
+              <span class="era-deceleration">감속 팽창</span>
+              <span class="era-acceleration">가속 팽창</span>
+            </div>
+            <span class="history-turn" id="history-turn">약 60억 년 전</span>
+          </div>
+          <div class="history-row history-rate-row">
+            <div class="history-label"><strong>팽창 속도</strong><span>공간이 늘어나는 빠르기</span></div>
+            <div class="history-track">
+              <span class="history-track-turn" aria-hidden="true"></span>
+              <canvas id="history-rate" role="img" aria-label="과거에는 팽창 속도가 감소하고, 전환 뒤에는 증가합니다.">감속에서 가속으로 이어지는 팽창 속도 곡선</canvas>
+            </div>
+          </div>
+          <div class="history-row" data-history="near">
+            <div class="history-label"><strong>가까운 빛</strong><span id="near-emission">약 50억 년 전 출발</span></div>
+            <div class="history-track" aria-hidden="true">
+              <span class="history-track-turn"></span><span class="history-path"></span>
+              <span class="history-source"></span><span class="history-photon" hidden></span><span class="history-earth"></span>
+            </div>
+          </div>
+          <div class="history-row" data-history="far">
+            <div class="history-label"><strong>먼 빛</strong><span id="far-emission">약 102억 년 전 출발</span></div>
+            <div class="history-track" aria-hidden="true">
+              <span class="history-track-turn"></span><span class="history-path"></span>
+              <span class="history-source"></span><span class="history-photon" hidden></span><span class="history-earth"></span>
+            </div>
+          </div>
+          <div class="history-axis-labels" aria-hidden="true"><span>과거</span><span>오늘</span></div>
+        </div>
+        <p class="history-note">공간은 두 시기 모두 계속 늘어납니다. 감속 시기에는 늘어나는 빠르기가 점점 느려지다가, 전환 뒤부터는 점점 빨라집니다. 가장 느렸던 때가 바로 전환 시점입니다.</p>
+      </div>
+
+      <div class="lesson-brightness-heading">
+        <div>
+          <h3>밝기로 읽는 거리</h3>
+          <p>Ia형 초신성은 본래 밝기가 거의 같은 <b>표준 광원</b>입니다. 그래서 우주가 늘 같은 빠르기로 팽창했다면(<b>등속 팽창</b>) 보였을 밝기와 비교해, 실제가 더 어두우면 예상보다 <b>멀게</b>, 더 밝으면 예상보다 <b>가깝게</b> 보입니다.</p>
+        </div>
+      </div>
+      <div class="lesson-brightness-grid">
+        <article class="panel brightness-card" data-brightness="near">
+          <div class="brightness-top"><h4>가까운 초신성</h4><span>가속 팽창 시기만 지나옴</span></div>
+          <strong class="brightness-reading" aria-live="polite"></strong>
+          <div class="brightness-bars" aria-label="등속 팽창 예상과 비교한 밝기">
+            <div class="brightness-bar-row"><span class="brightness-reference-name">예상</span><div class="brightness-meter" aria-hidden="true"><span class="bar-reference"></span></div><span class="brightness-number mono">100%</span></div>
+            <div class="brightness-bar-row"><span>실제</span><div class="brightness-meter" aria-hidden="true"><span class="bar-observed"></span></div><span class="brightness-number relative-brightness mono"></span></div>
+          </div>
+        </article>
+        <article class="panel brightness-card" data-brightness="far">
+          <div class="brightness-top"><h4>먼 초신성</h4><span>감속 팽창 시기에 출발</span></div>
+          <strong class="brightness-reading" aria-live="polite"></strong>
+          <div class="brightness-bars" aria-label="등속 팽창 예상과 비교한 밝기">
+            <div class="brightness-bar-row"><span class="brightness-reference-name">예상</span><div class="brightness-meter" aria-hidden="true"><span class="bar-reference"></span></div><span class="brightness-number mono">100%</span></div>
+            <div class="brightness-bar-row"><span>실제</span><div class="brightness-meter" aria-hidden="true"><span class="bar-observed"></span></div><span class="brightness-number relative-brightness mono"></span></div>
+          </div>
+        </article>
+      </div>
+      <div class="lesson-explanation">
+        <p><b>가까운 초신성 → 예상보다 어둡다(멀다) → 최근 가속 팽창.</b> 같은 적색 편이는 우주가 같은 배율로 커지는 동안 온 빛이라는 뜻입니다. 최근 수십억 년 동안 팽창이 점점 빨라졌으니, 거꾸로 과거에는 지금보다 느리게 커졌습니다. 그래서 같은 배율만큼 커지는 데 시간이 더 걸렸고, 빛은 더 먼 길을 와서 예상보다 어둡게 보입니다.</p>
+        <p id="lesson-curvature"><b>먼 초신성 → 그 차이가 줄고, 결국 예상보다 밝다(가깝다) → 과거 감속 팽창.</b> 먼 초신성의 빛은 감속 팽창 시기에 출발해 그 시기도 지나왔습니다. 감속 시기에는 과거로 갈수록 팽창이 빨랐으므로 '예상보다 멂'이 점점 줄어들고, 약 86억 년 전보다 오래된 빛은 감속 시기의 영향이 더 커서 등속 팽창 예상보다 오히려 밝게, 즉 가깝게 보입니다. 그래도 실제 거리는 가까운 초신성보다 훨씬 멉니다.</p>
+      </div>
+    </section>
+
+    <details class="analysis-disclosure" id="analysis-panel">
+      <summary>더 알아보기 · 여러 우주 모형으로 거리와 밝기 비교하기</summary>
+      <div class="analysis-content">
+        <section id="experiment" class="experiment" aria-labelledby="controls-title">
+          <div class="section-heading">
+            <h2 id="controls-title">관측 조건</h2>
+            <span class="section-detail"><span class="fixed-icon" aria-hidden="true"></span> 모든 모형에 동일하게 적용</span>
+          </div>
+
+          <div class="panel controls">
+            <div class="control-grid">
+              <div class="control redshift-control">
+                <div class="control-top">
+                  <label for="redshift">관측한 적색 편이 <i>z</i></label>
+                  <input id="redshift-number" class="redshift-number mono" type="number" min="0.01" max="2.5" step="0.01" value="0.50" aria-label="관측한 적색 편이를 숫자로 입력">
+                </div>
+                <input id="redshift" type="range" min="0.01" max="2.5" step="0.01" value="0.50">
+                <div class="range-labels mono" aria-hidden="true"><span>0.01</span><span>2.50</span></div>
+              </div>
+              <div class="control spectrum-control">
+                <div class="spectrum-values">
+                  <div>
+                    <span class="control-label">출발할 때 파장</span>
+                    <strong class="mono emitted">400 <small>nm</small></strong>
+                  </div>
+                  <span class="spectrum-arrow" aria-hidden="true">⟶</span>
+                  <div>
+                    <span class="control-label">도착할 때 파장</span>
+                    <output id="observed-wavelength" class="mono observed">600 <small>nm</small></output>
+                  </div>
+                </div>
+                <div class="spectrum" aria-hidden="true"><span id="spectrum-mark"></span></div>
+                <div class="range-labels spectrum-labels"><span>보라색 빛</span><span>적외선 (눈에 안 보임)</span></div>
+              </div>
+              <div class="control baseline-control">
+                <span id="baseline-label" class="control-label">비교 기준 (등속 팽창)</span>
+                <div id="baseline" class="segments" role="group" aria-labelledby="baseline-label">
+                  <button type="button" data-value="milne" aria-pressed="true">텅 빈 우주 (보충 자료)</button>
+                  <button type="button" data-value="coasting" aria-pressed="false">평평한 공간</button>
+                </div>
+                <p id="baseline-detail" class="baseline-detail">물질이 없어 공간이 살짝 휜 우주</p>
+              </div>
+            </div>
+            <details id="advanced" class="advanced">
+              <summary>우주 설정 <span id="condition-summary" class="mono">H₀ 70 · 물질 0.30</span></summary>
+              <div class="advanced-grid">
+                <label for="hubble">허블 상수 <i>H</i><sub>0</sub> (모든 우주 같음)
+                  <span><input id="hubble" class="mono" type="number" min="40" max="100" step="1" value="70"> km/s/Mpc</span>
+                </label>
+                <label for="matter-density">우리 우주의 물질 비율
+                  <span><input id="matter-density" class="mono" type="number" min="0.05" max="1" step="0.01" value="0.30"> <output id="lambda-density" class="mono">암흑 에너지 0.70</output></span>
+                </label>
+                <label for="primary-model">살펴볼 우주
+                  <select id="primary-model">
+                    <option value="lcdm">우리 우주 · 감속하다가 가속</option>
+                    <option value="deSitter">가속만 하는 우주</option>
+                  </select>
+                </label>
+              </div>
+            </details>
+          </div>
+
+          <div class="visual-grid">
+            <article class="panel visual-panel animation-panel" aria-labelledby="animation-title">
+              <div class="panel-heading">
+                <div>
+                  <h2 id="animation-title">빛의 이동</h2>
+                  <p>세 우주에서 같은 적색 편이의 빛이 오늘 동시에 지구에 도착</p>
+                </div>
+                <button id="play" type="button" class="button play-button">
+                  <span class="play-icon" aria-hidden="true"></span><span id="play-label">재생</span>
+                </button>
+              </div>
+              <div class="photon-head"><span>그 순간 지구까지의 거리 (억 광년)</span><span class="observer-label">지구</span><span class="wavelength-label">파장</span></div>
+              <div class="photon-plot">
+                <canvas id="photon-axis" class="photon-axis" aria-hidden="true"></canvas>
+                <div id="lanes" class="lanes"></div>
+              </div>
+              <div class="playback">
+                <button id="rewind" class="button icon-button" type="button" title="빛의 이동 처음으로" aria-label="빛의 이동 처음으로">↺</button>
+                <div class="playback-slider">
+                  <input id="timeline" type="range" min="0" max="1000" value="280" aria-label="빛의 이동 시간 탐색">
+                  <div class="range-labels"><span>가장 먼저 출발</span><span>오늘</span></div>
+                </div>
+                <output id="remaining-time" class="mono remaining-time" for="timeline" aria-live="off"></output>
+              </div>
+            </article>
+
+            <article class="panel visual-panel expansion-panel" aria-labelledby="expansion-title">
+              <div class="panel-heading">
+                <div>
+                  <h2 id="expansion-title">팽창 역사</h2>
+                  <p id="expansion-description">지금 팽창 속도 = 1</p>
+                </div>
+                <div class="segments chart-segments" id="expansion-mode" role="group" aria-label="팽창 그래프 표시량">
+                  <button type="button" data-value="expansion" aria-pressed="true" aria-label="팽창 속도">팽창 속도</button>
+                  <button type="button" data-value="deceleration" aria-pressed="false" aria-label="감속 정도">감속 정도</button>
+                </div>
+              </div>
+              <div class="plot-wrap" id="expansion-plot">
+                <canvas id="expansion-chart" tabindex="0" aria-label="팽창 역사 그래프. 화살표 키로 적색 편이를 조절합니다.">팽창 역사 그래프</canvas>
+                <div class="chart-tooltip" hidden></div>
+              </div>
+              <div class="plot-caption">
+                <span id="transition-info" class="transition-info"></span>
+                <span id="expansion-legend" class="legend"></span>
+              </div>
+            </article>
+          </div>
+        </section>
+
+        <section class="results-section" aria-labelledby="results-title">
+          <div class="section-heading">
+            <h2 id="results-title">거리와 밝기</h2>
+            <span id="results-redshift" class="section-detail mono">z = 0.50</span>
+          </div>
+          <div id="results" class="result-grid"></div>
+          <p class="results-note">세 초신성은 본래 밝기가 같은 표준 광원(Ia형 초신성)이라고 봅니다. 밝기는 비교 기준(등속 팽창)을 100%로 놓고 비교합니다.</p>
+        </section>
+
+        <section id="distance" class="distance-section" aria-labelledby="distance-title">
+          <div class="section-heading">
+            <h2 id="distance-title">거리 지수</h2>
+            <span class="section-detail">계산한 곡선</span>
+          </div>
+          <div class="panel distance-grid">
+            <div class="visual-panel distance-panel">
+              <div class="panel-heading">
+                <div>
+                  <h3 id="distance-chart-title">등속 팽창 예상과의 차이</h3>
+                  <p id="distance-description">거리 지수 차이 (등급)</p>
+                </div>
+                <div class="segments chart-segments" id="distance-mode" role="group" aria-label="거리 지수 그래프 표시량">
+                  <button type="button" data-value="deltaModulus" aria-pressed="true" aria-label="등속 팽창 예상과의 거리 지수 차이">차이</button>
+                  <button type="button" data-value="modulus" aria-pressed="false" aria-label="거리 지수">거리 지수</button>
+                </div>
+              </div>
+              <div class="plot-wrap distance-plot" id="distance-plot">
+                <canvas id="distance-chart" tabindex="0" aria-label="거리 지수 그래프. 화살표 키로 적색 편이를 조절합니다.">거리 지수 그래프</canvas>
+                <div class="chart-tooltip" hidden></div>
+              </div>
+              <div id="distance-legend" class="legend distance-legend"></div>
+            </div>
+            <aside class="reading" aria-label="그래프 읽기">
+              <p id="comparison-kicker" class="control-label">우리 우주 · 등속 팽창 예상과 비교</p>
+              <div id="comparison-value" class="mono comparison-value"></div>
+              <p id="comparison-interpretation" class="comparison-interpretation"></p>
+              <div class="reading-divider"></div>
+              <h3>비교 기준을 바꾸면 (교사용)</h3>
+              <p>위의 '비교 기준'에서 두 등속 팽창은 팽창 빠르기가 같아 빛이 오는 시간과 거리가 같습니다. 다만 텅 빈 우주(보충 자료의 기준)는 공간이 살짝 휘어 있어 같은 거리에서도 빛이 더 넓게 퍼지므로 더 어둡게 예상됩니다. 그래서 어느 기준을 쓰느냐에 따라 먼 초신성이 '가깝게' 보이는 정도가 달라집니다.</p>
+            </aside>
+          </div>
+        </section>
+
+      </div>
+    </details>
+
+    <section id="methods" class="methods" aria-labelledby="methods-title">
+      <div class="section-heading"><h2 id="methods-title">원리 정리</h2></div>
+      <div class="panel method-list">
+        <details open>
+          <summary>적색 편이 = 빛이 오는 동안 우주가 커진 배율</summary>
+          <div class="method-content">
+            <p>공간이 늘어나면 그 속을 지나는 빛의 파장도 같은 비율로 늘어납니다. 그래서 적색 편이 <i>z</i>는 빛이 오는 동안 우주가 몇 배 커졌는지를 알려 줍니다. 같은 <i>z</i>라면 우주가 같은 배율로 커졌다는 뜻이지만, 그만큼 커지는 데 걸린 시간은 팽창의 역사에 따라 다릅니다.</p>
+            <p class="equation">1 + <i>z</i> = 지금 우주 크기 ÷ 빛이 출발할 때 우주 크기 &nbsp;·&nbsp; 도착할 때 파장 = 출발할 때 파장 × (1 + <i>z</i>)</p>
+          </div>
+        </details>
+        <details>
+          <summary>팽창 속도가 느렸으면 더 오래, 더 먼 길을 온다</summary>
+          <div class="method-content">
+            <p>같은 배율만큼 커지는 동안 우주가 천천히 커졌다면 시간이 더 걸리고, 그동안 빛은 더 먼 길을 옵니다. 최근 가속 팽창하는 우리 우주는 과거에 지금보다 느리게 커졌으므로, 가까운 초신성의 빛이 등속 팽창 예상보다 더 먼 길을 옵니다.</p>
+            <p>감속 정도 <i>q</i>가 0보다 크면 감속 팽창, 0보다 작으면 가속 팽창입니다. 우리 우주는 약 61억 년 전(<i>z</i> ≈ 0.67)에 감속에서 가속으로 바뀌었습니다.</p>
+          </div>
+        </details>
+        <details>
+          <summary>밝기와 거리 지수로 거리를 잰다</summary>
+          <div class="method-content">
+            <p>Ia형 초신성은 본래 밝기(절대 등급 M ≈ −19)가 거의 같은 표준 광원입니다. 겉보기 등급 m을 재면 거리 지수 m − M으로 거리를 구할 수 있습니다. 거리가 2배면 밝기는 1/4이 됩니다.</p>
+            <p class="equation">m − M = 5 log<sub>10</sub>(거리) − 5 &nbsp;·&nbsp; 밝기 비 = 10<sup>−0.4 × (등급 차이)</sup></p>
+            <p>등속 팽창 예상과의 거리 지수 차이가 + 이면 예상보다 어둡다(멀다), − 이면 예상보다 밝다(가깝다)는 뜻입니다.</p>
+          </div>
+        </details>
+        <details>
+          <summary>교사용 참고 · 계산 방법</summary>
+          <div class="method-content">
+            <p>각 우주의 팽창 역사(허블 상수 70 km/s/Mpc, 우리 우주는 물질 0.3 · 암흑 에너지 0.7)를 따라 빛의 경로를 수치 적분합니다. 밝기로 잰 거리는 (1 + <i>z</i>) × (지금 기준 거리)이고, 보충 자료의 '등속 팽창' 기준인 텅 빈 우주(Milne 우주)는 공간이 열려 있어 지금 기준 거리 대신 (<i>c</i>/<i>H</i><sub>0</sub>) sinh(<i>H</i><sub>0</sub><i>D</i>/<i>c</i>)를 씁니다. 복사는 생략했습니다. 참고: Hogg, <cite>Distance Measures in Cosmology</cite>.</p>
+          </div>
+        </details>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer frame">
+    <a href="https://chandra.harvard.edu/photo/2023/tycho/" target="_blank" rel="noreferrer">티코 초신성 잔해 이미지 · NASA / Chandra</a>
+    <a href="https://images.nasa.gov/details/as17-148-22727" target="_blank" rel="noreferrer">지구 이미지 · NASA / Apollo 17</a>
+    <a href="https://ned.ipac.caltech.edu/level5/Hogg/Hogg_contents.html" target="_blank" rel="noreferrer">계산 참고 · Hogg, <cite>Distance Measures in Cosmology</cite></a>
+  </footer>
+
+  <template id="lane-template">
+    <div class="lane">
+      <div class="lane-label"><span class="lane-dot" aria-hidden="true"></span><span class="lane-name"></span></div>
+      <canvas aria-hidden="true"></canvas>
+      <div class="lane-status"><span class="lane-wavelength mono"></span><span class="lane-phase"></span></div>
+    </div>
+  </template>
+
+  <template id="result-template">
+    <article class="panel result-card">
+      <div class="result-top"><h3></h3><span class="model-role"></span></div>
+      <p class="metric-label">빛이 출발할 때 지구까지 거리</p>
+      <p class="result-distance mono"></p>
+      <dl class="result-metrics">
+        <div><dt>밝기로 잰 거리</dt><dd class="mono" data-metric="luminosity"></dd></div>
+        <div><dt>빛이 오는 데 걸린 시간</dt><dd class="mono" data-metric="time"></dd></div>
+        <div><dt>거리 지수</dt><dd class="mono" data-metric="modulus"></dd></div>
+      </dl>
+      <div class="flux-top"><span>밝기 (등속 팽창 = 100%)</span><strong class="mono" data-metric="flux"></strong></div>
+      <div class="flux-track" aria-hidden="true"><span class="flux-fill"></span><span class="flux-reference"></span></div>
+    </article>
+  </template>
+
+  <noscript>시뮬레이션을 실행하려면 브라우저에서 JavaScript를 켜 주세요.</noscript>
+</body>
+</html>
