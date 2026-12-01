@@ -1,0 +1,43 @@
+import assert from 'node:assert/strict';
+import test from 'node:test';
+import {
+  compare, journeyAt, speedAtTime, timeOfZ, TRANSITION_Z, EQUAL_SPEED_Z, EQUAL_DISTANCE_Z,
+} from '../sims/redshift-lab/js/journey.js';
+
+const near = (a, b, tol) => assert.ok(Math.abs(a - b) <= tol, `${a} ≠ ${b}`);
+
+test('세 시점: 전환 약 61억 년 전, 등속과 같은 빠르기 약 104억 년 전, 출발한 곳이 같아지는 때 약 124억 년 전', () => {
+  near(TRANSITION_Z, 0.671, 0.002); near(timeOfZ(TRANSITION_Z), 61.4, 0.3);
+  near(EQUAL_SPEED_Z, 2.09, 0.02); near(timeOfZ(EQUAL_SPEED_Z), 104, 0.6);
+  near(EQUAL_DISTANCE_Z, 5.5, 0.1); near(timeOfZ(EQUAL_DISTANCE_Z), 124.4, 0.6);
+});
+
+test('팽창 속도: 전환 때 가장 느리고(약 0.87), 104억 년 전까지는 등속(1)보다 느리다', () => {
+  near(speedAtTime(0), 1, 1e-9);
+  near(speedAtTime(timeOfZ(TRANSITION_Z)), 0.867, 0.002);
+  for (const t of [10, 30, 61, 80, 95, 103]) assert.ok(speedAtTime(t) < 1);
+  for (const t of [106, 115, 125]) assert.ok(speedAtTime(t) > 1);
+});
+
+test('같은 적색 편이: 가까운·먼 초신성은 더 멀리서, 아주 먼 초신성은 더 가까이서 출발', () => {
+  near(compare(0.5).distanceRatio, 1.088, 0.002);
+  near(compare(1.5).distanceRatio, 1.112, 0.002);
+  assert.ok(compare(1.2).distanceRatio > compare(3).distanceRatio);   // 차이가 다시 줄어든다
+  assert.ok(compare(7).distanceRatio < 1);
+  for (const z of [0.5, 1.5, 7]) assert.ok(compare(z).extraGyr > 0);  // 걸린 시간은 우리 우주가 더 길다
+});
+
+test('같은 배율로 늘리면 두 빛은 늘 같은 파장이고, 함께 지구에 도착한다', () => {
+  for (const z of [0.5, 1.5, 7]) {
+    const { ours, coast } = compare(z), ae = 1 / (1 + z);
+    for (const a of [ae, 0.5 * (ae + 1), 1]) {
+      const o = journeyAt(ours, a), c = journeyAt(coast, a);
+      near(o.stretch, c.stretch, 1e-12);
+      assert.ok(o.photonMpc <= o.sourceMpc + 1e-6 && c.photonMpc <= c.sourceMpc + 1e-6);
+    }
+    near(journeyAt(ours, 1).photonMpc, 0, 1e-6);
+    near(journeyAt(coast, 1).photonMpc, 0, 1e-6);
+    near(journeyAt(ours, ae).photonMpc, journeyAt(ours, ae).sourceMpc, 1e-6);
+    near(journeyAt(ours, 1).elapsedGyr, ours.emit.lookbackGyr, 1e-9);
+  }
+});
