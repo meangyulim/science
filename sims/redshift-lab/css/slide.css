@@ -8,7 +8,7 @@
 body { margin: 0; background: var(--bg); color: var(--text); font: 15px/1.6 var(--font); word-break: keep-all; overflow-wrap: break-word; }
 button, input { font: inherit; }
 h1, h2, p { margin: 0; }
-.slide { max-width: 1320px; margin: 0 auto; padding: 18px max(16px, env(safe-area-inset-right)) 18px max(16px, env(safe-area-inset-left)); display: flex; flex-direction: column; gap: 12px; }
+.slide { max-width: 1320px; margin: 0 auto; padding: 12px max(16px, env(safe-area-inset-right)) 12px max(16px, env(safe-area-inset-left)); display: flex; flex-direction: column; gap: 10px; }
 .eyebrow { font-size: 12px; font-weight: 700; color: var(--ours); letter-spacing: .04em; }
 h1 { font-size: clamp(22px, 2.6vw, 32px); letter-spacing: -.03em; line-height: 1.3; margin: 2px 0 6px; }
 h1 em { font-style: normal; color: var(--ours); }
@@ -42,3 +42,5 @@ svg text { font-family: var(--font); }
   .lead { font-size: 13.5px; }
 }
 .dim { color: #8996b0; font-size: 13px; }
+.handout { display: block; margin-top: 6px; padding-top: 6px; border-top: 1px dashed #364259; font-size: 14px; color: #c9d3e6; }
+.handout b { color: #ffe08a; }

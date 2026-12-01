@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import {
-  compare, journeyAt, speedAtTime, timeOfZ, TRANSITION_Z, EQUAL_SPEED_Z, EQUAL_DISTANCE_Z,
+  compare, journeyAt, speedAtTime, timeOfZ, TRANSITION_Z, EQUAL_SPEED_Z, EQUAL_DISTANCE_Z, EQUAL_BRIGHTNESS_Z,
 } from '../sims/redshift-lab/js/journey.js';
 
 const near = (a, b, tol) => assert.ok(Math.abs(a - b) <= tol, `${a} ≠ ${b}`);
@@ -40,4 +40,13 @@ test('같은 배율로 늘리면 두 빛은 늘 같은 파장이고, 함께 지�
     near(journeyAt(ours, ae).photonMpc, journeyAt(ours, ae).sourceMpc, 1e-6);
     near(journeyAt(ours, 1).elapsedGyr, ours.emit.lookbackGyr, 1e-9);
   }
+});
+
+test('보충 자료처럼 밝기로 비교하면: 가까운 +0.12등급(멀게), 약 86억 년 전 0, 먼 −0.07등급(가깝게)', () => {
+  near(compare(0.5).deltaMag, 0.123, 0.002);
+  near(compare(1.5).deltaMag, -0.065, 0.002);
+  near(EQUAL_BRIGHTNESS_Z, 1.26, 0.01); near(timeOfZ(EQUAL_BRIGHTNESS_Z), 86.1, 0.5);
+  // z = 1.5: 출발한 곳은 아직 더 멀지만, 밝기로는 이미 '가깝게'
+  assert.ok(compare(1.5).distanceRatio > 1 && compare(1.5).deltaMag < 0);
+  near(compare(1.5).fluxRatio, 10 ** (0.4 * 0.065), 0.003);
 });

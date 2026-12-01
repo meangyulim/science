@@ -44,10 +44,15 @@ export function journeyAt(j, a) {
 // 같은 z 의 두 빛 비교
 export function compare(z) {
   const ours = journey('ours', z), coast = journey('coast', z);
+  // 보충 자료처럼 밝기로 비교: 등속 팽창 기준(텅 빈 우주)은 공간이 살짝 휘어 빛이 더 넓게 퍼진다.
+  // 거리 지수 차이 + 이면 예상보다 어둡다(멀게), − 이면 밝다(가깝게).
+  const deltaMag = 5 * Math.log10(ours.emit.luminosityMpc / coast.emit.luminosityMpc);
   return {
     z, ours, coast,
     distanceRatio: ours.emit.properMpc / coast.emit.properMpc, // 출발할 때 거리의 비 (우리 ÷ 등속)
     extraGyr: ours.emit.lookbackGyr - coast.emit.lookbackGyr,
+    deltaMag,
+    fluxRatio: 10 ** (-0.4 * deltaMag),                          // 실제 밝기 ÷ 예상 밝기
   };
 }
 
@@ -72,3 +77,5 @@ export const TRANSITION_Z = accelerationTransition(OMEGA_M);
 function bisect(f, lo, hi) { for (let i = 0; i < 60; i++) { const m = (lo + hi) / 2; if (f(lo) * f(m) <= 0) hi = m; else lo = m; } return (lo + hi) / 2; }
 export const EQUAL_SPEED_Z = bisect((z) => models.lcdm.e(z) / (1 + z) - 1, 1, 4);
 export const EQUAL_DISTANCE_Z = bisect((z) => compare(z).distanceRatio - 1, 3, 9);
+// 밝기로 비교했을 때 예상과 같아지는 때 (보충 자료의 0선, 약 86억 년 전)
+export const EQUAL_BRIGHTNESS_Z = bisect((z) => compare(z).deltaMag, 0.8, 2);

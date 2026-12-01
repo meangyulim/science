@@ -4,7 +4,7 @@
 // 장면은 z 를 바꿀 때 한 번만 만들고, 프레임마다 몇 개 요소의 속성만 바꾼다.
 import {
   compare, journeyAt, OURS_HISTORY, speedAtTime, zAtTime, timeOfZ,
-  TRANSITION_Z, EQUAL_SPEED_Z, EQUAL_DISTANCE_Z, MPC_TO_100MLY,
+  TRANSITION_Z, EQUAL_SPEED_Z, EQUAL_DISTANCE_Z, EQUAL_BRIGHTNESS_Z, MPC_TO_100MLY,
 } from './journey.js';
 
 const NS = 'http://www.w3.org/2000/svg';
@@ -26,6 +26,7 @@ const C = { ours: '#83d9ee', coast: '#f0bd7e', slow: '#ff8fb5', fast: '#7fb2ff',
 const T_ACC = timeOfZ(TRANSITION_Z);       // 약 61억 년 전
 const T_EQV = timeOfZ(EQUAL_SPEED_Z);      // 약 104억 년 전
 const T_EQD = timeOfZ(EQUAL_DISTANCE_Z);   // 약 124억 년 전
+const T_EQB = timeOfZ(EQUAL_BRIGHTNESS_Z); // 약 86억 년 전 (보충 자료의 0선)
 const T_MAX = 130;
 
 function waveColor(nm) {
@@ -195,7 +196,25 @@ function update() {
   document.querySelectorAll('#presets [data-z]').forEach((b) => b.setAttribute('aria-pressed', String(Math.abs(+b.dataset.z - K.z) < 0.02)));
 }
 
+// 보충 자료와 연결: 밝기로 비교한 결과 한 줄
+function handoutLine() {
+  const d = K.deltaMag, pctB = Math.round(Math.abs(K.fluxRatio - 1) * 100);
+  const sign = (d > 0 ? '+' : d < 0 ? '−' : '') + Math.abs(d).toFixed(2);
+  const verdict = Math.abs(d) < 0.005 ? '예상과 같은 밝기 (보충 자료 그래프의 0선)'
+    : d > 0 ? `예상보다 ${pctB}% 어둡다 → <b>멀게</b>` : `예상보다 ${pctB}% 밝다 → <b>가깝게</b>`;
+  let why = '';
+  if (d < 0 && K.distanceRatio > 1) {
+    why = ` 출발한 곳은 아직 ${((K.distanceRatio - 1) * 100).toFixed(1)}% 더 멀지만, 보충 자료의 등속 팽창 기준은 물질이 없는 텅 빈 우주라 공간이 살짝 휘어 빛이 더 넓게 퍼지므로 원래 더 어둡게 예상됩니다. 그래서 밝기로는 약 ${Math.round(T_EQB)}억 년 전부터 이미 '가깝게' 찍힙니다.`;
+  } else if (d > 0) {
+    why = ` 밝기로는 약 ${Math.round(T_EQB)}억 년 전보다 오래된 빛부터 '가깝게'로 바뀝니다.`;
+  }
+  return `<span class="handout">보충 자료처럼 <b>밝기</b>로 비교하면: 거리 지수 차이 <b>${sign}등급</b> → ${verdict}.${why}</span>`;
+}
+
 function explain(stretch) {
+  return explainMain(stretch) + (st.phase === 'arrived' ? handoutLine() : '');
+}
+function explainMain(stretch) {
   const o = K.ours.emit, c = K.coast.emit, pct = (K.distanceRatio - 1) * 100;
   const dO = (o.properMpc * MPC_TO_100MLY).toFixed(1), dC = (c.properMpc * MPC_TO_100MLY).toFixed(1);
   const tO = (10 * o.lookbackGyr).toFixed(1), tC = (10 * c.lookbackGyr).toFixed(1), nm = Math.round(400 * (1 + K.z));
