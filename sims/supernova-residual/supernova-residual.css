@@ -115,6 +115,7 @@ details.more p{margin-top:4px;line-height:1.75}
 .race-caption{margin:0 14px 8px;padding:10px 14px;border-radius:10px;background:#0f2235;color:#e8f1f8;font-size:14px;line-height:1.7;min-height:3.4em}
 .race-caption b{color:#ffe08a}
 .race-legend{padding:0 14px 6px}
+.band-presets{padding:0 14px 8px}
 .race-more{margin:0 14px 14px}
 .race-table table{width:100%;border-collapse:collapse;font-size:12px;font-variant-numeric:tabular-nums}
 .race-table th,.race-table td{border-bottom:1px solid var(--line);padding:6px 6px;text-align:left;white-space:nowrap}

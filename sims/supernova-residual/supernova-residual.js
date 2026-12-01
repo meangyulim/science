@@ -396,6 +396,153 @@
     let effDrawn = false;
     $('race-more').addEventListener('toggle', e => { if (e.target.open && !effDrawn) { drawEffects(); effDrawn = true; } });
 
+    // ── 0 같은 적색 편이: 우리 우주(감속 → 가속) vs 등속 팽창 우주 ──
+    // 두 우주를 같은 배율로 늘리며 빛을 보내고, 밝기를 정하는 두 효과를 줄다리기로 보여 준다.
+    //   A(분홍): 우리 우주의 빛이 더 오래 걸려 더 먼 길을 옴 → 어둡게(멀게)
+    //   B(파랑): 등속 팽창(텅 빈) 우주는 공간이 휘어 빛이 더 넓게 퍼짐 → 등속 예상이 어두워짐 → 우리 우주가 상대적으로 밝게(가깝게)
+    // 프레임마다 속성 몇 개만 바꾼다(공간 눈금은 묶음째 늘인다).
+    const band = (() => {
+      const svg = $('band-scene');
+      const U = [
+        {name: '등속 팽창 우주', sub: '늘 같은 빠르기 — 예상의 기준', om: 0, ol: 0, color: '#c3ccd5'},
+        {name: '우리 우주', sub: '감속하다가 약 61억 년 전부터 가속', om: OURS.om, ol: OURS.ol, color: '#ff9cc0', era: true}];
+      const bs = {z: 0.3, u: 0, play: null};
+      const CLOCK = 100; // 시계 한 바퀴 = 100억 년
+      const PINK = '#ff8fb5', BLUE = '#7fb2ff', LIME = '#b5e06a';
+      let N = null;
+      function build() {
+        clear(svg);
+        const tall = small(), laneH = tall ? 168 : 128, top0 = tall ? 64 : 44, tugH = tall ? 320 : 190, H = top0 + 2 * laneH + tugH;
+        svg.setAttribute('viewBox', `0 0 640 ${H}`);
+        const x0 = tall ? 118 : 150, xE = 606, js = U.map(u => M.journey(bs.z, u.om, u.ol));
+        const maxChi = Math.max(...js.map(j => j.chi)), S = (xE - x0 - 24) / maxChi, step = maxChi / 12, ae = 1 / (1 + bs.z);
+        el('text', {x: 14, y: top0 - (tall ? 26 : 18), class: 'annot', fill: '#dfe9f1'}, svg, '두 우주의 크기 (늘 같음)');
+        const gx = tall ? 300 : 220, gw = tall ? 200 : 260, gy = top0 - (tall ? 38 : 28);
+        el('rect', {x: gx, y: gy, width: gw, height: 12, rx: 6, fill: '#1d3550'}, svg);
+        const gBar = el('rect', {x: gx, y: gy, width: 12, height: 12, rx: 6, fill: '#7fd6ea'}, svg);
+        const gTxt = el('text', {x: gx + gw + 10, y: gy + 11, class: 'annot', fill: '#7fd6ea'}, svg, '');
+        const defs = el('defs', {}, svg), cp = el('clipPath', {id: 'band-clip'}, defs);
+        el('rect', {x: x0 - 6, y: 0, width: xE - x0 + 30, height: H}, cp);
+        const aAcc = 1 / (1 + L.accel.z);
+        const lanes = U.map((u, i) => {
+          const j = js[i], top = top0 + i * laneH, y = top + laneH * 0.58, cx = tall ? 54 : 72, r = tall ? 34 : 34, cy = top + (tall ? 84 : 62);
+          if (i) el('line', {x1: 10, x2: 630, y1: top, y2: top, stroke: '#2b4866'}, svg);
+          el('text', {x: tall ? 14 : x0, y: top + (tall ? 28 : 20), class: 'annot', fill: u.color}, svg, tall ? u.name : `${u.name} · ${u.sub}`);
+          el('circle', {cx, cy, r, fill: '#0c1a2a', stroke: '#5d7a96', 'stroke-width': 2}, svg);
+          for (let k = 0; k < 10; k++) { const a = k / 10 * 2 * Math.PI; el('line', {x1: cx + (r - 5) * Math.sin(a), y1: cy - (r - 5) * Math.cos(a), x2: cx + r * Math.sin(a), y2: cy - r * Math.cos(a), stroke: '#9fb3c4', 'stroke-width': 1.3}, svg); }
+          const arc = el('path', {d: '', fill: u.color, opacity: 0.35}, svg);
+          const hand = el('line', {x1: cx, y1: cy, x2: cx, y2: cy - r + 7, stroke: u.color, 'stroke-width': 4, 'stroke-linecap': 'round'}, svg);
+          const tTxt = el('text', {x: cx, y: cy + r + (tall ? 28 : 18), 'text-anchor': 'middle', class: 'annot', fill: '#fff'}, svg, '');
+          const lg = el('g', {'clip-path': 'url(#band-clip)'}, svg), tg = el('g', {}, lg);
+          const kMax = Math.ceil((xE - x0) / (S * ae * step)) + 1;
+          for (let k = 0; k <= kMax; k++) el('line', {x1: xE - S * k * step, x2: xE - S * k * step, y1: y - 24, y2: y + 24, stroke: '#3a5a78', 'stroke-width': 1.2, 'vector-effect': 'non-scaling-stroke'}, tg);
+          el('line', {x1: x0, x2: xE, y1: y, y2: y, stroke: '#2b4866'}, lg);
+          // 지나온 길: 우리 우주는 감속 시기(연두)·가속 시기(분홍)로 나눠 색칠
+          const tr1 = el('line', {x1: xE, x2: xE, y1: y, y2: y, stroke: u.era ? LIME : u.color, 'stroke-width': 5, 'stroke-linecap': 'round', opacity: 0.9}, lg);
+          const tr2 = u.era ? el('line', {x1: xE, x2: xE, y1: y, y2: y, stroke: '#e0457b', 'stroke-width': 5, 'stroke-linecap': 'round', opacity: 0.9}, lg) : null;
+          const chiAcc = u.era && aAcc > j.ae ? M.journeyAt(j, aAcc).chi : null;
+          const sn = el('circle', {cx: xE, cy: y, r: 7, fill: '#fff7d6', stroke: '#ffe08a', 'stroke-width': 3}, lg);
+          const wave = el('path', {d: '', 'stroke-width': 3, fill: 'none', 'stroke-linecap': 'round'}, lg);
+          el('circle', {cx: xE, cy: y, r: 9, fill: '#4aa3ff', stroke: '#cfe6ff', 'stroke-width': 2}, svg);
+          const sTxt = el('text', {x: xE, y: top + (tall ? 28 : 20), 'text-anchor': 'end', class: 'tick', fill: '#c7d5e2'}, svg, '');
+          return {u, j, y, cx, cy, r, arc, hand, tTxt, tg, tr1, tr2, chiAcc, sn, wave, sTxt, aAcc};
+        });
+        // 아래: 밝기 줄다리기
+        const tTop = top0 + 2 * laneH, mid = 330, K = tall ? 520 : 560; // 1등급 = K px
+        el('line', {x1: 10, x2: 630, y1: tTop, y2: tTop, stroke: '#2b4866'}, svg);
+        el('text', {x: 14, y: tTop + (tall ? 30 : 22), class: 'annot', fill: '#ffe08a'}, svg, '밝기 줄다리기 — 등속 팽창 예상과 비교');
+        const yA = tTop + (tall ? 104 : 60), yB = yA + (tall ? 58 : 38), yR = yB + (tall ? 70 : 46);
+        el('line', {x1: mid, x2: mid, y1: yA - (tall ? 30 : 22), y2: yB + 14, stroke: '#dfe9f1', 'stroke-width': 2, 'stroke-dasharray': '4 4'}, svg);
+        el('line', {x1: mid, x2: mid, y1: yR - 9, y2: yR + 9, stroke: '#dfe9f1', 'stroke-width': 2}, svg);
+        el('text', {x: mid, y: yA - (tall ? 36 : 26), 'text-anchor': 'middle', class: 'tick', fill: '#dfe9f1'}, svg, '등속 예상 밝기');
+        el('text', {x: mid - 12, y: yR + (tall ? 50 : 34), 'text-anchor': 'end', class: 'tick', fill: LIME}, svg, '← 예상보다 밝다 = 가깝게');
+        el('text', {x: mid + 12, y: yR + (tall ? 50 : 34), class: 'tick', fill: PINK}, svg, '예상보다 어둡다 = 멀게 →');
+        const barA = el('rect', {x: mid, y: yA - 9, width: 0, height: 18, rx: 4, fill: PINK}, svg);
+        const barB = el('rect', {x: mid, y: yB - 9, width: 0, height: 18, rx: 4, fill: BLUE}, svg);
+        const labA = el('text', {x: mid - 12, y: yA + 5, 'text-anchor': 'end', class: 'tick', fill: PINK}, svg, tall ? 'A 더 먼 길' : 'A 빛이 더 오래, 더 먼 길을 옴');
+        const labB = el('text', {x: mid + 12, y: yB + 5, class: 'tick', fill: BLUE}, svg, tall ? 'B 등속 우주는 더 퍼짐' : 'B 등속 우주는 빛이 더 넓게 퍼짐');
+        const valA = el('text', {x: mid, y: yA + 5, class: 'tick', fill: PINK}, svg, '');
+        const valB = el('text', {x: mid, y: yB + 5, 'text-anchor': 'end', class: 'tick', fill: BLUE}, svg, '');
+        const knot = el('circle', {cx: mid, cy: yR, r: 10, fill: '#fff', stroke: '#ffe08a', 'stroke-width': 3}, svg);
+        const res = el('text', {x: mid, y: yR - 16, 'text-anchor': 'middle', class: 'annot', fill: '#fff'}, svg, '');
+        el('line', {x1: mid - K * 0.32, x2: mid + K * 0.32, y1: yR, y2: yR, stroke: '#3a5a78', 'stroke-width': 3}, svg);
+        svg.appendChild(knot); svg.appendChild(res);
+        N = {tall, x0, xE, S, ae, gx, gw, gBar, gTxt, lanes, mid, K, barA, barB, valA, valB, knot, res, labA, labB, js};
+      }
+      function update() {
+        const u = bs.u, a = Math.exp(Math.log(N.ae) * (1 - u)), stretch = a / N.ae;
+        N.gBar.setAttribute('width', Math.max(12, N.gw * u));
+        N.gTxt.textContent = `×${num(stretch, 2)}`;
+        const nows = N.lanes.map(L1 => {
+          const now = M.journeyAt(L1.j, a), xS = N.xE - N.S * a * L1.j.chi, xL = N.xE - N.S * a * (L1.j.chi - now.chi);
+          L1.tg.setAttribute('transform', `translate(${N.xE} 0) scale(${a} 1) translate(${-N.xE} 0)`);
+          L1.sn.setAttribute('cx', xS);
+          if (L1.tr2) {
+            const xT = L1.chiAcc === null ? xS : N.xE - N.S * a * (L1.j.chi - L1.chiAcc);
+            const split = a < L1.aAcc ? xL : xT;
+            L1.tr1.setAttribute('x1', xS); L1.tr1.setAttribute('x2', split);
+            L1.tr2.setAttribute('x1', split); L1.tr2.setAttribute('x2', Math.max(split, xL));
+          } else { L1.tr1.setAttribute('x1', xS); L1.tr1.setAttribute('x2', xL); }
+          const lam = 9 * stretch, len = Math.min(3 * lam, Math.max(0, xL - xS)), pts = [];
+          for (let i = 0; i <= 48; i++) { const s = i / 48 * len; pts.push([xL - s, L1.y - 11 * Math.sin(2 * Math.PI * s / lam)]); }
+          L1.wave.setAttribute('d', u > 0 && len > 1 ? pathOf(pts) : '');
+          L1.wave.setAttribute('stroke', `hsl(${Math.round(250 - 250 * Math.min(1, (stretch - 1) / 1.5))},90%,65%)`);
+          const ang = Math.min(now.t / CLOCK, 0.9999) * 2 * Math.PI, {cx, cy, r} = L1;
+          L1.hand.setAttribute('x2', cx + (r - 7) * Math.sin(ang)); L1.hand.setAttribute('y2', cy - (r - 7) * Math.cos(ang));
+          L1.arc.setAttribute('d', ang > 0.01 ? `M${cx} ${cy}L${cx} ${cy - r}A${r} ${r} 0 ${ang > Math.PI ? 1 : 0} 1 ${(cx + r * Math.sin(ang)).toFixed(1)} ${(cy - r * Math.cos(ang)).toFixed(1)}Z` : '');
+          L1.tTxt.textContent = `${num(now.t, 1)}억 년`;
+          const sp = M.speed(1 / a - 1, L1.u.om, L1.u.ol);
+          L1.sTxt.textContent = N.tall ? `속도 ${num(sp, 2)}` : `지금 팽창 속도 ${num(sp, 2)} (도착 때 = 1)`;
+          return now;
+        });
+        // 줄다리기: 지금까지 온 빛으로 계산한 두 효과 (도착하면 보충 자료 그래프의 값)
+        const cC = nows[0].chi, cL = nows[1].chi;
+        const A = cC > 1e-6 ? 5 * Math.log10(cL / cC) : 0, B = cC > 1e-6 ? -5 * Math.log10(Math.sinh(cC) / cC) : 0, T = A + B;
+        N.barA.setAttribute('width', N.K * A);
+        N.barB.setAttribute('x', N.mid + N.K * B); N.barB.setAttribute('width', -N.K * B);
+        N.valA.setAttribute('x', N.mid + N.K * A + 8); N.valA.textContent = u > 0 ? signed(A, 2) : '';
+        N.valB.setAttribute('x', N.mid + N.K * B - 8); N.valB.textContent = u > 0 ? signed(B, 2) : '';
+        N.labA.setAttribute('x', N.mid - 12);
+        N.labB.setAttribute('x', N.mid + 12);
+        N.knot.setAttribute('cx', N.mid + N.K * T);
+        N.knot.setAttribute('fill', u <= 0 ? '#fff' : T >= 0 ? PINK : LIME);
+        N.res.setAttribute('x', N.mid + N.K * T);
+        const done = u >= 0.999;
+        N.res.textContent = u <= 0 ? '' : done ? `${T >= 0 ? '예상보다 멀게' : '예상보다 가깝게'} (${signed(T, 2)}등급)` : `A + B = ${signed(T, 2)}`;
+        const tL = N.js[1].t, tC = N.js[0].t, reg = bs.z < L.accel.z ? 2 : bs.z < L.cross.z ? 3 : 4;
+        $('band-caption').innerHTML = u <= 0.001
+          ? `<b>① 출발</b> 두 초신성 모두 우주가 지금의 <b>${num(N.ae, 2)}배</b>일 때 터졌습니다. 두 빛 모두 우주가 <b>${num(1 + bs.z, 2)}배</b> 커지는 동안 오므로 도착하면 둘 다 <b>z = ${num(bs.z, 1)}</b>. ▶를 눌러 보세요.`
+          : !done ? `<b>② 오는 중</b> 두 우주의 크기는 늘 같습니다. 그런데 우리 우주는 팽창이 지금보다 느려서(속도 &lt; 1) 같은 만큼 커지는 데 <b>시간이 더 걸립니다</b> → A(분홍)가 자랍니다. 동시에 B(파랑)도 자랍니다.`
+          : `<b>③ 도착</b> ${reg === 2 ? `<b class="accel-t">A가 이겼다 → 예상보다 멀게.</b> 최근 가속 팽창 때문에 같은 만큼 커지는 데 ${num(tL - tC, 1)}억 년 더 걸려 빛이 더 먼 길을 왔습니다. (보충 자료 ②)`
+            : reg === 3 ? `<b class="accel-t">아직 A가 이기지만 차이가 줄었다.</b> 이 빛은 감속 시기(연두 길)를 지나왔습니다. 감속 시기에는 팽창이 그보다 빨라서 A가 거의 자라지 않는 사이 B는 계속 커졌습니다 → 곡선이 꺾인다. (보충 자료 ③)`
+            : `<b class="decel-t">B가 이겼다 → 예상보다 가깝게.</b> 감속 시기 때문에 A가 더 자라지 못하는 사이 B가 더 커졌습니다. 약 86억 년 전보다 오래된 빛은 등속 예상보다 밝게 보입니다. (보충 자료 ④)`}`;
+        $('band-play').textContent = bs.play ? '빛이 오는 중…' : done ? '↺ 다시 보내기' : '▶ 두 우주에서 동시에 빛 보내기';
+      }
+      function render() {
+        $('band-z-out').textContent = `${num(bs.z, 1)} (빛이 출발한 때 ${ago(M.lookback(bs.z, OURS.om, OURS.ol))})`;
+        $('band-z').value = bs.z;
+        setPressed($('band-presets'), 'data-bz', [0.3, 0.9, 1.5].includes(bs.z) ? String(bs.z) : '');
+        $('band-insight').innerHTML = `적색 편이 z는 <b>빛이 오는 동안 우주가 몇 배 커졌는지</b>(1 + z)만 알려 줍니다. 같은 z여도 밝기는 두 가지로 달라집니다.
+          <b style="color:#d6336c">A</b> 우리 우주는 최근 가속 때문에 과거에는 지금보다 느리게 커졌습니다. 그래서 같은 배율만큼 커지는 데 시간이 더 걸리고 빛이 더 먼 길을 옵니다(어둡게). 이 효과는 가속 시기에 많이 자라고, 감속 시기에는 거의 자라지 않습니다.
+          <b style="color:#3f7fc0">B</b> 기준인 등속 팽창 우주는 물질이 없는 텅 빈 우주라 공간이 살짝 휘어 있어, 빛이 더 넓게 퍼져 원래 더 어둡게 예상됩니다. 멀수록 커집니다.
+          가까운 초신성은 A가 이겨 <b>멀게</b>, 먼 초신성은 감속 시기 때문에 A가 멈춘 사이 B가 이겨 <b>가깝게</b> 찍힙니다.`;
+        build(); update();
+      }
+      $('band-z').addEventListener('input', e => { bs.z = +e.target.value; bs.u = 0; bs.play = null; render(); });
+      const start = () => { bs.u = 0; bs.play = {t0: performance.now()}; update(); kick(); };
+      $('band-play').addEventListener('click', () => { if (!bs.play) start(); });
+      $('band-presets').querySelectorAll('[data-bz]').forEach(b => b.addEventListener('click', () => { bs.z = +b.dataset.bz; render(); start(); }));
+      function tick(now) {
+        if (!bs.play) return false;
+        const k = clamp((now - bs.play.t0) / 9000, 0, 1);
+        bs.u = k;
+        if (k >= 1) bs.play = null;
+        update();
+        return !!bs.play;
+      }
+      return {render, tick};
+    })();
+
     // ── 조작 ──
     function choose(z, go) {
       st.z = Math.round(z * 100) / 100; I = info(st.z); st.tau = null; st.play = null;
@@ -418,6 +565,7 @@
       $('race-z').value = st.z;
       setPressed($('race-presets'), 'data-z', [0.3, 0.9, 1.5].includes(st.z) ? String(st.z) : '');
       if (!st.play) $('race-play').textContent = st.tau !== null && st.tau >= I.te ? '↺ 다시 보내기' : '▶ 빛 보내기';
+      band.render();
       buildScene(); updateScene(); drawScope(); drawGraph();
       if (effDrawn) drawEffects();
       $('race-doppler').innerHTML = `z = ${num(st.z, 2)}에 v = cz를 그대로 쓰면 빛의 ${num(st.z, 2)}배 속도${st.z >= 1 ? '로, 빛보다 빨라져 말이 안 됩니다' : '입니다'}.`;
@@ -433,10 +581,11 @@
       choose(clamp(geo.xs.inv(p.x), 0.05, Z_MAX), true);
     });
     anims.race = now => {
-      if (!st.play) return false;
+      const b = band.tick(now);
+      if (!st.play) return b;
       const k = clamp((now - st.play.t0) / st.play.dur, 0, 1);
       st.tau = I.te * k;
-      if (k >= 1) { arrive(); return false; }
+      if (k >= 1) { arrive(); return b; }
       updateScene();
       return true;
     };
