@@ -208,12 +208,14 @@
     });
   }
 
-  // ═════════════ 01 빛의 경주 ═════════════
+  // ═════════════ 01 빛의 여행 ═════════════
+  // 보충 자료 순서대로: 빛이 지나온 시기(감속/가속) → 망원경에서 등속 예상과 밝기 비교 → 그래프에 점 찍기.
+  // 매 프레임에는 빛·표시점·글자 몇 개의 속성만 바꾼다(장면은 z 를 바꿀 때 한 번만 만든다).
   stations.race = (() => {
-    const scene = $('race-scene'), spread = $('spread-scene'), eff = $('effects-chart');
-    const st = {z: 1.0, u: 1, play: null, mode: 'z'};
-    let J = null; // {L, C, zAcc, zc}
-    // 빛의 파장(nm)에 따른 색. 380~750 nm 는 무지개색, 그 밖은 눈에 보이지 않는 빛.
+    const scene = $('race-scene'), scope = $('race-scope'), graph = $('race-graph'), eff = $('effects-chart');
+    const st = {z: 0.3, tau: null, play: null, obs: [], curve: false};
+    const T_MAX = 100, rows = oursT.rows, tAcc = L.accel.t;
+    // 빛의 파장(nm)에 따른 색
     function waveColor(nm) {
       let r = 0, g = 0, b = 0;
       if (nm < 380) return 'rgb(150,120,230)';
@@ -223,249 +225,220 @@
       else if (nm < 580) { r = (nm - 510) / 70; g = 1; }
       else if (nm < 645) { r = 1; g = -(nm - 645) / 65; }
       else if (nm <= 750) r = 1;
-      else return 'rgb(150,40,40)';
+      else return 'rgb(170,50,50)';
       const f = nm < 420 ? 0.45 + 0.55 * (nm - 380) / 40 : nm > 700 ? 0.45 + 0.55 * (750 - nm) / 50 : 1;
       const c = v => Math.round(255 * Math.pow(v * f, 0.8));
       return `rgb(${c(r)},${c(g)},${c(b)})`;
     }
-    const LAMBDA0 = 420; // 초신성에서 나올 때 파장 (nm) — 보라빛 파란 빛
-    const toLy = chi => chi * M.C_KMS / M.H0 * M.MPC_TO_100MLY; // c/H0 단위 → 억 광년
-    // 두 가지 출발: 'z' = 같은 적색 편이의 초신성 / 'd' = 지금 같은 거리에 있는 초신성
-    function prepare() {
-      const Lj = M.journey(st.z, OURS.om, OURS.ol);
-      // 등속(텅 빈) 우주에서 빛이 지나온 길 = ln(1 + z) 이므로, 같은 거리면 z = e^길 − 1
-      const zc = st.mode === 'z' ? st.z : Math.exp(Lj.chi) - 1;
-      J = {L: Lj, C: M.journey(zc, 0, 0), zAcc: L.accel.z, zc};
-      J.aAcc = 1 / (1 + J.zAcc);
-    }
-    // 진행 u (0 → 1): 각 우주의 크기를 출발 때 → 지금으로 같은 비율씩 늘린다
-    const aOf = (j, u) => Math.exp(Math.log(j.ae) * (1 - u));
-    const speedOf = (j, a) => j === J.C ? 1 : M.speed(1 / a - 1, OURS.om, OURS.ol);
-    const CLOCK_FULL = 100; // 시계 한 바퀴 = 100억 년
+    const zAt = t => M.zAtLookback(rows, Math.max(0, t)) || 0;
+    const info = z => {
+      const te = M.lookback(z, OURS.om, OURS.ol), d = M.dmu(z, OURS.om, OURS.ol);
+      return {z, te, d, dLo: M.lumDistance(z, OURS.om, OURS.ol) * M.MPC_TO_100MLY, dLc: M.lumDistance(z, 0, 0) * M.MPC_TO_100MLY,
+        region: z < L.accel.z ? 2 : z < L.cross.z ? 3 : 4};
+    };
+    let I = info(st.z), G = null;
 
-    function clock(svg, cx, cy, r, t, color) {
-      el('circle', {cx, cy, r, fill: '#0c1a2a', stroke: '#5d7a96', 'stroke-width': 2}, svg);
-      const f = Math.min(t / CLOCK_FULL, 0.9999), ang = f * 2 * Math.PI;
-      if (f > 0.001) {
-        const x = cx + r * Math.sin(ang), y = cy - r * Math.cos(ang);
-        el('path', {d: `M${cx} ${cy}L${cx} ${cy - r}A${r} ${r} 0 ${f > 0.5 ? 1 : 0} 1 ${x.toFixed(1)} ${y.toFixed(1)}Z`, fill: color, opacity: 0.35}, svg);
-      }
-      for (let i = 0; i < 10; i++) {
-        const a = i / 10 * 2 * Math.PI;
-        el('line', {x1: cx + (r - 6) * Math.sin(a), y1: cy - (r - 6) * Math.cos(a), x2: cx + r * Math.sin(a), y2: cy - r * Math.cos(a), stroke: '#9fb3c4', 'stroke-width': 1.5}, svg);
-      }
-      el('line', {x1: cx, y1: cy, x2: cx + (r - 8) * Math.sin(ang), y2: cy - (r - 8) * Math.cos(ang), stroke: color, 'stroke-width': 4, 'stroke-linecap': 'round'}, svg);
-      el('circle', {cx, cy, r: 4, fill: color}, svg);
-    }
-    function gauge(svg, x, y, w, frac, color, label, tall) {
-      el('rect', {x, y, width: w, height: 10, rx: 5, fill: '#1d3550'}, svg);
-      el('rect', {x, y, width: Math.max(10, w * clamp(frac, 0, 1)), height: 10, rx: 5, fill: color}, svg);
-      el('text', {x, y: y - 6, class: 'tick', fill: '#c7d5e2'}, svg, label);
-    }
-    // 한 우주의 줄: 공간 눈금, 지나온 빛줄기, 빛(파동), 초신성, 지구, 시계와 게이지
-    function lane(svg, o) {
-      const {top, j, u, S, xE, x0, tall} = o, a = aOf(j, u), now = M.journeyAt(j, a), rest = j.chi - now.chi;
-      const y = top + (tall ? 92 : 96);
-      el('text', {x: 14, y: top + (tall ? 26 : 22), class: 'annot', fill: o.color, 'font-size': tall ? 24 : 15}, svg, o.name);
-      // 공간 눈금: 공간에 붙어 있어서 우주가 커지면 사이가 벌어진다
-      const step = o.step;
-      for (let k = 0; ; k++) {
-        const x = xE - S * a * k * step;
-        if (x < x0) break;
-        el('line', {x1: x, x2: x, y1: y - 30, y2: y + 30, stroke: '#3a5a78', 'stroke-width': 1.2}, svg);
-      }
-      el('line', {x1: x0, x2: xE, y1: y, y2: y, stroke: '#2b4866', 'stroke-width': 1}, svg);
-      // 지나온 길 (우리 우주: 그 길을 지난 때가 가속 시기면 분홍, 감속 시기면 초록)
-      const rows = j.rows.filter(r => r.a <= a);
-      for (let i = 1; i < rows.length; i++) {
-        const r0 = rows[i - 1], r1 = rows[i];
-        const col = o.era ? (r1.a < J.aAcc ? '#8fc23a' : C.accel) : '#aab6c2';
-        el('line', {x1: xE - S * a * (j.chi - r0.chi), x2: xE - S * a * (j.chi - r1.chi), y1: y, y2: y, stroke: col, 'stroke-width': 4, 'stroke-linecap': 'round', opacity: 0.8}, svg);
-      }
-      // 초신성 은하 (공간에 붙어 함께 멀어진다)
-      const xS = xE - S * a * j.chi;
-      el('ellipse', {cx: xS, cy: y, rx: 15, ry: 7, fill: '#c9b8ff', opacity: 0.55}, svg);
-      el('circle', {cx: xS, cy: y, r: 3.5, fill: '#fff'}, svg);
-      if (u < 0.04) {
-        const k = 1 - u / 0.04;
-        el('circle', {cx: xS, cy: y, r: 10 + 22 * (1 - k), fill: '#ffe08a', opacity: 0.55 * k}, svg);
-      }
-      el('text', {x: xS, y: y + (tall ? 58 : 48), 'text-anchor': 'middle', class: 'tick', fill: '#c9b8ff'}, svg, '초신성');
-      el('circle', {cx: xE, cy: y, r: 9, fill: '#4aa3ff', stroke: '#cfe6ff', 'stroke-width': 2}, svg);
-      el('text', {x: xE, y: y + (tall ? 58 : 48), 'text-anchor': 'middle', class: 'tick', fill: '#9ccbff'}, svg, '지구');
-      // 빛: 파장 = 출발 때 파장 × (지금 우주 크기 ÷ 출발 때 우주 크기)
-      const stretch = a / j.ae, lam = o.lam0 * stretch, nm = LAMBDA0 * stretch, xP = xE - S * a * rest;
-      {
-        const arrived = rest <= 1e-6, xF = arrived ? xE - 14 : xP;
-        const pts = [], len = Math.min(3 * lam, xF - xS);
-        for (let i = 0; i <= 100; i++) { const s = i / 100 * len; pts.push([xF - s, y - 14 * Math.sin(2 * Math.PI * s / lam)]); }
-        el('path', {d: pathOf(pts), stroke: waveColor(nm), 'stroke-width': 3.5, fill: 'none', 'stroke-linecap': 'round'}, svg);
-        // 한 파장 자
-        el('line', {x1: xF - lam, x2: xF, y1: y - 24, y2: y - 24, stroke: '#ffe08a', 'stroke-width': 2}, svg);
-        [xF - lam, xF].forEach(x => el('line', {x1: x, x2: x, y1: y - 28, y2: y - 20, stroke: '#ffe08a', 'stroke-width': 2}, svg));
-        el('text', {x: arrived ? xF : xF - lam / 2, y: y - 32, 'text-anchor': arrived ? 'end' : 'middle', class: arrived ? 'annot' : 'tick', fill: '#ffe08a'}, svg,
-          arrived ? `도착 파장 ×${num(stretch, 2)} → z = ${num(stretch - 1, 2)}` : `파장 ×${num(stretch, 2)}`);
-      }
-      // 시계와 게이지
-      const sp = speedOf(j, a);
-      if (tall) {
-        const cy = top + 196;
-        clock(svg, 58, cy, 36, now.t, o.color);
-        el('text', {x: 112, y: cy - 14, class: 'annot', fill: '#fff', 'font-size': 22}, svg, `출발 뒤 ${num(now.t, 1)}억 년`);
-        el('text', {x: 112, y: cy + 22, class: 'tick', fill: '#c7d5e2'}, svg, `우주 크기 ×${num(stretch, 2)} · 팽창 속도 ${num(sp, 2)}`);
-      } else {
-        clock(svg, 70, top + 96, 40, now.t, o.color);
-        el('text', {x: 70, y: top + 158, 'text-anchor': 'middle', class: 'annot', fill: '#fff'}, svg, `출발 뒤 ${num(now.t, 1)}억 년`);
-        gauge(svg, 14, top + 186, 112, (stretch - 1) / (Math.min(J.L.ae, J.C.ae) ** -1 - 1 || 1), '#7fd6ea', `우주 크기 ×${num(stretch, 2)}`);
-        gauge(svg, 14, top + 222, 112, sp / 1.5, sp < 0.995 ? '#ffb86b' : '#aab6c2', `팽창 속도 ${num(sp, 2)} (지금 = 1)`);
-      }
-      return {a, now, xS, stretch, sp};
-    }
-    function drawScene() {
+    // ── 1 빛의 여행 (z 를 바꿀 때 한 번 만든다) ──
+    function buildScene() {
       clear(scene);
-      const tall = small(), blockH = tall ? 250 : 236, H = 2 * blockH + (tall ? 130 : 96);
+      const tall = small(), H = tall ? 540 : 360;
       scene.setAttribute('viewBox', `0 0 640 ${H}`);
-      const x0 = tall ? 14 : 150, xE = tall ? 596 : 620, maxChi = Math.max(J.L.chi, J.C.chi), S = (xE - x0 - 30) / maxChi;
-      const lam0 = tall ? 13 : 11, step = maxChi / 10, u = st.u;
-      const c = lane(scene, {top: 6, j: J.C, u, S, xE, x0, tall, step, lam0, color: '#c3ccd5', name: `등속 팽창 우주 (텅 빈 우주) · z = ${num(J.zc, 2)}`, era: false});
-      el('line', {x1: 10, x2: 630, y1: blockH + 4, y2: blockH + 4, stroke: '#2b4866'}, scene);
-      const l = lane(scene, {top: blockH + 8, j: J.L, u, S, xE, x0, tall, step, lam0, color: '#ff8fb5', name: `우리 우주 (감속 → 가속) · z = ${num(st.z, 2)}`, era: true});
-      // 아래: 지금 두 초신성까지의 거리 자
-      const yR = 2 * blockH + (tall ? 40 : 30), toX = chi => xE - S * chi;
-      el('text', {x: 14, y: yR, class: 'annot', fill: '#ffe08a'}, scene, st.mode === 'z' ? '빛이 지나온 길 (지금 눈금으로)' : '지금 두 초신성까지의 거리');
-      [[c.now.chi, '#aab6c2', yR + (tall ? 26 : 20)], [l.now.chi, '#ff8fb5', yR + (tall ? 56 : 42)]].forEach(([chi, col, yy]) => {
-        el('line', {x1: toX(chi), x2: xE, y1: yy, y2: yy, stroke: col, 'stroke-width': 8, 'stroke-linecap': 'round'}, scene);
-        el('text', {x: toX(chi) - 8, y: yy + 5, 'text-anchor': 'end', class: 'tick', fill: col}, scene, `${Math.round(toLy(chi))}억 광년`);
+      const xs = lin(T_MAX, 0, tall ? 40 : 44, 600);
+      const sTop = tall ? 96 : 62, sBot = tall ? 270 : 170, yL = tall ? 410 : 262, bottom = H - (tall ? 50 : 34);
+      const ys = lin(0.8, 1.1, sBot, sTop);
+      // 시기 배경
+      el('rect', {x: xs(T_MAX), y: sTop - 30, width: xs(tAcc) - xs(T_MAX), height: bottom - sTop + 30, fill: '#6b9a10', opacity: 0.17}, scene);
+      el('rect', {x: xs(tAcc), y: sTop - 30, width: xs(0) - xs(tAcc), height: bottom - sTop + 30, fill: '#d6336c', opacity: 0.17}, scene);
+      el('text', {x: (xs(T_MAX) + xs(tAcc)) / 2, y: sTop - 10, 'text-anchor': 'middle', class: 'annot', fill: '#b5e06a'}, scene, '감속 팽창 시기');
+      el('text', {x: (xs(tAcc) + xs(0)) / 2, y: sTop - 10, 'text-anchor': 'middle', class: 'annot', fill: '#ff9cc0'}, scene, '가속 팽창 시기');
+      el('line', {x1: xs(tAcc), x2: xs(tAcc), y1: sTop - 30, y2: bottom, stroke: '#9fd3ea', 'stroke-width': 1.5, 'stroke-dasharray': '5 4'}, scene);
+      // 시간 눈금
+      (tall ? [100, 50, 0] : [100, 80, 60, 40, 20, 0]).forEach(t => {
+        el('line', {x1: xs(t), x2: xs(t), y1: bottom, y2: bottom + 6, stroke: '#9fb3c4'}, scene);
+        el('text', {x: xs(t), y: bottom + (tall ? 30 : 20), 'text-anchor': t === 100 ? 'start' : t === 0 ? 'end' : 'middle', class: 'tick', fill: '#9fb3c4'}, scene, t ? `${t}억 년 전` : '지금');
       });
-      if (u >= 0.999 && st.mode === 'z') {
-        el('text', {x: xE, y: yR, 'text-anchor': 'end', class: 'annot', fill: '#ffe08a'}, scene, `우리 우주가 ${num((J.L.chi / J.C.chi - 1) * 100, 0)}% 더 길다`);
+      // 팽창 속도 그래프
+      el('text', {x: xs(T_MAX) + 6, y: sTop + (tall ? 22 : 14), class: 'tick', fill: '#dfe9f1'}, scene, '팽창 속도 (지금 = 1)');
+      el('line', {x1: xs(T_MAX), x2: xs(0), y1: ys(1), y2: ys(1), stroke: '#8a96a3', 'stroke-width': 1.5, 'stroke-dasharray': '3 5'}, scene);
+      el('text', {x: xs(30), y: ys(1) - 8, 'text-anchor': 'middle', class: 'tick', fill: '#9fb3c4'}, scene, '등속 팽창이면 늘 1');
+      const sp = rows.filter(r => r.t <= T_MAX + 1).map(r => [xs(r.t), ys(r.speed)]);
+      el('path', {d: pathOf(sp), stroke: '#fff', 'stroke-width': 3, fill: 'none'}, scene);
+      const ya = ys(M.speed(L.accel.z, OURS.om, OURS.ol));
+      el('circle', {cx: xs(tAcc), cy: ya, r: 5, fill: '#9fd3ea'}, scene);
+      el('text', {x: xs(tAcc), y: ya + (tall ? 30 : 20), 'text-anchor': 'middle', class: 'tick', fill: '#9fd3ea'}, scene, `가장 느렸던 때 = 전환 (${ago(tAcc)})`);
+      if (!tall) {
+        el('text', {x: xs(84), y: ys(0.86), 'text-anchor': 'middle', class: 'tick', fill: '#b5e06a'}, scene, '← 과거일수록 빨랐다');
+        el('text', {x: xs(22), y: ys(0.86), 'text-anchor': 'middle', class: 'tick', fill: '#ff9cc0'}, scene, '점점 빨라진다 →');
       }
-      $('race-scale').textContent = `가로 1칸 = 약 ${Math.round(toLy(step))}억 광년 (지금 눈금)`;
-      $('race-u-out').textContent = `${Math.round(u * 100)}%`;
-      $('race-u').value = u;
-      return {c, l};
+      // 빛의 길
+      const xS = xs(I.te), xE = xs(0);
+      el('line', {x1: xS, x2: xE, y1: yL, y2: yL, stroke: '#2f4d6a', 'stroke-width': 6, 'stroke-linecap': 'round'}, scene);
+      const cid = 'race-trail-clip', defs = el('defs', {}, scene), cp = el('clipPath', {id: cid}, defs);
+      const clipR = el('rect', {x: xS - 4, y: yL - 10, width: 0, height: 20}, cp);
+      const tr = el('g', {'clip-path': `url(#${cid})`}, scene);
+      if (I.te > tAcc) el('line', {x1: xS, x2: xs(tAcc), y1: yL, y2: yL, stroke: '#8fc23a', 'stroke-width': 6, 'stroke-linecap': 'round'}, tr);
+      el('line', {x1: Math.max(xS, xs(tAcc)), x2: xE, y1: yL, y2: yL, stroke: '#e0457b', 'stroke-width': 6, 'stroke-linecap': 'round'}, tr);
+      // 초신성과 지구
+      el('circle', {cx: xS, cy: yL, r: 16, fill: '#ffe08a', opacity: 0.25}, scene);
+      el('circle', {cx: xS, cy: yL, r: 6, fill: '#fff7d6'}, scene);
+      el('text', {x: xS, y: yL + (tall ? 44 : 34), 'text-anchor': 'middle', class: 'tick', fill: '#ffe08a'}, scene, `초신성 (z = ${num(I.z, 2)})`);
+      el('circle', {cx: xE, cy: yL, r: 10, fill: '#4aa3ff', stroke: '#cfe6ff', 'stroke-width': 2}, scene);
+      el('text', {x: xE, y: yL + (tall ? 44 : 34), 'text-anchor': 'end', class: 'tick', fill: '#9ccbff'}, scene, '지구');
+      // 움직이는 것들
+      const guide = el('line', {x1: xS, x2: xS, y1: sTop, y2: yL, stroke: '#ffe08a', 'stroke-width': 1.2, 'stroke-dasharray': '3 4', opacity: 0.7}, scene);
+      const dot = el('circle', {cx: xS, cy: ys(1), r: 7, fill: '#ffe08a', stroke: '#0f2235', 'stroke-width': 2}, scene);
+      const wave = el('path', {d: '', 'stroke-width': 3.5, fill: 'none', 'stroke-linecap': 'round'}, scene);
+      const lab = el('text', {x: xS, y: yL - (tall ? 40 : 30), 'text-anchor': 'middle', class: 'annot', fill: '#ffe08a'}, scene, '');
+      G = {xs, ys, yL, xS, xE, clipR, guide, dot, wave, lab, tall};
     }
-    function raceTable(s) {
-      const row = (cls, name, j, r) => `<tr class="${cls}"><td>${name}</td><td><b>${num(r.now.t, 1)}</b>억 년</td><td><b>${num(r.sp, 2)}</b></td><td>×<b>${num(r.stretch, 2)}</b></td><td><b>${Math.round(toLy(r.now.chi))}</b>억 광년</td></tr>`;
-      $('race-table').innerHTML = `<table><tr><th></th><th>출발 뒤 흐른 시간</th><th>지금 팽창 속도 (지금 = 1)</th><th>우주 크기 = 파장</th><th>빛이 지나온 길</th></tr>
-        ${row('coast', '등속 팽창', J.C, s.c)}${row('ours', '우리 우주', J.L, s.l)}</table>`;
-      const u = st.u, done = u >= 0.999, dt = J.L.t - J.C.t, pct = (J.L.chi / J.C.chi - 1) * 100;
-      let cap, ins;
-      if (st.mode === 'z') {
-        cap = u <= 0.001 ? `<b>① 출발</b> 두 초신성 모두 우주가 지금의 <b>${num(J.L.ae, 2)}배</b>였을 때 터졌습니다. 그래서 두 빛 모두 우주가 <b>${num(1 + st.z, 2)}배</b> 커지는 동안 오게 됩니다.`
-          : !done ? `<b>② 오는 중</b> 공간이 늘어나면 눈금 사이도, 빛의 파장도 <b>같은 비율</b>로 늘어납니다. 두 우주의 크기가 늘 같으니 <b>파장도 늘 같아요</b>. 대신 <b>시계</b>를 보세요 — 우리 우주는 팽창이 지금보다 느려서(속도 ${num(s.l.sp, 2)}) 같은 만큼 커지는 데 시간이 더 걸립니다.`
-          : `<b>③ 도착</b> 파장은 둘 다 <b>×${num(1 + st.z, 2)}</b> → 같은 적색 편이. 그런데 우리 우주의 빛은 <b>${num(dt, 1)}억 년 더</b> 걸려 <b>${num(pct, 0)}% 더 긴 길</b>을 왔습니다 → 등속 예상보다 <b>멀다</b>.`;
-        ins = `적색 편이는 거리나 시간이 아니라 <b>빛이 오는 동안 우주가 몇 배 커졌는지</b>(1 + z = 도착 때 크기 ÷ 출발 때 크기)로 정해집니다. 그래서 출발 위치가 달라도 파장은 같을 수 있습니다.
-          팽창 속도는 그 배율만큼 커지는 데 <b>얼마나 오래 걸리는지</b>를 정하고, 걸린 시간이 곧 빛이 달린 거리입니다.
-          ${J.zAcc < st.z ? `빛줄기의 <span style="color:#8fc23a;font-weight:800">초록 부분</span>은 감속 시기(팽창이 지금과 비슷하게 빨랐던 때)에 지난 길이라 시간을 덜 벌었습니다 → 먼 초신성일수록 '더 긴 비율'이 다시 줄어듭니다(꺾임).` : ''}
-          길이만 보면 언제나 더 멀고 더 어둡습니다. 먼 초신성이 '가깝게' 찍히는 까닭은 아래 B에서.`;
-      } else {
-        cap = u <= 0.001 ? `<b>① 출발</b> 이번에는 두 초신성이 <b>지금 같은 거리</b>(약 ${Math.round(toLy(J.L.chi))}억 광년)에 있도록 놓았습니다. 출발할 때 두 우주의 크기는 <b>서로 다릅니다</b>(${num(J.C.ae, 2)} vs ${num(J.L.ae, 2)}).`
-          : !done ? `<b>② 오는 중</b> 각 우주가 자기 출발 크기에서 지금 크기까지 커지는 동안 파장도 그만큼 늘어납니다.`
-          : `<b>③ 도착</b> 같은 거리에서 왔는데 파장은 <b>등속 우주 ×${num(1 + J.zc, 2)}</b>, <b>우리 우주 ×${num(1 + st.z, 2)}</b>로 <b>다릅니다</b> → 적색 편이를 정하는 것은 거리가 아니라 우주가 늘어난 배율입니다.`;
-        ins = `같은 거리라도 우주의 팽창 역사가 다르면 적색 편이가 다르게 나옵니다. 거꾸로 말하면, <b>같은 적색 편이라면 우리 우주의 초신성이 더 멀리</b> 있습니다(등속 우주에서 z = ${num(J.zc, 2)}인 거리가 우리 우주에서는 z = ${num(st.z, 2)}). 관측은 z를 먼저 재므로, 위의 '같은 적색 편이' 비교가 보충 자료 그래프의 비교입니다.`;
+    function updateScene() {
+      const tau = st.tau === null ? 0 : st.tau, tNow = Math.max(0, I.te - tau), x = G.xs(tNow);
+      const zNow = zAt(tNow), stretch = (1 + I.z) / (1 + zNow);
+      G.clipR.setAttribute('width', Math.max(0, x - G.xS + 4));
+      G.guide.setAttribute('x1', x); G.guide.setAttribute('x2', x);
+      G.dot.setAttribute('cx', x); G.dot.setAttribute('cy', G.ys(M.speed(zNow, OURS.om, OURS.ol)));
+      const sent = st.tau !== null, lam = 10 * stretch, len = Math.min(3 * lam, Math.max(0, x - G.xS)), pts = [];
+      for (let i = 0; i <= 60; i++) { const s = i / 60 * len; pts.push([x - s, G.yL - 13 * Math.sin(2 * Math.PI * s / lam)]); }
+      G.wave.setAttribute('d', sent && len > 1 ? pathOf(pts) : '');
+      G.wave.setAttribute('stroke', waveColor(420 * stretch));
+      G.lab.setAttribute('x', clamp(x - lam, G.xS + 40, G.xE - 60));
+      G.lab.textContent = sent ? `파장 ×${num(stretch, 2)}` : '';
+      // 위 안내
+      const era = tNow > tAcc ? '<b class="decel-t">감속 팽창 시기</b> — 과거일수록 팽창이 빨랐던 때' : '<b class="accel-t">가속 팽창 시기</b> — 팽창이 점점 빨라지는 때';
+      $('race-caption').innerHTML = !sent
+        ? `z = ${num(I.z, 2)}인 초신성의 빛은 <b>${ago(I.te)}</b>에 출발했습니다${I.te > tAcc ? ' — <b class="decel-t">감속 팽창 시기</b>' : ' — <b class="accel-t">가속 팽창 시기</b>'}. ▶ 빛 보내기를 눌러 보세요.`
+        : tau < I.te ? `빛이 지금 <b>${ago(tNow)}</b> 지점을 지나는 중: ${era}. 지나온 길 색: <b class="decel-t">초록 = 감속 시기</b>, <b class="accel-t">분홍 = 가속 시기</b>.`
+        : `<b>도착!</b> 이 빛은 ${I.te > tAcc ? '<b class="decel-t">감속 시기</b>에 출발해 그 시기와 <b class="accel-t">가속 시기</b>를 모두 지나왔습니다' : '<b class="accel-t">가속 시기</b>에 출발해 가속 시기만 지나왔습니다'}. 아래 망원경으로 밝기를 비교해 보세요.`;
+    }
+
+    // ── 2 망원경 ──
+    function star(svg, cx, cy, b, label, sub, color) {
+      el('circle', {cx, cy, r: 70, fill: '#050c16', stroke: '#5d7a96', 'stroke-width': 3}, svg);
+      const r = 18 * Math.sqrt(b);
+      el('circle', {cx, cy, r: r * 2.6, fill: '#fff4c2', opacity: 0.12 * b}, svg);
+      el('circle', {cx, cy, r: r * 1.5, fill: '#fff4c2', opacity: 0.3 * b}, svg);
+      el('circle', {cx, cy, r, fill: '#fffbe8', opacity: Math.min(1, 0.55 + 0.4 * b)}, svg);
+      el('text', {x: cx, y: cy - 84, 'text-anchor': 'middle', class: 'annot', fill: color}, svg, label);
+      el('text', {x: cx, y: cy + 98, 'text-anchor': 'middle', class: 'tick', fill: '#dfe9f1'}, svg, sub);
+    }
+    function drawScope() {
+      clear(scope);
+      const tall = small(), H = tall ? 330 : 260;
+      scope.setAttribute('viewBox', `0 0 640 ${H}`);
+      const cy = tall ? 150 : 120, arrived = st.tau !== null && st.tau >= I.te;
+      if (!arrived) {
+        el('text', {x: 320, y: cy, 'text-anchor': 'middle', class: 'annot', fill: '#9fb3c4'}, scope, '빛이 도착하면 밝기를 비교합니다');
+        $('race-verdict').className = 'verdict-box'; $('race-verdict').innerHTML = '같은 Ia형 초신성(최대 밝기가 같은 표준 광원)이라면, 실제로 보이는 밝기가 예상보다 <b>어두우면 멀고</b>, <b>밝으면 가깝습니다</b>.';
+        return;
       }
-      $('race-caption').innerHTML = cap;
-      $('race-insight').innerHTML = ins;
-      const v = st.z * M.C_KMS;
-      $('race-doppler').innerHTML = `z = ${num(st.z, 2)}에 도플러 식 v = cz를 그대로 쓰면 v = ${Math.round(v).toLocaleString('ko-KR')} km/s = <b>빛의 ${num(st.z, 2)}배</b>${st.z >= 1 ? ' — 빛보다 빠른 속도가 되어 말이 안 됩니다' : ''}.`;
+      const f = M.brightnessFraction(I.d), EX = 5;            // 실제 밝기 ÷ 예상 밝기, 그림은 차이를 5배 과장
+      const show = clamp(1 + EX * (f - 1), 0.15, 2.2);
+      star(scope, 170, cy, 1, '등속 팽창이었다면', '예상 밝기 100', '#c3ccd5');
+      star(scope, 470, cy, show, '실제로 보이는 밝기', `실제 밝기 ${Math.round(f * 100)}`, I.d >= 0 ? '#ff9cc0' : '#b5e06a');
+      el('text', {x: 320, y: cy + 12, 'text-anchor': 'middle', fill: '#ffe08a', style: 'font-size:40px;font-weight:800'}, scope, I.d >= 0 ? '>' : '<');
+      el('text', {x: 320, y: H - 8, 'text-anchor': 'middle', class: 'tick', fill: '#7f93a6'}, scope, '그림은 밝기 차이를 5배 과장했습니다');
+      const vb = $('race-verdict'), far = I.d >= 0;
+      vb.className = 'verdict-box ' + (far ? 'up' : 'down');
+      const pct = Math.round(Math.abs(M.distanceRatio(I.d) - 1) * 100);
+      vb.innerHTML = `<strong>${far ? '예상보다 어둡다 → 예상보다 멀다' : '예상보다 밝다 → 예상보다 가깝다'} (${signed(I.d)}등급)</strong>
+        밝기로 잰 거리 약 ${Math.round(I.dLo)}억 광년 · 등속 팽창 예상 약 ${Math.round(I.dLc)}억 광년 (${pct}% ${far ? '더 멂' : '덜 멂'})<br>${regionText(I)}`;
     }
-    // 주름진 원: 반지름 R, 둘레가 평평한 원의 ratio 배가 되도록 주름을 넣는다 (그림 비유)
-    function ruffled(cx, cy, R, ratio, k = 22) {
-      const perim = A => { let s = 0, p0 = null; for (let i = 0; i <= 720; i++) { const th = i / 720 * 2 * Math.PI, r = R * (1 + A * Math.sin(k * th)), p = [cx + r * Math.cos(th), cy + r * Math.sin(th)]; if (p0) s += Math.hypot(p[0] - p0[0], p[1] - p0[1]); p0 = p; } return s; };
-      let lo = 0, hi = 0.2, want = 2 * Math.PI * R * ratio;
-      for (let i = 0; i < 30; i++) { const m = (lo + hi) / 2; if (perim(m) < want) lo = m; else hi = m; }
-      const A = (lo + hi) / 2, pts = [];
-      for (let i = 0; i <= 360; i++) { const th = i / 360 * 2 * Math.PI, r = R * (1 + A * Math.sin(k * th)); pts.push([cx + r * Math.cos(th), cy + r * Math.sin(th)]); }
-      return pathOf(pts) + 'Z';
+    function regionText(i) {
+      if (i.region === 2) return `<b>② 올라가는 구간 · 최근 가속</b> 가까운 초신성은 같은 적색 편이에서 예상보다 어둡다 → 예상보다 멀다 → 최근 수십억 년 동안 우주의 팽창이 점점 빨라졌다는 뜻 → <b>가속 팽창</b>.`;
+      if (i.region === 3) return `<b>③ 꺾여 내려오는 구간 · 과거 감속</b> 이 빛은 감속 시기에 출발해 그 시기도 지나왔습니다(초록 길). 감속 시기에는 과거로 갈수록 팽창이 빨랐으므로 '예상보다 멂'이 줄어듭니다(꼭대기 ${signed(L.peak.value)} → 지금 ${signed(i.d)}등급) → 곡선이 꺾인다 = <b>과거 감속의 증거</b>.`;
+      return `<b>④ 0선 아래 · 먼 초신성이 '가깝게'</b> ${ago(L.cross.t)}보다 오래된 빛은 감속 시기의 영향이 더 커서, 등속 팽창 예상보다 오히려 <b>밝게, 즉 가깝게</b> 보입니다.`;
     }
-    function drawSpread() {
-      clear(spread);
-      const tall = small(), H = tall ? 460 : 300;
-      spread.setAttribute('viewBox', `0 0 640 ${H}`);
-      const e = M.effects(st.z, OURS.om, OURS.ol), Rmax = tall ? 120 : 92, S = Rmax / Math.max(e.chi, e.chiCoast * e.spreadRatio);
-      const cy = tall ? 210 : 150, items = [
-        {cx: 165, R: S * e.chi, ratio: 1, name: '우리 우주 — 평평한 공간', color: '#ff8fb5'},
-        {cx: 475, R: S * e.chiCoast, ratio: e.spreadRatio, name: '등속 팽창 우주 — 휜 공간', color: '#c3ccd5'}];
-      items.forEach(it => {
-        const d = it.ratio > 1.0005 ? ruffled(it.cx, cy, it.R, it.ratio) : null;
-        if (d) el('path', {d, fill: 'rgba(255,224,138,0.10)', stroke: '#ffe08a', 'stroke-width': 1.6}, spread);
-        else el('circle', {cx: it.cx, cy, r: it.R, fill: 'rgba(255,224,138,0.10)', stroke: '#ffe08a', 'stroke-width': 1.6}, spread);
-        el('line', {x1: it.cx, x2: it.cx + it.R, y1: cy, y2: cy, stroke: it.color, 'stroke-width': 3}, spread);
-        el('circle', {cx: it.cx, cy, r: 4, fill: '#fff'}, spread);
-        el('circle', {cx: it.cx + it.R, cy, r: 6, fill: '#4aa3ff', stroke: '#cfe6ff', 'stroke-width': 2}, spread);
-        el('text', {x: it.cx, y: tall ? 34 : 24, 'text-anchor': 'middle', class: 'annot', fill: it.color}, spread, it.name);
-        if (tall) {
-          el('text', {x: it.cx, y: H - 50, 'text-anchor': 'middle', class: 'tick', fill: '#dfe9f1'}, spread, `지나온 길 ${Math.round(toLy(it.R / S))}억 광년`);
-          el('text', {x: it.cx, y: H - 18, 'text-anchor': 'middle', class: 'tick', fill: '#ffe08a'}, spread, `껍질 넓이 ×${num(it.ratio ** 2, 2)}`);
-        } else el('text', {x: it.cx, y: H - 14, 'text-anchor': 'middle', class: 'tick', fill: '#dfe9f1'}, spread,
-          `반지름(지나온 길) ${Math.round(toLy(it.R / S))}억 광년 · 껍질 넓이 ×${num(it.ratio ** 2, 2)}`);
+
+    // ── 3 그래프에 찍기 ──
+    let geo = null;
+    function drawGraph() {
+      const box = setup(graph, 340, true), yr = [-0.15, 0.3];
+      const xs = lin(0, Z_MAX, box.l, box.r), ys = lin(yr[0], yr[1], box.b, box.t);
+      geo = {box, xs};
+      eraBands(graph, box, xs, L.accel.z, false);
+      axes(graph, box, xs, ys, {y: yr, ySign: true, x: zTicks(), xLabel: '적색 편이 z (클수록 먼 과거 →)', yLabel: small() ? '예상과의 차이' : '등속 예상과의 차이 (등급)'});
+      topAxis(graph, box, xs, rows);
+      zeroLine(graph, box, ys, '0선 = 등속 팽창으로 예상한 밝기');
+      const tall = small(), ty = box.t + (tall ? 26 : 17);
+      [['② 올라감', (0 + L.accel.z) / 2, C.accel], ['③ 꺾여 내려옴', (L.accel.z + L.cross.z) / 2, C.decel], ['④ 0선 아래', (L.cross.z + Z_MAX) / 2, C.decel]]
+        .forEach(([t, z, c]) => el('text', {x: xs(z), y: ty, 'text-anchor': 'middle', class: 'annot', fill: c}, graph, t));
+      curve(graph, box, xs, ys, oursT.d, {color: C.accel, width: st.curve ? 3.5 : 2.5, opacity: st.curve ? 1 : 0.22, dash: st.curve ? undefined : '4 5'});
+      st.obs.forEach(z => {
+        const d = M.dmu(z, OURS.om, OURS.ol), x = xs(z), y = ys(d), now = Math.abs(z - st.z) < 0.005;
+        el('line', {x1: x, x2: x, y1: ys(0), y2: y, stroke: d >= 0 ? C.accel : C.decel, 'stroke-width': 3, opacity: 0.6}, graph);
+        el('circle', {cx: x, cy: y, r: now ? 9 : 7, fill: d >= 0 ? C.accel : C.decel, stroke: '#fff', 'stroke-width': 2}, graph);
+        el('text', {x, y: d >= 0 ? y - 14 : y + 24, 'text-anchor': 'middle', class: 'annot halo', fill: d >= 0 ? C.accel : C.decel}, graph, d >= 0 ? '멀게' : '가깝게');
       });
-      const bLen = (e.chi / e.chiCoast), bArea = e.spreadRatio ** 2;
-      // 밝기 = 1 / 넓이. 넓이 ∝ (길 × 퍼짐)²  (두 우주 모두 (1+z)² 로 어두워지는 몫은 같아서 뺐다)
-      const relB = (e.chiCoast * e.spreadRatio / e.chi) ** 2; // 우리 우주 초신성의 밝기 ÷ 등속 우주 초신성의 밝기
-      $('spread-table').innerHTML = `<table><tr><th></th><th>우리 우주 ÷ 등속 팽창 우주</th><th>밝기에 주는 효과</th></tr>
-        <tr><td>A 빛이 지나온 길</td><td><b>×${num(bLen, 3)}</b> (더 김)</td><td style="color:${C.accel}">더 어둡게 ${signed(e.path, 3)}등급</td></tr>
-        <tr><td>B 같은 길일 때 껍질 넓이</td><td><b>×${num(1 / bArea, 3)}</b> (더 좁음)</td><td style="color:${C.decel}">더 밝게 ${signed(e.spread, 3)}등급</td></tr>
-        <tr class="result"><td><b>합: 밝기</b></td><td><b>${Math.round(relB * 100)}%</b></td><td><b style="color:${e.total >= 0 ? C.accel : C.decel}">${signed(e.total, 3)}등급 → 예상보다 ${e.total >= 0 ? '어둡다 = 멀다' : '밝다 = 가깝다'}</b></td></tr></table>`;
+      cursorLine(graph, box, xs(st.z));
+      const n = new Set(st.obs.map(z => info(z).region)).size;
+      $('race-hint').innerHTML = st.obs.length === 0 ? '초신성을 골라 빛을 보내면 결과가 여기에 점으로 찍힙니다. 그래프를 눌러 고를 수도 있어요.'
+        : n < 3 ? `가까운 초신성부터 먼 초신성까지 여러 개 보내 보세요 (②③④ 구간 중 ${n}곳을 찍었습니다).`
+        : '<b>정리</b> 가까운 초신성이 예상보다 어둡다(멀다) → <b class="accel-t">최근 가속 팽창</b> · 먼 초신성에서 그 차이가 다시 줄어든다(꺾임) → <b class="decel-t">과거 감속 팽창</b>';
     }
+
+    // ── 교사용: 길이 효과 + 퍼짐 효과 ──
     function drawEffects() {
       const box = setup(eff, 340, true), yr = [-0.3, 0.3];
       const xs = lin(0, Z_MAX, box.l, box.r), ys = lin(yr[0], yr[1], box.b, box.t);
       eraBands(eff, box, xs, L.accel.z, false);
-      axes(eff, box, xs, ys, {y: yr, ySign: true, x: zTicks(), xLabel: '적색 편이 z (클수록 먼 과거 →)', yLabel: small() ? '예상과의 차이' : '등속 예상과의 차이 (등급)'});
-      topAxis(eff, box, xs, oursT.rows);
+      axes(eff, box, xs, ys, {y: yr, ySign: true, x: zTicks(), xLabel: '적색 편이 z', yLabel: '등속 예상과의 차이 (등급)'});
       zeroLine(eff, box, ys);
       const E3 = ZS.map(z => M.effects(z, OURS.om, OURS.ol));
       curve(eff, box, xs, ys, E3.map(e => e.path), {color: '#e08a1e', width: 2.6, dash: '7 5'});
       curve(eff, box, xs, ys, E3.map(e => e.spread), {color: '#3f7fc0', width: 2.6, dash: '7 5'});
       curve(eff, box, xs, ys, oursT.d, {color: C.accel, width: 4});
-      const e = M.effects(st.z, OURS.om, OURS.ol), x = xs(st.z);
-      cursorLine(eff, box, x);
-      [[e.path, '#e08a1e'], [e.spread, '#3f7fc0'], [e.total, C.accel]].forEach(([v, c]) => el('circle', {cx: x, cy: ys(v), r: 6, fill: '#fff', stroke: c, 'stroke-width': 3}, eff));
-      const xc = xs(L.cross.z);
-      el('circle', {cx: xc, cy: ys(0), r: 5, fill: C.ink}, eff);
-      el('text', {x: xc, y: ys(0) - 12, 'text-anchor': 'middle', class: 'annot halo'}, eff, `0선 (z ≈ ${num(L.cross.z, 2)})`);
-      $('effects-insight').innerHTML = `<b style="color:#e08a1e">A 길이 효과</b>는 언제나 +(더 어둡게)입니다. 가속 시기에 쌓이고, 감속 시기를 지나는 먼 초신성에서는 다시 줄어듭니다(꺾임).
-        <b style="color:#3f7fc0">B 퍼짐 효과</b>는 기준인 텅 빈 우주가 휘어 있어서 생기고, 멀수록 커집니다.
-        둘을 더한 <b style="color:${C.accel}">분홍 곡선이 보충 자료의 그래프</b>입니다. 가까운 초신성은 A가 이겨서 0선 위(멀게), 약 ${Math.round(L.cross.t)}억 년 전(z ≈ ${num(L.cross.z, 2)})보다 먼 초신성은 B가 이겨서 0선 아래(가깝게)로 찍힙니다.`;
     }
     legend($('effects-legend'), [
-      {label: 'A 길이 효과 (더 긴 길 → 어둡게)', color: '#e08a1e'},
-      {label: 'B 퍼짐 효과 (등속 우주가 더 퍼짐 → 상대적으로 밝게)', color: '#3f7fc0'},
-      {label: 'A + B = 보충 자료 그래프', color: C.accel, w: 4}
+      {label: '빛이 지나온 길이 더 김 (+, 어둡게)', color: '#e08a1e'},
+      {label: '등속(텅 빈) 우주가 더 퍼짐 (−, 상대적으로 밝게)', color: '#3f7fc0'},
+      {label: '합 = 보충 자료 그래프', color: C.accel, w: 4}
     ]);
-    function frame() { const s = drawScene(); raceTable(s); }
-    function render() {
-      prepare();
-      $('race-z-out').textContent = `${num(st.z, 2)} (빛이 출발한 때 ${ago(M.lookback(st.z, OURS.om, OURS.ol))})`;
-      $('race-z').value = st.z;
-      setPressed($('race-presets'), 'data-z', [0.5, 1, 1.5].includes(st.z) ? st.z.toFixed(1) : '');
-      setPressed($('race-mode'), 'data-mode', st.mode);
-      $('race-play').textContent = st.play ? '빛이 오는 중…' : '▶ 두 우주에서 동시에 빛 보내기';
-      frame(); drawSpread(); drawEffects();
+    let effDrawn = false;
+    $('race-more').addEventListener('toggle', e => { if (e.target.open && !effDrawn) { drawEffects(); effDrawn = true; } });
+
+    // ── 조작 ──
+    function choose(z, go) {
+      st.z = Math.round(z * 100) / 100; I = info(st.z); st.tau = null; st.play = null;
+      render();
+      if (go) send();
     }
-    $('race-z').addEventListener('input', e => { st.z = +e.target.value; st.play = null; st.u = 1; render(); });
-    $('race-u').addEventListener('input', e => { st.u = +e.target.value; st.play = null; $('race-play').textContent = '▶ 두 우주에서 동시에 빛 보내기'; frame(); });
-    $('race-presets').querySelectorAll('[data-z]').forEach(b => b.addEventListener('click', () => {
-      st.z = +b.dataset.z; st.u = 0; render(); st.play = {t0: performance.now()}; kick();
-    }));
-    $('race-mode').querySelectorAll('[data-mode]').forEach(b => b.addEventListener('click', () => {
-      st.mode = b.dataset.mode; st.u = 0; render(); st.play = {t0: performance.now()}; kick();
-    }));
-    $('race-play').addEventListener('click', () => { st.u = 0; st.play = {t0: performance.now()}; $('race-play').textContent = '빛이 오는 중…'; kick(); });
-    onDrag(eff, p => {
-      const x0 = small() ? 100 : 64;
-      if (p.x < x0 - 12 || p.x > 634) return;
-      st.z = Math.round(clamp(lin(0, Z_MAX, x0, 622).inv(p.x), 0.1, Z_MAX) * 100) / 100; st.u = 1; st.play = null; render();
+    function send() {
+      st.tau = 0; st.play = {t0: performance.now(), dur: clamp(I.te / 11, 2.5, 9) * 1000};
+      $('race-play').textContent = '빛이 오는 중…';
+      drawScope(); kick();
+    }
+    function arrive() {
+      st.play = null; st.tau = I.te;
+      if (!st.obs.some(z => Math.abs(z - st.z) < 0.005)) st.obs.push(st.z);
+      $('race-play').textContent = '↺ 다시 보내기';
+      updateScene(); drawScope(); drawGraph();
+    }
+    function render() {
+      $('race-z-out').textContent = `${num(st.z, 2)} (빛이 출발한 때 ${ago(I.te)})`;
+      $('race-z').value = st.z;
+      setPressed($('race-presets'), 'data-z', [0.3, 0.9, 1.5].includes(st.z) ? String(st.z) : '');
+      if (!st.play) $('race-play').textContent = st.tau !== null && st.tau >= I.te ? '↺ 다시 보내기' : '▶ 빛 보내기';
+      buildScene(); updateScene(); drawScope(); drawGraph();
+      if (effDrawn) drawEffects();
+      $('race-doppler').innerHTML = `z = ${num(st.z, 2)}에 v = cz를 그대로 쓰면 빛의 ${num(st.z, 2)}배 속도${st.z >= 1 ? '로, 빛보다 빨라져 말이 안 됩니다' : '입니다'}.`;
+    }
+    $('race-z').addEventListener('input', e => choose(+e.target.value, false));
+    $('race-presets').querySelectorAll('[data-z]').forEach(b => b.addEventListener('click', () => choose(+b.dataset.z, true)));
+    $('race-play').addEventListener('click', () => { if (!st.play) send(); });
+    $('race-curve').addEventListener('change', e => { st.curve = e.target.checked; drawGraph(); });
+    graph.addEventListener('pointerdown', e => {
+      if (!geo) return;
+      const p = svgPoint(graph, e);
+      if (p.x < geo.box.l - 12 || p.x > geo.box.r + 12) return;
+      choose(clamp(geo.xs.inv(p.x), 0.05, Z_MAX), true);
     });
     anims.race = now => {
       if (!st.play) return false;
-      const k = clamp((now - st.play.t0) / 10000, 0, 1);
-      st.u = k;
-      if (k >= 1) { st.play = null; $('race-play').textContent = '↺ 다시 보내기'; }
-      frame();
-      return !!st.play;
+      const k = clamp((now - st.play.t0) / st.play.dur, 0, 1);
+      st.tau = I.te * k;
+      if (k >= 1) { arrive(); return false; }
+      updateScene();
+      return true;
     };
     return {render};
   })();
@@ -568,9 +541,12 @@
       st.play = {t0: performance.now(), from: st.t, to: st.t > 0.5 ? 0 : 1};
       kick();
     });
+    let lastRead = 0;
     anims.read = now => {
       if (!st.play) return false;
       const k = clamp((now - st.play.t0) / 2600, 0, 1), e = k < 0.5 ? 2 * k * k : 1 - (-2 * k + 2) ** 2 / 2;
+      if (k < 1 && now - lastRead < 40) return true;   // 큰 그래프는 1초에 25번쯤만 다시 그린다
+      lastRead = now;
       st.t = st.play.from + (st.play.to - st.play.from) * e;
       if (k >= 1) st.play = null;
       draw();
@@ -726,7 +702,7 @@
       if (z < L.peak.z) s = `<b>올라가는 구간</b> (${ago(M.lookback(z, OURS.om, OURS.ol))}에 출발한 빛): 가속 시기 안에서 출발한 빛입니다. 멀수록 '예상보다 멂'이 커집니다(${signed(d)}등급). 슬라이더를 더 오른쪽으로 옮겨 보세요.`;
       else if (z < L.accel.z) s = `<b>꼭대기를 지났습니다.</b> 그런데 아직 가속 시기(분홍)에 출발한 빛이에요. 꼭대기(${ago(L.peak.t)}) ≠ 전환(${ago(L.accel.t)}). 곡선의 높이는 빛이 지나온 시기 전체가 함께 정하기 때문에, 꼭대기가 곧 전환 시점은 아닙니다.`;
       else if (z < L.cross.z) s = `<b>꺾여 내려오는 구간</b>: 이 빛은 <b>감속 시기</b>(초록)에 출발해 그 시기를 지나왔습니다. 위 그래프처럼 감속 시기에는 과거로 갈수록 팽창이 <b>빨랐으므로</b>, '예상보다 멂'이 점점 줄어듭니다(지금 ${signed(d)}등급). → 곡선이 꺾인다 = <b>과거 감속의 증거</b>.`;
-      else s = `<b>0선 아래</b>: ${ago(L.cross.t)}보다 오래된 빛은 감속 시기 때문에 '더 긴 길' 효과가 줄어든 사이, 텅 빈 등속 우주에서 빛이 더 넓게 퍼지는 효과(01 빛의 경주 B)가 더 커져서, 등속 예상보다 오히려 <b>밝게</b>(${signed(d)}등급), 즉 <b>가깝게</b> 보입니다. 그래도 z가 크면 실제 거리는 계속 더 멉니다 — 내려간다 = 예상과의 차이가 줄었다.`;
+      else s = `<b>0선 아래</b>: ${ago(L.cross.t)}보다 오래된 빛은 감속 시기 때문에 '더 긴 길' 효과가 줄어든 사이, 텅 빈 등속 우주에서 빛이 더 넓게 퍼지는 효과(01 더 알아보기)가 더 커져서, 등속 예상보다 오히려 <b>밝게</b>(${signed(d)}등급), 즉 <b>가깝게</b> 보입니다. 그래도 z가 크면 실제 거리는 계속 더 멉니다 — 내려간다 = 예상과의 차이가 줄었다.`;
       if (st.cmp.accel) s += `<br><span style="color:${C.accel}">● 가속만 한 우주는 감속 시기가 없어서 <b>꺾이지 않고</b> 계속 올라갑니다. → 꺾임은 감속 시기가 있었다는 증거.</span>`;
       if (st.cmp.decel) s += `<br><span style="color:${C.decel}">● 감속만 한 우주는 가까운 초신성부터 <b>0선 아래</b>(예상보다 밝다)입니다. → 가까운 초신성이 0선 위라는 것은 최근 가속의 증거.</span>`;
       $('past-insight').innerHTML = s;
@@ -748,9 +724,12 @@
       render();
     }));
     $('past-play').addEventListener('click', () => { st.play = {t0: performance.now()}; kick(); });
+    let lastPast = 0;
     anims.past = now => {
       if (!st.play) return false;
       const k = clamp((now - st.play.t0) / 9000, 0, 1);
+      if (k < 1 && now - lastPast < 40) return true;   // 1초에 25번쯤만 다시 그린다
+      lastPast = now;
       st.z = 0.02 + (Z_MAX - 0.02) * k;
       if (k >= 1) st.play = null;
       render();
@@ -842,7 +821,7 @@
        why: '예상보다 어둡다 → 예상보다 멀다 → 같은 비율로 커지는 데 시간이 더 걸렸다 → 과거에는 지금보다 느렸다 → 최근 팽창이 빨라졌다(가속).',
        go: () => { show('recent'); }, goLabel: '03 우주 크기 그래프에서 확인'},
       {s: '곡선이 꺾여 다시 내려오는 것은 과거에 감속 팽창한 시기가 있었다는 증거다.', a: true,
-       why: '감속 시기가 없는(가속만 한) 우주에서는 곡선이 꺾이지 않고 계속 올라갑니다. 꺾임은 감속 시기가 남긴 흔적이에요(01 빛의 경주의 초록 구간).',
+       why: '감속 시기가 없는(가속만 한) 우주에서는 곡선이 꺾이지 않고 계속 올라갑니다. 꺾임은 감속 시기가 남긴 흔적이에요(01 빛의 여행의 초록 길).',
        go: () => { stations.past.set({z: Z_MAX, cmp: {accel: true}}); show('past'); }, goLabel: '04 가속만 한 우주와 비교'}
     ];
     const quiz = $('quiz');
