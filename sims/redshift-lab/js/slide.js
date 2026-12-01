@@ -44,7 +44,7 @@ function waveColor(nm) {
   return `rgb(${c(r)},${c(g)},${c(b)})`;
 }
 
-const st = { t: 50, phase: 'ready', u: 0, play: null };
+const st = { t: 50, phase: 'ready', u: 0, play: null, view: 'speed' };
 let K = null;                 // 비교 결과 (compare)
 let G = null, R = null;       // 그래프·경주 장면의 움직이는 요소
 
@@ -53,71 +53,112 @@ function setZFromTime(t) {
   K = compare(zAtTime(st.t));
 }
 
-// ── 왼쪽: 팽창 속도 그래프 ─────────────────────────────────
-function buildSpeed() {
-  const svg = $('speed'); clear(svg);
-  const tall = small(), H = tall ? 520 : 400;
+// ── 왼쪽: 그래프 (팽창 속도 / 우주 크기 중 선택) ──────────────
+// 팽창 속도 × 시간 = 우주가 커진 양 (속도 그래프의 넓이, 크기 그래프의 높이)
+// 같은 적색 편이 = 같은 양만큼 커짐 → 속도가 낮은 우주는 시간이 더 걸린다.
+const HT = 10 * 9777.8 / 70 / 10;           // 허블 시간 1/H₀ (억 년) ≈ 139.7 — 등속 우주의 a = 1 − t/HT
+function graphFrame(svg, tall, H, yr, yTicks, yLabel) {
+  clear(svg);
   svg.setAttribute('viewBox', `0 0 640 ${H}`);
-  const box = tall ? { l: 86, r: 620, t: 84, b: 430 } : { l: 58, r: 622, t: 58, b: 330 };
-  const xs = lin(T_MAX, 0, box.l, box.r), ys = lin(0.8, 1.7, box.b, box.t);
+  const box = tall ? { l: 86, r: 620, t: 84, b: 430 } : { l: 58, r: 622, t: 58, b: 304 };
+  const xs = lin(T_MAX, 0, box.l, box.r), ys = lin(yr[0], yr[1], box.b, box.t);
   const defs = el('defs', {}, svg);
-  // 시기 띠
   const xA = xs(T_ACC);
   el('rect', { x: box.l, y: box.t, width: xA - box.l, height: box.b - box.t, fill: '#6b9a10', opacity: 0.1 }, svg);
   el('rect', { x: xA, y: box.t, width: box.r - xA, height: box.b - box.t, fill: '#d6336c', opacity: 0.1 }, svg);
   el('text', { x: (box.l + xA) / 2, y: box.t - (tall ? 46 : 32), 'text-anchor': 'middle', class: 't-m', fill: C.decel }, svg, '감속 팽창 시기');
   el('text', { x: (xA + box.r) / 2, y: box.t - (tall ? 46 : 32), 'text-anchor': 'middle', class: 't-m', fill: C.accel }, svg, '가속 팽창 시기');
-  // 눈금
-  for (const v of [0.8, 1.0, 1.2, 1.4, 1.6]) {
+  for (const v of yTicks) {
     el('line', { x1: box.l, x2: box.r, y1: ys(v), y2: ys(v), stroke: '#29334a' }, svg);
-    el('text', { x: box.l - 8, y: ys(v) + 5, 'text-anchor': 'end', class: 't-s', fill: C.mute }, svg, v.toFixed(1));
+    el('text', { x: box.l - 8, y: ys(v) + 5, 'text-anchor': 'end', class: 't-s', fill: C.mute }, svg, String(v));
   }
   for (const t of tall ? [120, 80, 40, 0] : [120, 100, 80, 60, 40, 20, 0]) {
     el('line', { x1: xs(t), x2: xs(t), y1: box.b, y2: box.b + 6, stroke: C.mute }, svg);
     el('text', { x: xs(t), y: box.b + (tall ? 30 : 22), 'text-anchor': t === 0 ? 'end' : 'middle', class: 't-s', fill: C.mute }, svg, t ? `${t}억 년 전` : '지금');
   }
-  el('text', { x: box.l, y: box.t - (tall ? 12 : 10), class: 't-s', fill: C.mute }, svg, '팽창 속도 (지금 = 1)');
-  // 우리 우주 곡선과 등속(=1) 사이: 느린 구간(분홍) · 빠른 구간(파랑)
-  const pts = OURS_HISTORY.filter((p, i) => p.t <= T_MAX + 1 && i % 3 === 0).map((p) => [xs(p.t), ys(p.v)]);
-  // pts 는 지금(t = 0, 오른쪽)부터 과거(왼쪽)로 간다 → 왼쪽 끝에서 1로 내려와 오른쪽으로 닫는다
-  const poly = pathOf([...pts, [pts.at(-1)[0], ys(1)], [xs(0), ys(1)]]) + 'Z';
+  el('text', { x: box.l, y: box.t - (tall ? 12 : 10), class: 't-s', fill: C.mute }, svg, yLabel);
   const boxClip = el('clipPath', { id: 'plot-box' }, defs);
   el('rect', { x: box.l, y: box.t, width: box.r - box.l, height: box.b - box.t }, boxClip);
-  const yc = ys(1);
+  return { box, xs, ys, defs, xA };
+}
+
+function buildSpeed() {
+  const svg = $('speed'), tall = small(), H = tall ? 520 : 368;
+  const { box, xs, ys, defs, xA } = graphFrame(svg, tall, H, [0, 1.65], [0, 0.5, 1, 1.5], '팽창 속도 (지금 = 1)');
+  const pts = OURS_HISTORY.filter((p, i) => p.t <= T_MAX + 1 && i % 3 === 0).map((p) => [xs(p.t), ys(p.v)]);
+  const yc = ys(1), y0 = ys(0), xL = pts.at(-1)[0];
+  // 등속과의 차이: 느린 구간(분홍) · 빠른 구간(파랑)
+  const gapPoly = pathOf([...pts, [xL, yc], [xs(0), yc]]) + 'Z';
   const mkClip = (id, y, h) => { const c = el('clipPath', { id }, defs); return el('rect', { x: 0, y, width: 640, height: h }, c); };
   mkClip('below', yc, box.b - yc); mkClip('above', box.t, yc - box.t);
-  el('path', { d: poly, fill: C.slow, opacity: 0.22, 'clip-path': 'url(#below)' }, svg);
-  el('path', { d: poly, fill: C.fast, opacity: 0.22, 'clip-path': 'url(#above)' }, svg);
-  // 이 빛이 지나온 구간은 진하게 (x 범위를 프레임마다 바꿈)
-  const xc = el('clipPath', { id: 'journey-x' }, defs), xRect = el('rect', { x: 0, y: 0, width: 0, height: H }, xc);
-  const jg = el('g', { 'clip-path': 'url(#journey-x)' }, svg);
-  el('path', { d: poly, fill: C.slow, opacity: 0.55, 'clip-path': 'url(#below)' }, jg);
-  el('path', { d: poly, fill: C.fast, opacity: 0.55, 'clip-path': 'url(#above)' }, jg);
+  el('path', { d: gapPoly, fill: C.slow, opacity: 0.35, 'clip-path': 'url(#below)' }, svg);
+  el('path', { d: gapPoly, fill: C.fast, opacity: 0.35, 'clip-path': 'url(#above)' }, svg);
+  // 넓이 = 팽창 속도 × 시간 = 우주가 커진 양 (빛이 출발한 때부터 지금 순간까지, 프레임마다 x 범위를 바꿈)
+  const hatch = el('pattern', { id: 'hatch', width: 9, height: 9, patternUnits: 'userSpaceOnUse', patternTransform: 'rotate(45)' }, defs);
+  el('line', { x1: 0, y1: 0, x2: 0, y2: 9, stroke: C.coast, 'stroke-width': 3, opacity: 0.55 }, hatch);
+  const cO = el('clipPath', { id: 'area-ours' }, defs), rO = el('rect', { x: 0, y: 0, width: 0, height: H }, cO);
+  el('path', { d: pathOf([...pts, [xL, y0], [xs(0), y0]]) + 'Z', fill: C.ours, opacity: 0.28, 'clip-path': 'url(#area-ours)' }, svg);
+  const rC = el('rect', { y: yc, height: y0 - yc, width: 0, fill: 'url(#hatch)', stroke: C.coast, 'stroke-width': 1.5, 'stroke-dasharray': '4 3' }, svg);
   // 선
   el('line', { x1: box.l, x2: box.r, y1: yc, y2: yc, stroke: C.coast, 'stroke-width': 2.5, 'stroke-dasharray': '7 5' }, svg);
   el('path', { d: pathOf(pts), stroke: C.ours, 'stroke-width': 3, fill: 'none', 'clip-path': 'url(#plot-box)' }, svg);
-  el('text', { x: xs(30), y: yc - 10, 'text-anchor': 'middle', class: 't-s', fill: C.coast }, svg, '등속 팽창 = 늘 1');
-  el('text', { x: xs(126) + 10, y: ys(1.62), class: 't-m', fill: C.ours }, svg, '우리 우주');
-  // 구간 이름
-  el('text', { x: xs(34), y: ys(tall ? 0.955 : 0.948), 'text-anchor': 'middle', class: 't-m', fill: C.slow }, svg, tall ? '느림 → 더 멀리서' : '등속보다 느림 → 더 멀리서');
-  el('text', { x: xs(113), y: ys(1.32), class: 't-m', fill: C.fast }, svg, tall ? '← 빠름 → 더 가까이서' : '← 등속보다 빠름 → 더 가까이서');
-  // 두 시점
-  el('circle', { cx: xA, cy: ys(speedAtTime(T_ACC)), r: 5, fill: '#fff' }, svg);
-  el('text', { x: xA, y: ys(0.812), 'text-anchor': 'middle', class: 't-s', fill: '#fff' }, svg, tall ? '가장 느림 (61억 년 전)' : `가장 느림 = 감속 → 가속 전환 (약 ${Math.round(T_ACC)}억 년 전)`);
-  el('circle', { cx: xs(T_EQV), cy: yc, r: 5, fill: '#fff' }, svg);
-  el('text', { x: xs(T_EQV), y: yc - 12, 'text-anchor': 'middle', class: 't-s', fill: '#fff' }, svg, tall ? '같은 빠르기 (104억 년 전)' : `등속과 같은 빠르기 (약 ${Math.round(T_EQV)}억 년 전)`);
+  el('text', { x: xs(126) + 10, y: ys(1.58), class: 't-m', fill: C.ours }, svg, '우리 우주');
+  el('text', { x: xs(58), y: yc - 10, 'text-anchor': 'middle', class: 't-s', fill: C.coast }, svg, '등속 팽창 = 늘 1');
+  el('text', { x: xs(34), y: ys(1.13), 'text-anchor': 'middle', class: 't-s', fill: C.slow }, svg, tall ? '↓ 등속보다 느림' : '↓ 분홍 = 등속보다 느림');
+  el('text', { x: xs(113), y: ys(1.38), class: 't-s', fill: C.fast }, svg, tall ? '← 빠름' : '← 파랑 = 등속보다 빠름');
+  el('circle', { cx: xA, cy: ys(speedAtTime(T_ACC)), r: 4.5, fill: '#fff' }, svg);
+  el('circle', { cx: xs(T_EQV), cy: yc, r: 4.5, fill: '#fff' }, svg);
+  // 넓이 설명
+  el('text', { x: (box.l + box.r) / 2, y: ys(0.5), 'text-anchor': 'middle', class: 't-m', fill: '#fff' }, svg, tall ? '넓이 = 속도 × 시간' : '넓이 = 팽창 속도 × 시간 = 우주가 커진 양');
+  const areaTxt = el('text', { x: (box.l + box.r) / 2, y: ys(0.5) + (tall ? 34 : 24), 'text-anchor': 'middle', class: 't-s', fill: C.gold }, svg, '');
   // 움직이는 것
   const eO = el('line', { y1: box.t, y2: box.b, stroke: C.ours, 'stroke-width': 1.5, 'stroke-dasharray': '4 4' }, svg);
   const eC = el('line', { y1: box.t, y2: box.b, stroke: C.coast, 'stroke-width': 1.5, 'stroke-dasharray': '4 4' }, svg);
   const dO = el('circle', { r: 7, fill: C.ours, stroke: '#0b1326', 'stroke-width': 2 }, svg);
   const dC = el('circle', { r: 7, fill: C.coast, stroke: '#0b1326', 'stroke-width': 2 }, svg);
-  G = { xs, ys, box, xRect, eO, eC, dO, dC };
+  G = { view: 'speed', xs, ys, box, rO, rC, areaTxt, eO, eC, dO, dC };
 }
+
+function buildSize() {
+  const svg = $('speed'), tall = small(), H = tall ? 520 : 368;
+  const { box, xs, ys } = graphFrame(svg, tall, H, [0, 1.06], [0, 0.25, 0.5, 0.75, 1], '우주 크기 (지금 = 1)');
+  const ae = 1 / (1 + K.z), tO = 10 * K.ours.emit.lookbackGyr, tC = 10 * K.coast.emit.lookbackGyr;
+  const ours = OURS_HISTORY.filter((p, i) => p.t <= T_MAX + 1 && i % 3 === 0).map((p) => [xs(p.t), ys(1 / (1 + p.z))]);
+  el('path', { d: pathOf([[xs(T_MAX), ys(1 - T_MAX / HT)], [xs(0), ys(1)]]), stroke: C.coast, 'stroke-width': 2.5, 'stroke-dasharray': '7 5', fill: 'none' }, svg);
+  el('path', { d: pathOf(ours), stroke: C.ours, 'stroke-width': 3, fill: 'none', 'clip-path': 'url(#plot-box)' }, svg);
+  const lx = box.l + 10, ly = ys(0.97), gap = tall ? 30 : 22;
+  el('line', { x1: lx, x2: lx + 26, y1: ly - 5, y2: ly - 5, stroke: C.ours, 'stroke-width': 3 }, svg);
+  el('text', { x: lx + 32, y: ly, class: 't-s', fill: C.ours }, svg, '우리 우주');
+  el('line', { x1: lx, x2: lx + 26, y1: ly + gap - 5, y2: ly + gap - 5, stroke: C.coast, 'stroke-width': 2.5, 'stroke-dasharray': '6 4' }, svg);
+  el('text', { x: lx + 32, y: ly + gap, class: 't-s', fill: C.coast }, svg, '등속 팽창 (곧은 선)');
+  el('text', { x: lx, y: ly + 2 * gap, class: 't-s', fill: '#fff' }, svg, '기울기 = 팽창 속도');
+  // 빛이 출발할 때의 크기 (두 우주 같음)
+  const ya = ys(ae);
+  el('line', { x1: box.l, x2: box.r, y1: ya, y2: ya, stroke: C.gold, 'stroke-width': 1.5, 'stroke-dasharray': '5 4' }, svg);
+  el('text', { x: xs(8), y: ya - 8, 'text-anchor': 'end', class: 't-s', fill: C.gold }, svg, tall ? `출발할 때 크기 ${ae.toFixed(2)}` : `빛이 출발할 때 크기 = 지금의 ${ae.toFixed(2)}배 (두 우주 같음)`);
+  // 같은 높이만큼 커짐 = 같은 적색 편이
+  const xr = xs(2);
+  el('line', { x1: xr, x2: xr, y1: ya, y2: ys(1), stroke: C.gold, 'stroke-width': 3 }, svg);
+  el('text', { x: xr, y: ys(1) - 10, 'text-anchor': 'end', class: 't-s', fill: C.gold }, svg, tall ? '↕ 같은 높이' : '↕ 같은 만큼 커짐 = 같은 적색 편이');
+  // 출발점과 걸린 시간 (가로 길이)
+  [[tO, C.ours, ys(0.12), `우리 우주 ${tO.toFixed(1)}억 년`], [tC, C.coast, ys(0.24), `등속 ${tC.toFixed(1)}억 년`]].forEach(([t, color, yb, label]) => {
+    if (t > T_MAX) return;
+    el('circle', { cx: xs(t), cy: ya, r: 6, fill: color, stroke: '#0b1326', 'stroke-width': 2 }, svg);
+    el('line', { x1: xs(t), x2: xs(t), y1: ya, y2: yb, stroke: color, 'stroke-width': 1.5, 'stroke-dasharray': '3 3' }, svg);
+    el('line', { x1: xs(t), x2: xs(0), y1: yb, y2: yb, stroke: color, 'stroke-width': 4, 'stroke-linecap': 'round' }, svg);
+    const right = xs(t) > (box.l + box.r) / 2;
+    el('text', { x: right ? xs(t) - 8 : xs(t) + 6, y: right ? yb + 5 : yb - 8, 'text-anchor': right ? 'end' : 'start', class: 't-s', fill: color }, svg, `${tall ? '' : '가로 길이 = 걸린 시간: '}${label}`);
+  });
+  const dO = el('circle', { r: 7, fill: C.ours, stroke: '#0b1326', 'stroke-width': 2 }, svg);
+  const dC = el('circle', { r: 7, fill: C.coast, stroke: '#0b1326', 'stroke-width': 2 }, svg);
+  G = { view: 'size', xs, ys, box, dO, dC };
+}
+const buildGraph = () => (st.view === 'size' ? buildSize() : buildSpeed());
 
 // ── 오른쪽: 같은 파장으로 도착하는 두 빛 ────────────────────
 function buildRace() {
   const svg = $('race'); clear(svg);
-  const tall = small(), H = tall ? 470 : 400;
+  const tall = small(), H = tall ? 470 : 368;
   svg.setAttribute('viewBox', `0 0 640 ${H}`);
   const xE = 596, x0 = 40;
   const chiMax = Math.max(K.ours.emit.comovingMpc, K.coast.emit.comovingMpc);
@@ -128,7 +169,7 @@ function buildRace() {
     el('image', { href, x: -crop, y: -crop, width: 1 + 2 * crop, height: 1 + 2 * crop, preserveAspectRatio: 'xMidYMid slice' }, p);
   };
   mkImg('img-sn', './assets/tycho.webp', 0.2); mkImg('img-earth', './assets/earth.webp', 0);
-  const lanes = [['coast', '등속 팽창 우주', C.coast, tall ? 120 : 112], ['ours', '우리 우주 (감속 → 가속)', C.ours, tall ? 310 : 272]].map(([key, name, color, y]) => {
+  const lanes = [['coast', '등속 팽창 우주', C.coast, tall ? 120 : 100], ['ours', '우리 우주 (감속 → 가속)', C.ours, tall ? 310 : 252]].map(([key, name, color, y]) => {
     const j = K[key];
     el('text', { x: 14, y: y - (tall ? 62 : 52), class: 't-m', fill: color }, svg, name);
     const tTxt = el('text', { x: 626, y: y - (tall ? 62 : 52), 'text-anchor': 'end', class: 't-s', fill: C.mute }, svg, '');
@@ -166,6 +207,7 @@ function update() {
   const tall = small();
   // 오른쪽
   let stretch = 1;
+  const live = {};
   R.lanes.forEach((L) => {
     const now = journeyAt(L.j, a);
     stretch = now.stretch;
@@ -180,20 +222,45 @@ function update() {
     L.wTxt.setAttribute('x', clamp(xP - lam * 1.5, 90, 560));
     L.wTxt.textContent = sent ? `파장 ${Math.round(400 * now.stretch)} nm` : '';
     L.tTxt.textContent = sent ? `출발 뒤 ${(10 * now.elapsedGyr).toFixed(1)}억 년` : `출발: 약 ${Math.round(10 * L.j.emit.lookbackGyr)}억 년 전`;
-    // 왼쪽 그래프의 점
+    // 왼쪽 그래프의 점 (두 우주는 늘 같은 크기 a, 시간만 다르다)
     const tStart = 10 * L.j.emit.lookbackGyr, tNow = sent ? tStart - 10 * now.elapsedGyr : tStart;
-    const line = L.key === 'ours' ? G.eO : G.eC, dot = L.key === 'ours' ? G.dO : G.dC;
-    line.setAttribute('x1', G.xs(tStart)); line.setAttribute('x2', G.xs(tStart));
-    dot.setAttribute('cx', G.xs(tNow)); dot.setAttribute('cy', G.ys(L.key === 'ours' ? speedAtTime(tNow) : 1));
-    if (L.key === 'ours') { G.xRect.setAttribute('x', G.xs(tStart)); G.xRect.setAttribute('width', Math.max(0, G.xs(tNow) - G.xs(tStart))); }
+    const dot = L.key === 'ours' ? G.dO : G.dC;
+    dot.setAttribute('cx', G.xs(Math.min(tNow, T_MAX)));
+    if (G.view === 'size') {
+      dot.setAttribute('cy', G.ys(now.a));
+    } else {
+      const line = L.key === 'ours' ? G.eO : G.eC;
+      line.setAttribute('x1', G.xs(Math.min(tStart, T_MAX))); line.setAttribute('x2', G.xs(Math.min(tStart, T_MAX)));
+      dot.setAttribute('cy', G.ys(L.key === 'ours' ? speedAtTime(tNow) : 1));
+      const r = L.key === 'ours' ? G.rO : G.rC, x0 = G.xs(Math.min(tStart, T_MAX)), x1 = G.xs(tNow);
+      r.setAttribute('x', x0); r.setAttribute('width', sent ? Math.max(0, x1 - x0) : 0);
+    }
+    live[L.key] = { elapsed: 10 * now.elapsedGyr, grown: now.a - 1 / (1 + K.z) };
   });
+  if (G.view === 'speed') {
+    G.areaTxt.textContent = sent ? `우리 우주 ${live.ours.grown.toFixed(2)} = 등속 ${live.coast.grown.toFixed(2)} (늘 같은 넓이)` : '빛을 보내면 넓이가 칠해집니다';
+  }
   R.gap.setAttribute('opacity', st.phase === 'arrived' ? 1 : 0.35);
   // 설명
-  $('result').innerHTML = explain(stretch);
+  $('result').innerHTML = table(live) + `<div class="explain">${explain(stretch)}</div>`;
   $('t-out').textContent = `약 ${Math.round(st.t)}억 년 전 (z = ${K.z.toFixed(2)})`;
   $('t').value = Math.round(st.t);
   $('play').textContent = st.phase === 'travel' ? '빛이 오는 중…' : st.phase === 'arrived' ? '↺ 다시 보내기' : '▶ 두 우주에서 빛 보내기';
   document.querySelectorAll('#presets [data-z]').forEach((b) => b.setAttribute('aria-pressed', String(Math.abs(+b.dataset.z - K.z) < 0.02)));
+}
+
+// 두 우주 각각의 시간과 거리 (빛의 속력 × 시간 = 빛이 달린 거리)
+function table(live) {
+  const row = (key, name, color) => {
+    const j = K[key].emit, L = live[key], done = st.phase === 'arrived';
+    const t = done ? 10 * j.lookbackGyr : L.elapsed;
+    const grown = done ? 1 - 1 / (1 + K.z) : L.grown;
+    return `<tr><th style="color:${color}">${name}</th><td><b>${t.toFixed(1)}</b>억 년</td><td><b>${t.toFixed(1)}</b>억 광년</td>`
+      + `<td><b>${(j.properMpc * MPC_TO_100MLY).toFixed(1)}</b>억 광년</td><td><b>${grown.toFixed(2)}</b></td></tr>`;
+  };
+  return `<div><table class="tbl"><tr><th></th><th>${st.phase === 'arrived' ? '걸린 시간' : '출발 뒤 흐른 시간'}</th><th>빛이 달린 거리<small>빛의 속력 × 시간</small></th><th>출발할 때 지구와의 거리</th><th>우주가 커진 양<small>속도 × 시간 (지금 크기 = 1)</small></th></tr>`
+    + row('ours', '우리 우주', C.ours) + row('coast', '등속 팽창', C.coast)
+    + `</table><p class="tbl-note">빛이 달린 거리가 출발할 때 거리보다 긴 까닭: 빛이 오는 동안에도 공간이 계속 늘어났기 때문입니다.</p></div>`;
 }
 
 // 보충 자료와 연결: 밝기로 비교한 결과 한 줄
@@ -220,7 +287,7 @@ function explainMain(stretch) {
   const tO = (10 * o.lookbackGyr).toFixed(1), tC = (10 * c.lookbackGyr).toFixed(1), nm = Math.round(400 * (1 + K.z));
   if (st.phase === 'ready') return `우리 우주에서 <b>약 ${Math.round(st.t)}억 년 전</b>에 출발한 빛(z = ${K.z.toFixed(2)})과, 등속 팽창 우주에서 <b>같은 파장</b>으로 도착하는 빛을 비교합니다. ▶ <b>두 우주에서 빛 보내기</b>를 눌러 보세요.`;
   if (st.phase === 'travel') return `두 우주는 늘 같은 크기로 커지게 맞춰 두었습니다 → 두 빛의 파장은 <b>늘 같습니다</b>(지금 ${Math.round(400 * stretch)} nm). 왼쪽 그래프의 두 점을 보세요. 우리 우주는 <span style="color:${C.slow}">등속보다 느린 구간</span>을 지나는 동안 같은 만큼 커지는 데 <b>시간이 더 걸립니다</b>.`;
-  const head = `두 빛 모두 <b>400 → ${nm} nm</b>(×${(1 + K.z).toFixed(2)})로 같은 파장. 걸린 시간 우리 우주 <b>${tO}억 년</b> · 등속 <b>${tC}억 년</b>, 출발한 곳 우리 우주 <b>${dO}억 광년</b> · 등속 <b>${dC}억 광년</b>.<br>`;
+  const head = `두 빛 모두 <b>400 → ${nm} nm</b> = 우주가 같은 양만큼 커짐 → 속도 그래프의 <b>넓이가 같다</b>. 평균 높이(팽창 속도)가 낮은 우리 우주는 가로(시간)가 더 길어야 같은 넓이 → 빛이 <b>${tO}억 년</b> 동안 <b>${tO}억 광년</b>을 달려옴(등속 ${tC}).<br>`;
   if (st.t < T_ACC) return head + `<b style="color:${C.accel}">가속 팽창 시기</b>에 출발한 빛입니다. 이 시기 우리 우주는 등속 팽창보다 <b style="color:${C.slow}">느리게</b> 커졌습니다(분홍) → 같은 배율이 되는 데 오래 걸림 → <b>${pct.toFixed(1)}% 더 멀리서</b> 출발 → 예상보다 어둡다 = <b>멀게</b>. <span class="dim">(보충 자료 ②, 최근 가속 팽창)</span>`;
   if (st.t < T_EQV) return head + `<b style="color:${C.decel}">감속 팽창 시기</b>에 출발한 빛입니다. 이 시기에도 등속보다는 느렸지만, 과거로 갈수록 팽창이 다시 <b>빨라져</b> 등속에 가까워졌습니다(분홍 영역이 좁아짐) → '더 멀리서'의 차이(${pct.toFixed(1)}%)가 <b>더 커지지 않고</b>, 더 먼 초신성에서는 줄어듭니다. <span class="dim">(보충 자료 ③, 꺾임 = 과거 감속)</span>`;
   if (st.t < T_EQD) return head + `감속 시기 중에서도 등속보다 <b style="color:${C.fast}">빨랐던</b> 때(파랑, 약 ${Math.round(T_EQV)}억 년 전보다 과거)에 출발한 빛입니다. 그 구간에서는 같은 배율이 되는 데 시간이 덜 걸려, '더 멀리서'의 차이가 <b>빠르게 줄어듭니다</b>(${pct.toFixed(1)}%).`;
@@ -228,8 +295,8 @@ function explainMain(stretch) {
 }
 
 // ── 조작 ────────────────────────────────────────────────
-function rebuild() { buildSpeed(); buildRace(); update(); }
-function choose(t, go) { setZFromTime(t); st.phase = 'ready'; st.u = 0; st.play = null; buildRace(); update(); if (go) send(); }
+function rebuild() { buildGraph(); buildRace(); update(); }
+function choose(t, go) { setZFromTime(t); st.phase = 'ready'; st.u = 0; st.play = null; buildGraph(); buildRace(); update(); if (go) send(); }
 function send() { st.phase = 'travel'; st.u = 0; st.play = { t0: performance.now() }; update(); requestAnimationFrame(loop); }
 function loop(now) {
   if (!st.play) return;
@@ -239,8 +306,14 @@ function loop(now) {
   update();
   if (st.play) requestAnimationFrame(loop);
 }
-$('t').addEventListener('input', (e) => { setZFromTime(+e.target.value); st.phase = 'arrived'; st.u = 1; st.play = null; buildRace(); update(); });
+$('t').addEventListener('input', (e) => { setZFromTime(+e.target.value); st.phase = 'arrived'; st.u = 1; st.play = null; if (st.view === 'size') buildGraph(); buildRace(); update(); });
 $('play').addEventListener('click', () => { if (st.phase !== 'travel') send(); });
+document.querySelectorAll('#view [data-view]').forEach((b) => b.addEventListener('click', () => {
+  st.view = b.dataset.view;
+  document.querySelectorAll('#view [data-view]').forEach((x) => x.setAttribute('aria-pressed', String(x.dataset.view === st.view)));
+  $('graph-title').textContent = st.view === 'size' ? '우주 크기 — 같은 높이를 오르는 데 걸린 시간' : '팽창 속도 — 넓이 = 속도 × 시간 = 우주가 커진 양';
+  buildGraph(); update();
+}));
 document.querySelectorAll('#presets [data-z]').forEach((b) => b.addEventListener('click', () => choose(timeOfZ(+b.dataset.z), true)));
 let wasSmall = small(), timer;
 window.addEventListener('resize', () => { clearTimeout(timer); timer = setTimeout(() => { if (small() !== wasSmall) { wasSmall = small(); rebuild(); } }, 150); });
