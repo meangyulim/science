@@ -17,7 +17,7 @@ h1{font-size:clamp(26px,4vw,38px);letter-spacing:-.05em;line-height:1.35;margin-
 .lesson-badge{flex-shrink:0;padding:8px 12px;border:1px solid var(--line);border-radius:8px;font-size:12px;color:var(--cyan);font-weight:700;background:#fff}
 .lesson-badge span{margin-left:8px;color:var(--muted);font-weight:400}
 
-.stations{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;position:sticky;top:0;z-index:5;background:var(--bg);padding:6px 0}
+.stations{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px;position:sticky;top:0;z-index:5;background:var(--bg);padding:6px 0}
 .stations button{display:flex;align-items:center;gap:12px;text-align:left;padding:10px 14px;border-radius:12px;min-width:0}
 .stations button[aria-pressed=true]{background:var(--ink);color:#fff;border-color:var(--ink);box-shadow:0 5px 12px #14283a1a}
 .stations .num{font-family:ui-monospace,monospace;font-size:12px;color:var(--cyan)}
@@ -104,6 +104,17 @@ details.more p{margin-top:4px;line-height:1.75}
 .stack-grid{grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);grid-template-areas:"speed info" "res info"}
 .stack-grid>.panel:nth-child(1){grid-area:speed}.stack-grid>.panel:nth-child(2){grid-area:res}.stack-grid .side-info{grid-area:info;align-self:stretch;padding:14px 0 6px}
 .check-grid{grid-template-columns:minmax(0,1fr) minmax(0,1.9fr)}
+.race-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+.race-grid .race-panel{grid-column:1/-1}
+.race-panel svg{max-width:860px;margin:0 auto}
+.race-table{padding:6px 14px 10px;overflow-x:auto}
+.race-table table{width:100%;border-collapse:collapse;font-size:12px;font-variant-numeric:tabular-nums}
+.race-table th,.race-table td{border-bottom:1px solid var(--line);padding:6px 6px;text-align:left;white-space:nowrap}
+.race-table th{color:var(--muted);font-weight:400}
+.race-table td b{font-size:14px}
+.race-table tr.ours td:first-child{color:var(--accel);font-weight:800}
+.race-table tr.coast td:first-child{color:#5f7282;font-weight:800}
+.race-table tr.result td{background:#fafcfc}
 
 .morph{display:flex;flex-wrap:wrap;gap:6px 18px;align-items:center;padding:8px 14px;border-top:1px solid var(--line);background:#fafcfc}
 .morph label{flex:1 1 220px}
@@ -161,7 +172,7 @@ details.more p{margin-top:4px;line-height:1.75}
 
 @media (max-width:980px){
   .stations{grid-template-columns:repeat(2,minmax(0,1fr))}
-  .read-grid,.two-grid,.check-grid{grid-template-columns:minmax(0,1fr)}
+  .read-grid,.two-grid,.check-grid,.race-grid{grid-template-columns:minmax(0,1fr)}
   .stack-grid{grid-template-columns:minmax(0,1fr);grid-template-areas:"speed" "res" "info"}
   .cards{grid-template-columns:minmax(0,1fr)}
 }
@@ -171,6 +182,7 @@ details.more p{margin-top:4px;line-height:1.75}
   .page-header{margin-bottom:10px}
   .lesson-badge,.subtitle{display:none}
   .stations button{padding:8px 10px;gap:8px;font-size:13px}
+  .space-view text{font-size:19px}
   .stations small{display:none}
   .tick{font-size:21px}.axis-label{font-size:21px}.annot{font-size:20px}
   .panel-heading{flex-wrap:wrap}

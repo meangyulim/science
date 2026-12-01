@@ -71,3 +71,29 @@ test('등급 차이 → 밝기·거리의 비',()=>{
   close(M.distanceRatio(0.12),1.0568,1e-4);        // 예상보다 약 6% 멀다
   close(M.distanceRatio(5),10,1e-9);
 });
+
+test('빛의 경주: 같은 z 의 빛, 두 우주',()=>{
+  for(const z of [0.3,1.0,1.6]){
+    const L=M.journey(z,om,ol), C=M.journey(z,0,0);
+    close(L.chi,M.comoving(z,om,ol),1e-6); close(C.chi,Math.log(1+z),1e-6);
+    close(L.t,M.lookback(z,om,ol),1e-3); close(C.t,M.coastLookback(z),1e-3);
+    // 빛이 지나온 길과 걸린 시간은 z = 1.6 까지 언제나 우리 우주가 더 길다
+    assert.ok(L.chi>C.chi && L.t>C.t);
+    close(M.journeyAt(L,L.ae).chi,0); close(M.journeyAt(L,1).chi,L.chi,1e-9);
+    const mid=M.journeyAt(L,Math.sqrt(L.ae)); assert.ok(mid.chi>0&&mid.chi<L.chi);
+  }
+});
+
+test('보충 자료 그래프 = 길이 효과 + 퍼짐 효과',()=>{
+  for(const z of [0.2,0.5,1.0,1.26,1.6]){
+    const e=M.effects(z,om,ol);
+    close(e.total,M.dmu(z,om,ol),1e-9);
+    assert.ok(e.path>0 && e.spread<0);   // 길이는 늘 더 길고, 퍼짐은 늘 기준을 더 어둡게
+  }
+  // 0선을 지나는 곳(z ≈ 1.26)에서 두 효과가 맞먹는다
+  const c=M.effects(L0().cross.z,om,ol); close(c.path,-c.spread,1e-6);
+  // 앞선 길의 비율은 z ≈ 1.2 근처에서 가장 크고 다시 줄어든다 (감속 시기의 몫)
+  assert.ok(M.effects(1.2,om,ol).path>M.effects(0.6,om,ol).path);
+  assert.ok(M.effects(1.2,om,ol).path>M.effects(1.6,om,ol).path);
+});
+function L0(){return M.landmarks(om,ol);}

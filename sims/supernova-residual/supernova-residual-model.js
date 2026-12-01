@@ -141,6 +141,46 @@
             accel: {z: acc, t: t(acc)}, cross: {z: cross, t: t(cross)}};
   }
 
+  // ── 빛의 여행 (시각화용) ───────────────────────────────────
+  // z 인 초신성의 빛이 지구에 올 때까지, 우주 크기 a 가 1/(1+z) → 1 로 늘어나는 동안의 기록.
+  //   chi: 그때까지 빛이 지나온 길 (지금 눈금, c/H0 단위) · t: 출발 뒤 흐른 시간 (억 년)
+  // 두 우주를 같은 a 에 맞춰 나란히 보여 주면 '같은 만큼 늘어나는 동안' 무엇이 다른지 보인다.
+  function journey(z, om, ol, n = 400) {
+    const ae = 1 / (1 + z), la0 = Math.log(ae), rows = [{a: ae, chi: 0, t: 0}];
+    let chi = 0, t = 0;
+    // ln a 로 나눠 적분: dchi = d(ln a) / (a·E), dt = d(ln a) / E
+    const f = la => { const a = Math.exp(la), e = E(1 / a - 1, om, ol); return [1 / (a * e), 1 / e]; };
+    for (let i = 0; i < n; i++) {
+      const l0 = la0 * (1 - i / n), l1 = la0 * (1 - (i + 1) / n), h = l1 - l0;
+      const p0 = f(l0), pm = f((l0 + l1) / 2), p1 = f(l1);
+      chi += h / 6 * (p0[0] + 4 * pm[0] + p1[0]);
+      t += h / 6 * (p0[1] + 4 * pm[1] + p1[1]) * HUBBLE_TIME;
+      rows.push({a: Math.exp(l1), chi, t});
+    }
+    return {z, ae, rows, chi, t, om, ol};
+  }
+  // 여행 기록에서 우주 크기 a 일 때의 상태
+  function journeyAt(j, a) {
+    const r = j.rows;
+    if (a <= r[0].a) return r[0];
+    if (a >= 1) return r[r.length - 1];
+    const k = (Math.log(a) - Math.log(r[0].a)) / -Math.log(r[0].a) * (r.length - 1), i = Math.min(r.length - 2, Math.floor(k)), w = k - i;
+    return {a, chi: r[i].chi + w * (r[i + 1].chi - r[i].chi), t: r[i].t + w * (r[i + 1].t - r[i].t)};
+  }
+  // 보충 자료 그래프(Δμ)를 두 효과로 나눈다. 기준은 텅 빈 등속 우주.
+  //   path   : 빛이 지나온 길이 더 길어서 생기는 차이 (+ = 더 어둡다)
+  //   spread : 텅 빈 우주는 공간이 휘어(열린 우주) 같은 길이여도 빛이 더 넓게 퍼진다.
+  //            그만큼 기준이 어두워지므로 상대적으로 밝아 보이는 몫 (− 쪽)
+  //   total = path + spread = dmu
+  function effects(z, om, ol) {
+    const dc = comoving(z, om, ol), dM = Math.log(1 + z);
+    const path = 5 * log10(dc / dM);
+    const own = 5 * log10(transverse(z, om, ol) / dc);          // 평탄한 우주면 0
+    const spreadRatio = Math.sinh(dM) / dM;                      // 텅 빈 우주에서 더 퍼지는 정도 (반지름 기준)
+    const spread = own - 5 * log10(spreadRatio);
+    return {path, spread, total: path + spread, chi: dc, chiCoast: dM, spreadRatio};
+  }
+
   // 관측 자료를 등속 팽창 예상과 견준 차이
   const dataResiduals = () => SN_DATA.map(([z, mu]) => ({z, mu, d: mu - distModulus(z, 0, 0, H0_DATA)}));
   // 모형이 관측 자료와 얼마나 맞는지 (등급 차이의 제곱평균제곱근)
@@ -152,7 +192,7 @@
 
   const api = {C_KMS, H0, H0_DATA, HUBBLE_TIME, MPC_TO_100MLY, MODELS, SN_DATA, E, comoving, transverse,
     lumDistance, distModulus, dmu, brightnessFraction, distanceRatio, lookback, speed, history, zAtLookback,
-    coastLookback, accelZ, peakZ, crossZ, landmarks, dataResiduals, fit};
+    coastLookback, accelZ, peakZ, crossZ, landmarks, dataResiduals, fit, journey, journeyAt, effects};
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.SNResidualModel = api;
 })(typeof window !== 'undefined' ? window : this);
