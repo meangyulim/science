@@ -79,3 +79,27 @@ export const EQUAL_SPEED_Z = bisect((z) => models.lcdm.e(z) / (1 + z) - 1, 1, 4)
 export const EQUAL_DISTANCE_Z = bisect((z) => compare(z).distanceRatio - 1, 3, 9);
 // 밝기로 비교했을 때 예상과 같아지는 때 (보충 자료의 0선, 약 86억 년 전)
 export const EQUAL_BRIGHTNESS_Z = bisect((z) => compare(z).deltaMag, 0.8, 2);
+
+// ── 같은 시계(우주의 시간)로 보기 ─────────────────────────
+// T: 지금으로부터 몇 Gyr 전. 두 우주의 빛은 출발 시각이 다르고(팽창이 느린 우주가 먼저),
+// 오늘(T = 0) 같은 파장으로 동시에 도착한다.
+const HUBBLE_GYR = 3.0856775814913673e19 / (H0 * 1e9 * 365.25 * 86400); // 1/H₀ (Gyr), cosmology.js 와 같은 값
+export function aAtTime(key, T) {
+  if (T <= 0) return 1;
+  if (key === 'coast') return Math.max(1e-6, 1 - T / HUBBLE_GYR);   // 등속: a = 1 − H₀t
+  return 1 / (1 + zAtTime(10 * T));
+}
+export function journeyAtTime(j, T) {
+  const te = j.emit.lookbackGyr, s = j.samples;
+  if (T >= te) {                              // 아직 출발 전: 초신성은 공간과 함께 멀어지는 중
+    const a = aAtTime(j.key, T);
+    return { phase: 'waiting', a, stretch: 1, photonMpc: a * j.emit.comovingMpc, sourceMpc: a * j.emit.comovingMpc, elapsedGyr: 0 };
+  }
+  if (T <= 0) return { phase: 'arrived', a: 1, stretch: 1 + j.z, photonMpc: 0, sourceMpc: j.emit.comovingMpc, elapsedGyr: te };
+  let lo = 0, hi = s.length - 1;
+  while (hi - lo > 1) { const m = (lo + hi) >> 1; if (s[m].lookbackGyr < T) lo = m; else hi = m; }
+  const w = (T - s[lo].lookbackGyr) / (s[hi].lookbackGyr - s[lo].lookbackGyr);
+  const zT = s[lo].z + (s[hi].z - s[lo].z) * w, chiT = s[lo].comovingMpc + (s[hi].comovingMpc - s[lo].comovingMpc) * w;
+  const a = 1 / (1 + zT);
+  return { phase: 'travel', a, stretch: (1 + j.z) * a, photonMpc: a * chiT, sourceMpc: a * j.emit.comovingMpc, elapsedGyr: te - T };
+}

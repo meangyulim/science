@@ -50,3 +50,22 @@ test('보충 자료처럼 밝기로 비교하면: 가까운 +0.12등급(멀게),
   assert.ok(compare(1.5).distanceRatio > 1 && compare(1.5).deltaMag < 0);
   near(compare(1.5).fluxRatio, 10 ** (0.4 * 0.065), 0.003);
 });
+
+import { journeyAtTime, aAtTime } from '../sims/redshift-lab/js/journey.js';
+test('같은 시계로 보면: 우리 우주의 빛이 먼저 출발하고, 오늘 두 빛이 같은 파장으로 동시에 도착한다', () => {
+  for (const z of [0.5, 1.5, 7]) {
+    const { ours, coast } = compare(z);
+    const tO = ours.emit.lookbackGyr, tC = coast.emit.lookbackGyr;
+    assert.ok(tO > tC);                                   // 팽창이 느린 우리 우주가 먼저 출발
+    assert.equal(journeyAtTime(coast, (tO + tC) / 2).phase, 'waiting');
+    assert.equal(journeyAtTime(ours, (tO + tC) / 2).phase, 'travel');
+    const o = journeyAtTime(ours, 0), c = journeyAtTime(coast, 0);
+    near(o.stretch, c.stretch, 1e-12); near(o.photonMpc, 0, 1e-9); near(c.photonMpc, 0, 1e-9);
+    // 출발 순간 빛은 초신성에 있고, 그때 거리는 '출발할 때 거리'
+    const oe = journeyAtTime(ours, tO - 1e-9);
+    near(oe.photonMpc, ours.emit.properMpc, 0.5); near(oe.stretch, 1, 1e-6);
+    // 등속 우주의 크기: a = 1 − H₀t
+    near(aAtTime('coast', tC), 1 / (1 + z), 1e-6);
+    near(aAtTime('ours', tO), 1 / (1 + z), 2e-3);
+  }
+});
