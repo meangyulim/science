@@ -5,9 +5,9 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#0f2235">
   <title>Ia형 초신성 그래프 다시 읽기 · 가까우면 '멀게', 멀면 '가깝게'</title>
-  <link rel="stylesheet" href="supernova-residual.css?v=20261201d">
-  <script defer src="supernova-residual-model.js?v=20261201d"></script>
-  <script defer src="supernova-residual.js?v=20261201d"></script>
+  <link rel="stylesheet" href="supernova-residual.css?v=20261201f">
+  <script defer src="supernova-residual-model.js?v=20261201f"></script>
+  <script defer src="supernova-residual.js?v=20261201f"></script>
 </head>
 <body>
 <main class="app">
@@ -33,7 +33,7 @@
     <div class="intro">
       <p class="eyebrow">01 / JOURNEY OF LIGHT</p>
       <h2 id="race-title">가까운 초신성은 왜 '멀게', 먼 초신성은 왜 '가깝게' 찍힐까?</h2>
-      <p>우주는 오랫동안 <b class="decel-t">감속 팽창</b>하다가 약 60억 년 전부터 <b class="accel-t">가속 팽창</b>했습니다. 초신성을 하나 골라 빛을 보내고, 그 빛이 어느 시기를 지나왔는지, 도착해서 등속 팽창 예상보다 어둡게(멀게) 보이는지 밝게(가깝게) 보이는지 확인해 보세요.</p>
+      <p>먼저 <b>0</b>에서 같은 적색 편이인데도 밝기가 달라지는 까닭을 보고, <b>1~3</b>에서 우리 우주의 초신성으로 확인합니다. 우주는 오랫동안 <b class="decel-t">감속 팽창</b>하다가 약 60억 년 전부터 <b class="accel-t">가속 팽창</b>했습니다. 초신성을 하나 골라 빛을 보내고, 그 빛이 어느 시기를 지나왔는지, 도착해서 등속 팽창 예상보다 어둡게(멀게) 보이는지 밝게(가깝게) 보이는지 확인해 보세요.</p>
     </div>
     <div class="toolbar">
       <div class="chips" id="race-presets" role="group" aria-label="초신성 고르기">
@@ -44,6 +44,18 @@
       <button type="button" id="race-play" class="compact primary">▶ 빛 보내기</button>
     </div>
     <div class="grid race-grid">
+      <section class="panel race-panel">
+        <div class="panel-heading"><h3><span class="step">0</span> 같은 적색 편이인데 왜 밝기가 다를까? — 우리 우주 vs 등속 팽창 우주</h3><button type="button" id="band-play" class="compact primary">▶ 두 우주에서 동시에 빛 보내기</button></div>
+        <div class="chips band-presets" id="band-presets" role="group" aria-label="초신성 고르기">
+          <button type="button" data-bz="0.3">가까운 초신성 z = 0.3</button>
+          <button type="button" data-bz="0.9">z = 0.9</button>
+          <button type="button" data-bz="1.5">먼 초신성 z = 1.5</button>
+        </div>
+        <p class="race-caption" id="band-caption"></p>
+        <svg id="band-scene" class="space-view" viewBox="0 0 640 520" role="img" aria-label="우리 우주와 등속 팽창 우주를 같은 배율로 늘리며 빛을 보낼 때 걸린 시간과 밝기 비교"></svg>
+        <div class="morph"><label><span>두 초신성의 적색 편이 z (둘 다 같음) <output id="band-z-out"></output></span><input id="band-z" type="range" min="0.1" max="1.6" step="0.1" value="0.3"></label></div>
+        <p class="insight" id="band-insight"></p>
+      </section>
       <section class="panel race-panel">
         <div class="panel-heading"><h3><span class="step">1</span> 빛의 여행 — 빛이 지나온 시기</h3><span class="micro">가로축 = 시간 (왼쪽 과거 → 오른쪽 지금)</span></div>
         <p class="race-caption" id="race-caption"></p>
