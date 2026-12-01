@@ -1,0 +1,170 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#0f2235">
+  <title>Ia형 초신성 그래프 다시 읽기 · 가까우면 '멀게', 멀면 '가깝게'</title>
+  <link rel="stylesheet" href="supernova-residual.css?v=20261201">
+  <script defer src="supernova-residual-model.js?v=20261201"></script>
+  <script defer src="supernova-residual.js?v=20261201"></script>
+</head>
+<body>
+<main class="app">
+  <header class="page-header">
+    <div>
+      <p class="eyebrow">행성우주과학 / SUPERNOVA RESIDUAL LAB</p>
+      <h1>Ia형 초신성 그래프 다시 읽기<span class="title-dot">.</span></h1>
+      <p class="subtitle">가까운 초신성은 왜 '멀게', 먼 초신성은 왜 '가깝게' 찍힐까? 그래프를 ① → ④ 순서로 직접 움직이며 읽어 봅니다.</p>
+    </div>
+    <span class="lesson-badge">기말 4-1번 <span>보충 자료 · 거리 지수 그래프 다시 읽기</span></span>
+  </header>
+
+  <nav class="stations" aria-label="실험 선택">
+    <button type="button" data-station="read" aria-pressed="true"><span class="num">01</span><span>그래프 읽는 법<small>등속 예상선을 0으로 펴기</small></span></button>
+    <button type="button" data-station="recent" aria-pressed="false"><span class="num">02</span><span>올라가는 구간<small>최근 가속 → 예상보다 멂</small></span></button>
+    <button type="button" data-station="past" aria-pressed="false"><span class="num">03</span><span>꺾임과 0선 아래<small>과거 감속의 증거</small></span></button>
+    <button type="button" data-station="check" aria-pressed="false"><span class="num">04</span><span>우주 바꿔 보기<small>헷갈리기 쉬운 것 확인</small></span></button>
+  </nav>
+
+  <!-- ───────────── 01 그래프 읽는 법 ───────────── -->
+  <section class="station" id="station-read" aria-labelledby="read-title">
+    <div class="intro">
+      <p class="eyebrow">① HOW TO READ</p>
+      <h2 id="read-title">거리 지수 그래프에서 '등속 팽창 예상'을 빼서 펴면, 숨어 있던 차이가 보입니다.</h2>
+      <p>교과서의 거리 지수 그래프에서는 곡선들이 거의 겹쳐 보입니다. 등속 팽창 예상선을 0으로 눌러 펴고, 차이만 크게 확대해 봅시다.</p>
+    </div>
+    <div class="grid read-grid">
+      <section class="panel">
+        <div class="panel-heading">
+          <h3><span class="step">1</span> <span id="read-chart-title">거리 지수 그래프</span></h3>
+          <button type="button" id="read-play" class="compact primary">▶ 등속 예상선을 0으로 펴기</button>
+        </div>
+        <div class="legend" id="read-legend"></div>
+        <svg id="read-chart" class="chart interactive" viewBox="0 0 640 400" role="img" aria-label="적색 편이와 거리 지수, 또는 등속 팽창 예상과의 차이"></svg>
+        <div class="morph">
+          <label><span>펴기 <output id="read-t-out">0%</output></span><input id="read-t" type="range" min="0" max="1" step="0.01" value="0"></label>
+          <label class="check"><input type="checkbox" id="read-data" checked> 활동지 관측 자료(점) 보기</label>
+        </div>
+        <p class="panel-note">그래프를 누르거나 끌면 주황색 세로선(같은 적색 편이)이 움직입니다.</p>
+      </section>
+      <section class="panel side">
+        <div class="panel-heading"><h3><span class="step">2</span> 이 적색 편이에서 읽기</h3></div>
+        <div class="side-body">
+          <div class="verdict-box" id="read-verdict"></div>
+          <dl class="facts" id="read-facts"></dl>
+          <div>
+            <p class="mini-title">실제 거리(광도 거리)는? <span class="micro">— 곡선이 내려가도 계속 늘어난다</span></p>
+            <svg id="read-dist" class="chart" viewBox="0 0 400 190" role="img" aria-label="적색 편이에 따른 실제 거리"></svg>
+          </div>
+        </div>
+      </section>
+    </div>
+    <div class="cards">
+      <div class="card"><b>가로축</b> 적색 편이 z — 클수록 먼 과거에 출발한 빛. 위쪽 눈금은 그 빛이 출발한 때입니다.</div>
+      <div class="card"><b>세로축</b> 등속 팽창으로 예상한 밝기와의 차이(등급). <span class="up">0선보다 위 = 예상보다 어둡다 = 멀다</span>, <span class="down">아래 = 밝다 = 가깝다</span>.</div>
+      <div class="card"><b>왜 등급이 크면 어둡나?</b> 등급은 숫자가 클수록 어둡습니다. 같은 Ia형 초신성(M ≈ −19)이 예상보다 어둡게 보이면, 예상보다 멀리 있다는 뜻입니다.</div>
+    </div>
+  </section>
+
+  <!-- ───────────── 02 올라가는 구간 ───────────── -->
+  <section class="station" id="station-recent" aria-labelledby="recent-title" hidden>
+    <div class="intro">
+      <p class="eyebrow">② RECENT ACCELERATION</p>
+      <h2 id="recent-title">가까운 초신성이 예상보다 어둡다(멀다) → 최근 우주의 팽창이 빨라졌다</h2>
+      <p>두 우주의 지금 팽창 속도는 같습니다. 같은 적색 편이 z = 우주가 같은 비율(1 + z배)로 커지는 동안 온 빛. 그 비율만큼 커지는 데 어느 우주가 더 오래 걸렸을까요?</p>
+    </div>
+    <div class="grid two-grid">
+      <section class="panel">
+        <div class="panel-heading"><h3><span class="step">1</span> 우주의 크기 변화 <span class="micro">기울기 = 팽창 속도</span></h3></div>
+        <svg id="recent-scale" class="chart" viewBox="0 0 640 380" role="img" aria-label="시간에 따른 우주의 상대적 크기, 우리 우주와 등속 팽창 우주"></svg>
+        <div class="travel" id="recent-travel"></div>
+      </section>
+      <section class="panel">
+        <div class="panel-heading"><h3><span class="step">2</span> 그래서 그래프에서는</h3></div>
+        <svg id="recent-res" class="chart interactive" viewBox="0 0 640 380" role="img" aria-label="등속 팽창 예상과의 차이"></svg>
+      </section>
+      <section class="panel wide controls">
+        <label><span>초신성의 적색 편이 z <output id="recent-z-out"></output></span><input id="recent-z" type="range" min="0.05" max="0.5" step="0.01" value="0.35"></label>
+        <p class="insight" id="recent-insight"></p>
+      </section>
+    </div>
+  </section>
+
+  <!-- ───────────── 03 꺾임과 0선 아래 ───────────── -->
+  <section class="station" id="station-past" aria-labelledby="past-title" hidden>
+    <div class="intro">
+      <p class="eyebrow">③ ④ PAST DECELERATION</p>
+      <h2 id="past-title">더 먼 초신성에서 차이가 다시 줄어든다(꺾임) → 과거에는 감속 팽창</h2>
+      <p>빛을 점점 먼 과거로 보내 봅시다. 위는 우주의 팽창 속도, 아래는 거리 지수 차이 그래프입니다. 두 그래프의 가로 위치는 같은 때를 가리킵니다.</p>
+    </div>
+    <div class="toolbar">
+      <div class="chips" id="past-compare" role="group" aria-label="다른 우주와 비교">
+        <button type="button" data-cmp="accel" aria-pressed="false">＋ 감속 시기가 없었다면? (가속만)</button>
+        <button type="button" data-cmp="decel" aria-pressed="false">＋ 가속 시기가 없었다면? (감속만)</button>
+      </div>
+      <button type="button" id="past-play" class="compact primary">▶ 빛을 먼 과거로</button>
+    </div>
+    <div class="grid stack-grid">
+      <section class="panel">
+        <div class="panel-heading"><h3><span class="step">1</span> 팽창 속도 <span class="micro">지금 = 1 · 우주 크기가 늘어나는 빠르기</span></h3></div>
+        <svg id="past-speed" class="chart interactive" viewBox="0 0 640 260" role="img" aria-label="적색 편이(빛이 출발한 때)에 따른 우주의 팽창 속도"></svg>
+      </section>
+      <section class="panel">
+        <div class="panel-heading"><h3><span class="step">2</span> 등속 팽창 예상과의 차이</h3></div>
+        <svg id="past-res" class="chart interactive" viewBox="0 0 640 340" role="img" aria-label="적색 편이에 따른 등속 팽창 예상과의 차이"></svg>
+        <div class="morph"><label><span>빛이 출발한 적색 편이 z <output id="past-z-out"></output></span><input id="past-z" type="range" min="0.02" max="1.6" step="0.01" value="1.6"></label></div>
+      </section>
+      <section class="panel side-info">
+        <div class="marks" id="past-marks"></div>
+        <p class="insight" id="past-insight"></p>
+        <details class="more">
+          <summary>더 알아보기 · 왜 하필 약 86억 년 전에 0선을 지날까?</summary>
+          <p>0선은 물질도 암흑 에너지도 없는 '텅 빈 우주'가 계속 같은 빠르기로 팽창할 때의 예상입니다. 곡선이 0선을 언제 지나는지는 감속 시기와 가속 시기가 거리에 남긴 효과가 서로 어떻게 맞서는지로 정해집니다. 그래서 가속이 시작된 때(약 61억 년 전)와 같을 까닭이 없습니다.</p>
+          <p>조금 더 엄밀히: 텅 빈 우주는 공간이 살짝 휘어 있는(열린) 우주라서, 같은 거리에서도 빛이 더 넓게 퍼져 초신성이 조금 더 어둡게 보입니다. 이 효과도 0선을 지나는 위치에 섞여 있습니다. 실제로 z = 1.4 초신성의 빛이 온 시간은 우리 우주가 약 90억 년, 텅 빈 우주가 약 81억 년으로 여전히 우리 우주가 더 깁니다. 그래서 ③·④는 '빛이 온 시간' 하나보다, 아래 비교처럼 <b>감속 시기가 있었느냐 없었느냐</b>로 읽는 것이 정확합니다.</p>
+        </details>
+      </section>
+    </div>
+  </section>
+
+  <!-- ───────────── 04 우주 바꿔 보기 + 확인 ───────────── -->
+  <section class="station" id="station-check" aria-labelledby="check-title" hidden>
+    <div class="intro">
+      <p class="eyebrow">CHECK · BUILD A UNIVERSE</p>
+      <h2 id="check-title">암흑 에너지 비율을 바꾸면 세 지점(꼭대기·전환·0선)이 어떻게 움직일까요?</h2>
+      <p>평탄한 우주를 가정합니다(물질 비율 = 1 − 암흑 에너지 비율). 관측 자료(점)에 가장 잘 맞는 우주도 찾아보세요.</p>
+    </div>
+    <div class="grid check-grid">
+      <section class="panel controls">
+        <label><span>암흑 에너지 비율 Ω<sub>Λ</sub> <output id="ol-out"></output></span><input id="ol" type="range" min="0" max="1" step="0.01" value="0.7"></label>
+        <div class="presets" id="ol-presets">
+          <button type="button" data-ol="0">감속만 (0)</button>
+          <button type="button" data-ol="0.7">우리 우주 (0.7)</button>
+          <button type="button" data-ol="1">가속만 (1)</button>
+        </div>
+        <div class="marks" id="check-marks"></div>
+        <div class="fit-box" id="check-fit"></div>
+      </section>
+      <section class="panel">
+        <div class="panel-heading"><h3><span class="step">1</span> 팽창 속도</h3><span class="micro">가장 느린 때 = 감속 → 가속 전환</span></div>
+        <svg id="check-speed" class="chart" viewBox="0 0 640 240" role="img" aria-label="내가 만든 우주의 팽창 속도"></svg>
+        <div class="panel-heading"><h3><span class="step">2</span> 등속 팽창 예상과의 차이</h3><span class="micro">점 = 활동지 관측 자료</span></div>
+        <svg id="check-res" class="chart" viewBox="0 0 640 330" role="img" aria-label="내가 만든 우주의 거리 지수 차이 곡선"></svg>
+      </section>
+    </div>
+
+    <div class="intro quiz-intro">
+      <p class="eyebrow">헷갈리기 쉬운 것</p>
+      <h2>○ / × 로 골라 보세요. 고르면 까닭과 함께 그래프로 확인할 수 있어요.</h2>
+    </div>
+    <div class="quiz" id="quiz"></div>
+    <div class="summary">
+      <span class="tag">정리</span>
+      <p>가까운 초신성이 예상보다 어둡다(멀다) → <b class="accel">최근 가속 팽창</b><br>먼 초신성에서 그 차이가 다시 줄어든다(꺾임) → <b class="decel">과거 감속 팽창</b></p>
+    </div>
+  </section>
+
+  <footer class="credit">곡선은 우리 우주(물질 0.3 · 암흑 에너지 0.7, H₀ = 70 km/s/Mpc)와 텅 빈 등속 팽창 우주로 계산한 값이고, 점은 활동지(교과서 78~82쪽) 관측 자료입니다. 교육용 모형이라 실제 값과 조금 다를 수 있습니다.</footer>
+</main>
+</body>
+</html>
