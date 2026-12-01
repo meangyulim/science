@@ -114,7 +114,7 @@ function drawGrid(ctx, width, height, { gridStep, gridRise, waveY }) {
   line(ctx, left, rulerY, left, rulerY + 12);
   line(ctx, right, rulerY, right, rulerY + 12);
   drawRuler(ctx, left, right, rulerY, GRID_ACCENT);
-  sceneLabel(ctx, width, '공간 격자 한 칸', center, rulerY - 8, GRID_ACCENT, 'bottom');
+  sceneLabel(ctx, width, '공간 눈금 한 칸', center, rulerY - 8, GRID_ACCENT, 'bottom');
 }
 
 function radialGlow(ctx, x, y, radius, color, opacity) {
@@ -212,7 +212,7 @@ function drawCrests(ctx, width, height, geometry, color) {
   dot(ctx, left, peakY, 1.7);
   dot(ctx, right, peakY, 1.7);
   drawRuler(ctx, left, right, rulerY, color);
-  sceneLabel(ctx, width, '파봉 사이 한 파장', (left + right) / 2, rulerY + 7, color);
+  sceneLabel(ctx, width, '마루 사이 = 한 파장', (left + right) / 2, rulerY + 7, color);
 }
 
 export function drawExpandingSpace(ctx, width, height, moment, maxStretch, endStretch = maxStretch, images = {}) {
@@ -254,7 +254,7 @@ export function drawExpandingSpace(ctx, width, height, moment, maxStretch, endSt
     ctx.stroke();
     sceneLabel(ctx, width, `${Math.round(moment.wavelength)} nm 도착`, earthX, waveY + bodyRadius + 12, color);
   } else if (atSource) {
-    sceneLabel(ctx, width, `${EMITTED_NM} nm 방출`, sourceX, waveY + bodyRadius + 12, color);
+    sceneLabel(ctx, width, `${EMITTED_NM} nm 출발`, sourceX, waveY + bodyRadius + 12, color);
   } else if (front > sourceX + bodyRadius && front < earthX - bodyRadius) {
     radialGlow(ctx, front, waveY, 12, color, .9);
     ctx.fillStyle = '#fff5ff';

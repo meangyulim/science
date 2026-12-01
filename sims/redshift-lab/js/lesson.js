@@ -8,7 +8,7 @@ const MATTER_DENSITY = 0.30;
 const MS_PER_GYR = 1240;
 const models = makeModels(MATTER_DENSITY);
 
-const referenceNames = { milne: '열린 Milne', coasting: '평탄 등속' };
+const referenceNames = { milne: '예상', coasting: '예상(평평)' };
 
 function makeScene(z) {
   const samples = sampleHistory(models.lcdm, HUBBLE, z);
@@ -101,7 +101,7 @@ function renderMoment() {
   const phase = era === 'decelerating' ? '감속 팽창' : '가속 팽창';
   const epoch = progress >= 1 ? '오늘 · 지구 도착' : approxEpoch(moment.lookback);
   const wavelength = `${Math.round(moment.wavelength)} nm`;
-  const flightStatus = progress === 0 ? '초신성에서 방출' : progress < 1 ? '지구로 이동 중' : '지구 도착';
+  const flightStatus = progress === 0 ? '초신성에서 출발' : progress < 1 ? '지구로 이동 중' : '지구 도착';
 
   if (ui.phase.dataset.era !== era) ui.phase.dataset.era = era;
   setText(ui.phase, phase);
@@ -123,13 +123,13 @@ function renderMoment() {
 
 function renderHistory() {
   ui.history.style.setProperty('--turn', `${timeX(transition)}%`);
-  ui.turn.textContent = `약 ${Math.round(transition) * 10}억 년 전`;
+  ui.turn.textContent = `약 ${Math.round(10 * transition)}억 년 전`;
   for (const [key, { row, photon }] of Object.entries(sceneElements)) {
     const { emission } = scenes[key];
     row.style.setProperty('--departure', `${timeX(emission.lookbackGyr)}%`);
     row.classList.toggle('is-current', key === currentScene);
     photon.hidden = key !== currentScene;
-    byId(`${key}-emission`).textContent = `${approxEpoch(emission.lookbackGyr)} 방출`;
+    byId(`${key}-emission`).textContent = `${approxEpoch(emission.lookbackGyr)} 출발`;
   }
 }
 
@@ -159,7 +159,8 @@ function drawHistorySpeed() {
 }
 
 function renderBrightness() {
-  ui.reference.querySelectorAll('button').forEach((button) => {
+  // 보충 자료와 같이 '등속 팽창 예상'(텅 빈 우주) 하나로 비교한다. 기준 바꾸기는 '더 알아보기'에 있다.
+  ui.reference?.querySelectorAll('button').forEach((button) => {
     button.setAttribute('aria-pressed', String(button.dataset.reference === currentReference));
   });
 
@@ -167,16 +168,13 @@ function renderBrightness() {
     const relative = scenes[key].flux[currentReference];
     card.querySelector('.brightness-reference-name').textContent = referenceNames[currentReference];
     card.querySelector('.brightness-reading').textContent = relative > 1
-      ? '밝아서 더 가깝게 보임'
-      : '어두워서 더 멀게 보임';
+      ? '예상보다 밝다 → 가깝게 보임'
+      : '예상보다 어둡다 → 멀게 보임';
     card.querySelector('.relative-brightness').textContent = `${Math.round(100 * relative)}%`;
     card.querySelector('.bar-reference').style.setProperty('--bar-length', `${100 / barScale}%`);
     card.querySelector('.bar-observed').style.setProperty('--bar-length', `${100 * relative / barScale}%`);
   }
 
-  ui.curvature.textContent = currentReference === 'milne'
-    ? '먼 빛은 두 구간을 모두 지납니다. 이 예시에서는 열린 Milne의 곡률 때문에 같은 적색편이의 빛이 더 넓게 퍼집니다. 그래서 ΛCDM의 먼 초신성이 Milne 기준보다 밝게 보입니다.'
-    : '먼 빛은 두 구간을 모두 지납니다. 이 예시에서는 평탄 등속 기준에서 빛이 퍼지는 면적이 열린 Milne 기준보다 작아집니다. 기준이 밝아지면서 ΛCDM의 먼 초신성도 상대적으로 어둡게 보입니다.';
 }
 
 function clearInitialPlayback() {
@@ -229,7 +227,7 @@ function selectScene(key, autoplay) {
   ui.turnTick.hidden = lookback <= transition;
   ui.turnTick.style.setProperty('--turn-progress', `${100 * (1 - transition / lookback)}%`);
   ui.note.textContent = key === 'far'
-    ? '시간축의 보라색 눈금에서 가속 팽창이 시작됩니다. 적외선 파형에는 표시색을 썼습니다.'
+    ? '아래 막대의 보라색 눈금(약 61억 년 전)에서 감속 팽창이 가속 팽창으로 바뀝니다. 눈에 보이지 않는 적외선은 임의의 색으로 그렸습니다.'
     : '위아래 파형을 같은 배율로 그렸습니다.';
   renderHistory();
   drawReference();
@@ -259,7 +257,7 @@ ui.time.addEventListener('input', () => {
   renderMoment();
 });
 
-ui.reference.addEventListener('click', (event) => {
+ui.reference?.addEventListener('click', (event) => {
   const key = event.target.closest('button[data-reference]')?.dataset.reference;
   if (!key || key === currentReference) return;
   currentReference = key;

@@ -1,6 +1,6 @@
 import { accelerationTransition, compareBrightness, makeModels, sampleHistory } from './cosmology.js';
 import { Plot } from './charts.js';
-import { PhotonView, wavelengthColor } from './animation.js';
+import { MPC_TO_100MLY, PhotonView, wavelengthColor } from './animation.js';
 
 const REDSHIFT = { min: 0.01, max: 2.5 };
 const WAVELENGTH = 400;
@@ -19,11 +19,11 @@ const DEFAULTS = Object.freeze({
 });
 
 const MODEL_STYLE = {
-  lcdm: { label: 'ΛCDM', shortLabel: 'ΛCDM', role: '평탄 · 물질과 Λ', color: '#83d9ee' },
-  deSitter: { label: '드 지터', shortLabel: '드 지터', role: '평탄 · 지속적 가속', color: '#83d9ee' },
-  milne: { label: '열린 Milne', shortLabel: 'Milne', role: '등속 기준', color: '#f0bd7e', dashed: true },
-  coasting: { label: '평탄 등속', shortLabel: '평탄 등속', role: '등속 기준', color: '#f0bd7e', dashed: true },
-  matter: { label: '물질 우주', shortLabel: '물질 우주', role: '평탄 · 지속적 감속', color: '#bdaaff' },
+  lcdm: { label: '우리 우주', shortLabel: '우리 우주', role: '감속하다가 가속', color: '#83d9ee' },
+  deSitter: { label: '가속만 하는 우주', shortLabel: '가속만', role: '처음부터 계속 가속', color: '#83d9ee' },
+  milne: { label: '등속 팽창', shortLabel: '등속 팽창', role: '예상의 기준 · 텅 빈 우주', color: '#f0bd7e', dashed: true },
+  coasting: { label: '등속 팽창 (평평한 공간)', shortLabel: '등속 (평평)', role: '예상의 기준 · 평평한 공간', color: '#f0bd7e', dashed: true },
+  matter: { label: '감속만 하는 우주', shortLabel: '감속만', role: '처음부터 계속 감속', color: '#bdaaff' },
 };
 
 const byId = (id) => document.getElementById(id);
@@ -114,18 +114,18 @@ function renderControls() {
   ui.spectrum.style.left = `${100 * position}%`;
 
   setPressed(ui.baseline, state.baseline);
-  const space = state.baseline === 'milne' ? '열린 공간 · Ω<sub>k</sub> = 1' : '평탄 공간 · Ω<sub>k</sub> = 0';
+  const space = state.baseline === 'milne' ? '물질이 없어 공간이 살짝 휜 우주 (보충 자료의 기준)' : '공간이 평평한 등속 팽창 우주';
   ui.baselineDetail.innerHTML = space;
   ui.hubble.value = state.hubble;
   ui.omegaMatter.value = state.omegaMatter.toFixed(2);
   ui.omegaMatter.disabled = state.primary === 'deSitter';
   ui.omegaLambda.hidden = state.primary === 'deSitter';
-  ui.omegaLambda.textContent = `ΩΛ = ${(1 - state.omegaMatter).toFixed(2)}`;
+  ui.omegaLambda.textContent = `암흑 에너지 ${(1 - state.omegaMatter).toFixed(2)}`;
   ui.summary.textContent = state.primary === 'lcdm'
-    ? `H₀ ${state.hubble} · Ωₘ ${state.omegaMatter.toFixed(2)}`
-    : `H₀ ${state.hubble} · 드 지터`;
+    ? `H₀ ${state.hubble} · 물질 ${state.omegaMatter.toFixed(2)}`
+    : `H₀ ${state.hubble} · 가속만 하는 우주`;
   ui.primary.value = state.primary;
-  ui.resultsZ.textContent = `z = ${z} · aₑ = ${(1 / (1 + state.z)).toFixed(3)}`;
+  ui.resultsZ.textContent = `z = ${z} · 빛이 출발할 때 우주 크기 = 지금의 ${(1 / (1 + state.z)).toFixed(2)}배`;
 }
 
 function renderLegend(container) {
@@ -154,16 +154,17 @@ function plotSeries(getY) {
 function renderPlots() {
   const transition = state.primary === 'lcdm' ? accelerationTransition(state.omegaMatter) : null;
   const expansionIsQ = state.expansionMode === 'deceleration';
-  if (state.primary === 'deSitter') ui.transition.textContent = '전 구간 가속 · q = −1';
+  if (state.primary === 'deSitter') ui.transition.textContent = '처음부터 계속 가속';
   else if (transition > 0 && transition <= REDSHIFT.max) {
-    ui.transition.textContent = `감속에서 가속으로 전환 · z ≈ ${transition.toFixed(2)}`;
+    const years = Math.round(10 * sampleHistory(chartModels[0].model, state.hubble, transition).at(-1).lookbackGyr);
+    ui.transition.textContent = `감속에서 가속으로 바뀐 때 · 약 ${years}억 년 전 (z ≈ ${transition.toFixed(2)})`;
   } else {
-    ui.transition.textContent = chartModels[0].model.q(0) < 0 ? '현재 가속 팽창' : '현재 감속 팽창';
+    ui.transition.textContent = chartModels[0].model.q(0) < 0 ? '지금 가속 팽창' : '지금 감속 팽창';
   }
 
   ui.expansionDescription.textContent = expansionIsQ
-    ? '감속 변수 q · 음수이면 가속 팽창'
-    : '팽창 속도 ȧ · 현재 값을 1로 정규화';
+    ? '감속 정도 q · 0보다 크면 감속, 작으면 가속'
+    : '팽창 속도 · 지금 = 1';
   setPressed(ui.expansionMode, state.expansionMode);
   const plotBounds = { startZ: REDSHIFT.min, endZ: REDSHIFT.max, selectedZ: state.z };
   expansionPlot.update({
@@ -176,10 +177,10 @@ function renderPlots() {
 
   const isResidual = state.distanceMode === 'deltaModulus';
   const reference = chartModels[1].chart;
-  ui.distanceTitle.textContent = isResidual ? '기준 모형과의 차이' : '모형별 거리 지수';
+  ui.distanceTitle.textContent = isResidual ? '등속 팽창 예상과의 차이' : '우주별 거리 지수';
   ui.distanceDescription.textContent = isResidual
-    ? `Δμ (mag) · ${MODEL_STYLE[state.baseline].label} 기준`
-    : '거리 지수 μ (mag)';
+    ? `거리 지수 차이 (등급) · ${MODEL_STYLE[state.baseline].label} 기준 · + 이면 예상보다 어둡다(멀다)`
+    : '거리 지수 m − M (등급)';
   setPressed(ui.distanceMode, state.distanceMode);
   distancePlot.update({
     ...plotBounds,
@@ -208,10 +209,10 @@ function renderResults(tracks) {
     card.style.setProperty('--model-tint', `${model.color}15`);
     card.querySelector('h3').textContent = model.label;
     card.querySelector('.model-role').textContent = model.role;
-    card.querySelector('.result-distance').innerHTML = `${(observation.properMpc / 1000).toFixed(3)} <small>Gpc</small>`;
-    card.querySelector('[data-metric="luminosity"]').textContent = `${(observation.luminosityMpc / 1000).toFixed(3)} Gpc`;
-    card.querySelector('[data-metric="time"]').textContent = `${observation.lookbackGyr.toFixed(2)} Gyr`;
-    card.querySelector('[data-metric="modulus"]').textContent = `${observation.modulus.toFixed(2)} mag`;
+    card.querySelector('.result-distance').innerHTML = `${Math.round(observation.properMpc * MPC_TO_100MLY)} <small>억 광년</small>`;
+    card.querySelector('[data-metric="luminosity"]').textContent = `${Math.round(observation.luminosityMpc * MPC_TO_100MLY)}억 광년`;
+    card.querySelector('[data-metric="time"]').textContent = `${(10 * observation.lookbackGyr).toFixed(1)}억 년`;
+    card.querySelector('[data-metric="modulus"]').textContent = `${observation.modulus.toFixed(2)}등급`;
     card.querySelector('[data-metric="flux"]').textContent = `${(brightness * 100).toFixed(1)}%`;
     card.querySelector('.flux-fill').style.width = `${brightness * 100 / fullFlux}%`;
     card.querySelector('.flux-reference').style.left = `${100 / fullFlux}%`;
@@ -219,11 +220,11 @@ function renderResults(tracks) {
 
   const { deltaModulus, relativeFlux } = comparisons[0];
   const difference = 100 * (relativeFlux - 1);
-  ui.comparisonKicker.textContent = `${tracks[0].label} · ${tracks[1].label} 대비`;
-  ui.comparisonValue.innerHTML = `${signed(deltaModulus, 3)} <small>mag</small>`;
+  ui.comparisonKicker.textContent = `${tracks[0].label} · ${tracks[1].label} 예상과 비교`;
+  ui.comparisonValue.innerHTML = `${signed(deltaModulus, 3)} <small>등급</small>`;
   ui.comparisonInterpretation.textContent = Math.abs(difference) < 0.05
-    ? '이 적색편이에서 두 모형의 밝기는 표시 정밀도에서 같습니다.'
-    : `이 적색편이에서 초신성이 기준보다 ${Math.abs(difference).toFixed(1)}% ${difference > 0 ? '밝게' : '어둡게'} 보입니다.`;
+    ? '이 적색 편이에서는 예상과 밝기가 거의 같습니다.'
+    : `이 적색 편이에서 초신성이 예상보다 ${Math.abs(difference).toFixed(1)}% ${difference > 0 ? '밝게 → 가깝게' : '어둡게 → 멀게'} 보입니다.`;
 }
 
 function renderSelection() {
@@ -242,13 +243,13 @@ function renderPlayback() {
   const remaining = photons.setProgress(state.progress);
   ui.progress.value = Math.round(state.progress * 1000);
   setRangeFill(ui.progress, state.progress);
-  const time = remaining.toFixed(2);
+  const time = (10 * remaining).toFixed(1);
   if (remaining <= 0) {
     ui.remaining.textContent = '오늘 도착';
     ui.progress.setAttribute('aria-valuetext', '오늘 도착');
   } else {
-    ui.remaining.innerHTML = `<strong>${time}</strong> Gyr 전`;
-    ui.progress.setAttribute('aria-valuetext', `오늘로부터 ${time}십억 년 전`);
+    ui.remaining.innerHTML = `<strong>${time}</strong>억 년 전`;
+    ui.progress.setAttribute('aria-valuetext', `오늘로부터 ${time}억 년 전`);
   }
 }
 

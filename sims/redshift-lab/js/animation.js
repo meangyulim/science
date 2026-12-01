@@ -1,6 +1,8 @@
 import { photonAt } from './cosmology.js';
 import { canvasSurface, niceStep } from './charts.js';
 
+export const MPC_TO_100MLY = 3.26156e6 / 1e8; // 1 Mpc = 326만 광년 = 0.0326억 광년
+
 const LIGHT_COLORS = [
   [400, [188, 166, 255]],
   [475, [140, 180, 255]],
@@ -13,7 +15,7 @@ const LIGHT_COLORS = [
 ];
 
 const phaseNames = {
-  waiting: '방출 전',
+  waiting: '출발 전',
   travelling: '이동 중',
   arrived: '도착',
 };
@@ -63,7 +65,9 @@ export class PhotonView {
 
     this.maxTime = Math.max(...tracks.map((track) => track.samples.at(-1).lookbackGyr));
     const maxDistance = Math.max(...tracks.flatMap((track) => track.samples.map((point) => point.properMpc)));
-    this.tickDistance = niceStep(maxDistance * 1.06 / 3);
+    // 눈금은 억 광년 단위로 깔끔하게 (1 Mpc = 0.0326억 광년)
+    this.tickLy = niceStep(maxDistance * MPC_TO_100MLY * 1.06 / 3);
+    this.tickDistance = this.tickLy / MPC_TO_100MLY;
     this.extent = 3 * this.tickDistance;
   }
 
@@ -96,7 +100,6 @@ export class PhotonView {
 
     const { ctx, width, height } = surface;
     const narrow = width < 175;
-    const precision = this.tickDistance < 1000 ? 2 : 1;
     ctx.font = '11px ui-monospace, Consolas, monospace';
     ctx.fillStyle = '#a7b4cb';
     ctx.textBaseline = 'middle';
@@ -104,10 +107,10 @@ export class PhotonView {
     for (let i = 0; i <= 3; i += 1) {
       if (narrow && i !== 0 && i !== 3) continue;
       const value = this.tickDistance * i;
-      const label = i === 0 ? '0' : Number((value / 1000).toFixed(precision)).toString();
+      const label = i === 0 ? '0' : String(Math.round(this.tickLy * i));
       const x = distanceX(value, this.extent, width);
-      ctx.textAlign = i === 3 ? 'left' : 'center';
-      ctx.fillText(i === 3 ? `${label} Gpc` : label, x, height / 2 + 1);
+      ctx.textAlign = 'center';
+      ctx.fillText(label, x, height / 2 + 1);
     }
   }
 
