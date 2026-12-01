@@ -106,8 +106,12 @@ details.more p{margin-top:4px;line-height:1.75}
 .check-grid{grid-template-columns:minmax(0,1fr) minmax(0,1.9fr)}
 .race-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
 .race-grid .race-panel{grid-column:1/-1}
-.race-panel svg{max-width:860px;margin:0 auto}
+.race-panel svg{max-width:900px;margin:0 auto}
 .race-table{padding:6px 14px 10px;overflow-x:auto}
+.race-caption{margin:0 14px 8px;padding:10px 14px;border-radius:10px;background:#0f2235;color:#e8f1f8;font-size:14px;line-height:1.7;min-height:3.4em}
+.race-caption b{color:#ffe08a}
+.race-legend{padding:0 14px 6px}
+.race-more{margin:0 14px 14px}
 .race-table table{width:100%;border-collapse:collapse;font-size:12px;font-variant-numeric:tabular-nums}
 .race-table th,.race-table td{border-bottom:1px solid var(--line);padding:6px 6px;text-align:left;white-space:nowrap}
 .race-table th{color:var(--muted);font-weight:400}

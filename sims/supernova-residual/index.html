@@ -5,9 +5,9 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#0f2235">
   <title>Ia형 초신성 그래프 다시 읽기 · 가까우면 '멀게', 멀면 '가깝게'</title>
-  <link rel="stylesheet" href="supernova-residual.css?v=20261201b">
-  <script defer src="supernova-residual-model.js?v=20261201b"></script>
-  <script defer src="supernova-residual.js?v=20261201b"></script>
+  <link rel="stylesheet" href="supernova-residual.css?v=20261201c">
+  <script defer src="supernova-residual-model.js?v=20261201c"></script>
+  <script defer src="supernova-residual.js?v=20261201c"></script>
 </head>
 <body>
 <main class="app">
@@ -45,14 +45,26 @@
     </div>
     <div class="grid race-grid">
       <section class="panel race-panel">
-        <div class="panel-heading"><h3><span class="step">A</span> 빛의 경주 — 두 우주가 똑같이 (1 + z)배 늘어나는 동안</h3><span class="micro" id="race-scale"></span></div>
-        <svg id="race-scene" class="space-view" viewBox="0 0 640 400" role="img" aria-label="같은 적색 편이의 빛이 등속 팽창 우주와 우리 우주를 건너오는 모습"></svg>
+        <div class="panel-heading"><h3><span class="step">A</span> 빛의 경주 — 우주가 늘어나는 동안 빛이 건너온다</h3>
+          <div class="segmented" id="race-mode" role="group" aria-label="출발 조건">
+            <button type="button" data-mode="z" aria-pressed="true">같은 적색 편이로 출발</button>
+            <button type="button" data-mode="d" aria-pressed="false">같은 거리에서 출발</button>
+          </div>
+        </div>
+        <p class="race-caption" id="race-caption"></p>
+        <div class="legend race-legend"><span><i style="border-top-color:#8fc23a;border-top-width:4px"></i>감속 시기에 지난 길</span><span><i style="border-top-color:#d6336c;border-top-width:4px"></i>가속 시기에 지난 길</span><span><i style="border-top-color:#3a5a78"></i>공간 눈금(공간에 붙어 함께 벌어짐)</span><span id="race-scale"></span></div>
+        <svg id="race-scene" class="space-view" viewBox="0 0 640 568" role="img" aria-label="같은 적색 편이의 빛이 등속 팽창 우주와 우리 우주를 건너오는 모습"></svg>
         <div class="morph">
           <label><span>초신성의 적색 편이 z <output id="race-z-out"></output></span><input id="race-z" type="range" min="0.1" max="1.6" step="0.01" value="1.0"></label>
           <label><span>진행 (우주 크기) <output id="race-u-out"></output></span><input id="race-u" type="range" min="0" max="1" step="0.001" value="1"></label>
         </div>
         <div class="race-table" id="race-table"></div>
         <p class="insight" id="race-insight"></p>
+        <details class="more race-more">
+          <summary>더 알아보기 · 도플러 효과와 무엇이 다를까?</summary>
+          <p>도플러 효과는 광원이 <b>빛을 낼 때의 속도</b>로 파장이 정해집니다. 우주 팽창에 의한 적색 편이는 빛이 <b>오는 동안 공간이 늘어난 총량</b>으로 정해집니다. 고무줄에 그린 물결이 길어지는 정도는 빨리 당겼는지가 아니라 몇 배로 늘었는지로 정해지는 것과 같아요.</p>
+          <p>가까운 은하(z가 약 0.1보다 작을 때)는 빛이 오는 동안 팽창 속도가 거의 변하지 않아서 v = cz = H₀ × 거리로 계산해도 거의 맞습니다. 그래서 교과서의 허블 법칙은 이렇게 씁니다. 하지만 먼 초신성에서는 이 근사가 깨집니다. <span id="race-doppler"></span></p>
+        </details>
       </section>
       <section class="panel">
         <div class="panel-heading"><h3><span class="step">B</span> 빛이 퍼진 넓이 — 도착했을 때의 빛 껍질</h3></div>
