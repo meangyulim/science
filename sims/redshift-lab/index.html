@@ -7,8 +7,8 @@
   <meta name="description" content="같은 파장으로 도착한 빛이 우리 우주와 등속 팽창 우주에서 어디서 출발했는지, 팽창 속도의 차이로 비교하는 시뮬레이션.">
   <title>적색 편이 실험실 · 팽창 속도가 빛의 출발 거리를 바꾼다</title>
   <link rel="icon" href="./assets/tycho.webp" type="image/webp">
-  <link rel="stylesheet" href="./css/slide.css?v=20261202e">
-  <script type="module" src="./js/slide.js?v=20261202e"></script>
+  <link rel="stylesheet" href="./css/slide.css?v=20261202f">
+  <script type="module" src="./js/slide.js?v=20261202f"></script>
 </head>
 <body>
 <main class="slide">
@@ -36,6 +36,11 @@
     <div class="cps" id="cps"></div>
     <button type="button" id="play" class="play">▶ 다음 시점</button>
     <button type="button" id="stop" class="stop" aria-label="처음 시점으로">■ 처음으로</button>
+    <div class="seg" id="speedsel" role="group" aria-label="재생 속도">
+      <button type="button" data-k="2" aria-pressed="false">느리게</button>
+      <button type="button" data-k="1" aria-pressed="true">보통</button>
+      <button type="button" data-k="0.5" aria-pressed="false">빠르게</button>
+    </div>
   </div>
 
   <div class="stage">

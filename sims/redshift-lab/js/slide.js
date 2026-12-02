@@ -45,7 +45,7 @@ function waveColor(nm) {
 }
 
 // st.T = 공통 시계 (지금으로부터 몇 Gyr 전). 시점(CPS)마다 멈춘다: 빛을 낸 순간 ①② → 오늘 도착 ③
-const st = { t: 50, T: 0, play: null, view: 'speed' };
+const st = { t: 50, T: 0, play: null, view: 'speed', speed: 1 };
 let CPS = [];
 let K = null;                 // 비교 결과 (compare)
 let G = null, R = null;       // 그래프·경주 장면의 움직이는 요소
@@ -382,7 +382,7 @@ function explainArrive() {
 }
 
 // ── 조작: 시점마다 멈춘다 ─────────────────────────────────
-const DURATION = 9000;   // 처음(①)부터 오늘(③)까지 걸리는 재생 시간 (ms)
+const DURATION = 20000, MIN_STEP = 4000;   // '보통' 속도: 처음(①)부터 오늘(③)까지 20초, 시점 사이는 적어도 4초 (ms)
 function rebuild() { buildGraph(); buildRace(); update(); }
 function choose(t, keep) {
   const at = keep ? Math.max(0, cpAt()) : 0;
@@ -394,7 +394,7 @@ function next() {
   const i = nextCp();
   if (i < 0) { jump(0); return; }                               // 오늘 도착 → 처음부터
   const p = { from: st.T, to: CPS[i].T, t0: performance.now() };
-  p.dur = clamp(DURATION * (p.from - p.to) / CPS[0].T, 1500, DURATION);
+  p.dur = st.speed * clamp(DURATION * (p.from - p.to) / CPS[0].T, MIN_STEP, DURATION);
   st.play = p; update();
   const step = (now) => {
     if (st.play !== p) return;
@@ -407,6 +407,11 @@ function next() {
   requestAnimationFrame(step);
 }
 $('play').addEventListener('click', next);
+document.querySelectorAll('#speedsel [data-k]').forEach((b) => b.addEventListener('click', () => {   // 재생 속도 (재생 중이면 그 자리에서 새 속도로 이어 감)
+  st.speed = +b.dataset.k;
+  document.querySelectorAll('#speedsel [data-k]').forEach((x) => x.setAttribute('aria-pressed', String(x === b)));
+  if (st.play) { st.play = null; next(); }
+}));
 $('prev').addEventListener('click', () => jump(prevCp()));
 $('stop').addEventListener('click', () => jump(0));
 $('cps').addEventListener('click', (e) => { const b = e.target.closest('.cp'); if (b) jump(+b.dataset.i); });
