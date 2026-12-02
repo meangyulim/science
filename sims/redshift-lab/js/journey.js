@@ -91,7 +91,7 @@ export function aAtTime(key, T) {
 }
 export function journeyAtTime(j, T) {
   const te = j.emit.lookbackGyr, s = j.samples;
-  if (T >= te) {                              // 아직 출발 전: 초신성은 공간과 함께 멀어지는 중
+  if (T > te + 1e-9) {                        // 아직 출발 전: 초신성은 공간과 함께 멀어지는 중 (T = te 는 방출 순간)
     const a = aAtTime(j.key, T);
     return { phase: 'waiting', a, stretch: 1, photonMpc: a * j.emit.comovingMpc, sourceMpc: a * j.emit.comovingMpc, elapsedGyr: 0 };
   }

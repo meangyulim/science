@@ -7,8 +7,8 @@
   <meta name="description" content="같은 파장으로 도착한 빛이 우리 우주와 등속 팽창 우주에서 어디서 출발했는지, 팽창 속도의 차이로 비교하는 시뮬레이션.">
   <title>적색 편이 실험실 · 팽창 속도가 빛의 출발 거리를 바꾼다</title>
   <link rel="icon" href="./assets/tycho.webp" type="image/webp">
-  <link rel="stylesheet" href="./css/slide.css?v=20261202d">
-  <script type="module" src="./js/slide.js?v=20261202d"></script>
+  <link rel="stylesheet" href="./css/slide.css?v=20261202e">
+  <script type="module" src="./js/slide.js?v=20261202e"></script>
 </head>
 <body>
 <main class="slide">
@@ -16,7 +16,7 @@
     <div>
       <p class="eyebrow">적색 편이 실험실 · 기말 4-1번 보충 자료</p>
       <h1>같은 파장으로 도착한 빛, <em>어디서 출발했을까?</em></h1>
-      <p class="lead">두 빛은 <b>오늘 같은 파장</b>으로 동시에 도착합니다(같은 적색 편이). 등속 팽창보다 <b class="slow">느리게</b> 커진 우주는 같은 만큼 커지는 데 시간이 더 걸리므로 빛이 <b class="slow">더 일찍, 더 멀리서</b> 출발해야 하고, <b class="fast">빠르게</b> 커진 시기를 지나온 빛은 <b class="fast">더 가까이서</b> 출발합니다.</p>
+      <p class="lead">두 빛은 <b>오늘 같은 파장</b>으로 동시에 도착합니다(같은 적색 편이). 등속 팽창보다 <b class="slow">느리게</b> 커진 우주는 같은 만큼 커지는 데 시간이 더 걸리므로 빛이 <b class="slow">더 일찍, 더 멀리서</b> 출발해야 하고, <b class="fast">빠르게</b> 커진 시기를 지나온 빛은 <b class="fast">더 가까이서</b> 출발합니다. <b>빛을 낸 순간</b>마다 멈춰서 지구까지 거리를 비교해 보세요 — 멀리서 낸 빛일수록 어둡게 보입니다.</p>
     </div>
   </header>
 
@@ -29,7 +29,13 @@
     </div>
     <label class="slider"><span>빛이 출발한 때 (우리 우주) <output id="t-out"></output></span>
       <input id="t" type="range" min="10" max="128" step="1" value="50" aria-label="빛이 출발한 때, 억 년 전"></label>
-    <div class="playbox"><button type="button" id="play" class="play">▶ 빛 보내기 (오늘 동시에 도착)</button><button type="button" id="stop" class="stop" title="처음으로" aria-label="처음으로">■ 처음으로</button></div>
+  </div>
+
+  <div class="steps" role="group" aria-label="시점별로 멈춰 보기">
+    <button type="button" id="prev" class="stop" aria-label="이전 시점">◀ 이전</button>
+    <div class="cps" id="cps"></div>
+    <button type="button" id="play" class="play">▶ 다음 시점</button>
+    <button type="button" id="stop" class="stop" aria-label="처음 시점으로">■ 처음으로</button>
   </div>
 
   <div class="stage">
@@ -45,13 +51,13 @@
     </section>
     <section class="card">
       <h2>같은 파장으로 도착하는 두 빛 <span class="sub">세로 눈금 = 공간에 찍힌 눈금 (우주가 커지면 사이가 벌어짐)</span></h2>
-      <svg id="race" viewBox="0 0 640 380" role="img" aria-label="등속 팽창 우주와 우리 우주에서 같은 파장으로 도착하는 빛이 출발한 곳"></svg>
+      <svg id="race" viewBox="0 0 640 390" role="img" aria-label="등속 팽창 우주와 우리 우주에서 같은 파장으로 도착하는 빛. 초신성이 빛을 낸 순간 지구까지의 거리를 비교합니다."></svg>
     </section>
   </div>
 
   <div class="result" id="result" aria-live="polite"></div>
 
-  <p class="foot">우리 우주: 물질 0.3 · 암흑 에너지 0.7, 허블 상수 70 km/s/Mpc. 등속 팽창 우주: 늘 지금과 같은 빠르기로 커지는 우주(보충 자료의 기준). 거리는 빛이 출발할 때 지구와의 거리입니다.
+  <p class="foot">우리 우주: 물질 0.3 · 암흑 에너지 0.7, 허블 상수 70 km/s/Mpc. 등속 팽창 우주: 늘 지금과 같은 빠르기로 커지는 우주(보충 자료의 기준). 거리는 초신성이 빛을 낸 순간 지구와의 거리입니다.
     <span id="note">출발한 곳으로 비교하면 '더 가까이서'는 약 124억 년 전보다 오래된 빛부터이고, 보충 자료처럼 밝기로 비교하면 약 86억 년 전부터 '가깝게' 찍힙니다(설명 칸 아래 줄).</span>
     <a href="https://chandra.harvard.edu/photo/2023/tycho/" target="_blank" rel="noreferrer">티코 초신성 잔해 · NASA/Chandra</a> · <a href="https://images.nasa.gov/details/as17-148-22727" target="_blank" rel="noreferrer">지구 · NASA/Apollo 17</a></p>
 </main>
