@@ -3,7 +3,7 @@
 // 오른쪽: 두 우주를 같은 배율로 늘리며 보낸 빛 — 늘 같은 파장, 출발한 곳만 다르다.
 // 장면은 z 를 바꿀 때 한 번만 만들고, 프레임마다 몇 개 요소의 속성만 바꾼다.
 import {
-  compare, journeyAt, journeyAtTime, OURS_HISTORY, speedAtTime, zAtTime, timeOfZ,
+  compare, journeyAtTime, OURS_HISTORY, speedAtTime, zAtTime, timeOfZ,
   TRANSITION_Z, EQUAL_SPEED_Z, EQUAL_DISTANCE_Z, EQUAL_BRIGHTNESS_Z, MPC_TO_100MLY,
 } from './journey.js';
 
@@ -44,7 +44,9 @@ function waveColor(nm) {
   return `rgb(${c(r)},${c(g)},${c(b)})`;
 }
 
-const st = { t: 50, phase: 'ready', u: 0, play: null, view: 'speed' };
+// st.T = 공통 시계 (지금으로부터 몇 Gyr 전). 시점(CPS)마다 멈춘다: 빛을 낸 순간 ①② → 오늘 도착 ③
+const st = { t: 50, T: 0, play: null, view: 'speed', speed: 1 };
+let CPS = [];
 let K = null;                 // 비교 결과 (compare)
 let G = null, R = null;       // 그래프·경주 장면의 움직이는 요소
 
@@ -155,12 +157,34 @@ function buildSize() {
 }
 const buildGraph = () => (st.view === 'size' ? buildSize() : buildSpeed());
 
+// ── 시점 (멈춰서 보는 순간) ───────────────────────────────
+// 먼저 빛을 내는 쪽 ① → 나중에 빛을 내는 쪽 ② → 오늘 같은 파장으로 동시에 도착 ③
+const NUM = ['①', '②', '③', '④'];
+const NAME = { ours: '우리 우주', coast: '등속 팽창 우주' };
+const EPS = 1e-9;
+const dist = (key) => K[key].emit.properMpc * MPC_TO_100MLY;   // 빛을 낸 순간 지구까지 (억 광년)
+function makeCps() {
+  const emits = ['ours', 'coast'].map((key) => ({ kind: 'emit', key, T: K[key].emit.lookbackGyr })).sort((a, b) => b.T - a.T);
+  CPS = [...emits, { kind: 'arrive', T: 0 }];
+  $('cps').innerHTML = CPS.map((c, i) => `<button type="button" class="cp" data-i="${i}">${cpTitle(i, true)}</button>`).join('');
+}
+function cpTitle(i, short, narrow) {
+  const c = CPS[i];
+  if (narrow) return c.kind === 'arrive' ? `${NUM[i]} 오늘 · 같은 파장으로 동시에 도착` : `${NUM[i]} ${(10 * c.T).toFixed(1)}억 년 전 · ${c.key === 'ours' ? '우리 우주' : '등속 우주'}가 빛을 냄`;
+  if (c.kind === 'arrive') return short ? `${NUM[i]} 오늘 도착` : `${NUM[i]} 오늘 · 두 빛이 같은 파장으로 동시에 도착`;
+  return short ? `${NUM[i]} ${c.key === 'ours' ? '우리 우주' : '등속 우주'} 빛을 낸 순간 <small>${(10 * c.T).toFixed(0)}억 년 전</small>`
+    : `${NUM[i]} 약 ${(10 * c.T).toFixed(1)}억 년 전 · ${NAME[c.key]}의 초신성이 빛을 낸 순간`;
+}
+const cpAt = () => CPS.findIndex((c) => Math.abs(c.T - st.T) < EPS);
+const nextCp = () => CPS.findIndex((c) => c.T < st.T - EPS);
+const prevCp = () => CPS.reduce((k, c, i) => (c.T > st.T + EPS ? i : k), -1);
+
 // ── 오른쪽: 같은 파장으로 도착하는 두 빛 ────────────────────
 function buildRace() {
   const svg = $('race'); clear(svg);
-  const tall = small(), H = tall ? 520 : 380;
+  const tall = small(), H = tall ? 540 : 390;
   svg.setAttribute('viewBox', `0 0 640 ${H}`);
-  const xE = 596, x0 = 40;
+  const xE = 596, x0 = 40, rE = tall ? 18 : 15;
   const chiMax = Math.max(K.ours.emit.comovingMpc, K.coast.emit.comovingMpc);
   const S = (xE - x0 - 20) / chiMax;
   const defs = el('defs', {}, svg);
@@ -169,7 +193,7 @@ function buildRace() {
     el('image', { href, x: -crop, y: -crop, width: 1 + 2 * crop, height: 1 + 2 * crop, preserveAspectRatio: 'xMidYMid slice' }, p);
   };
   mkImg('img-sn', './assets/tycho.webp', 0.2); mkImg('img-earth', './assets/earth.webp', 0);
-  const lanes = [['coast', '등속 팽창 우주', C.coast, tall ? 120 : 96], ['ours', '우리 우주 (감속 → 가속)', C.ours, tall ? 300 : 236]].map(([key, name, color, y]) => {
+  const lanes = [['coast', '등속 팽창 우주', C.coast, tall ? 120 : 96], ['ours', '우리 우주 (감속 → 가속)', C.ours, tall ? 306 : 240]].map(([key, name, color, y]) => {
     const j = K[key];
     el('text', { x: 14, y: y - (tall ? 62 : 52), class: 't-m', fill: color }, svg, name);
     const tTxt = el('text', { x: 626, y: y - (tall ? 62 : 52), 'text-anchor': 'end', class: 't-s', fill: C.mute }, svg, '');
@@ -177,61 +201,59 @@ function buildRace() {
     const tg = el('g', {}, svg), step = chiMax / 10;
     for (let k = 0; k <= 30; k++) el('line', { x1: xE - S * k * step, x2: xE - S * k * step, y1: y - 26, y2: y + 26, stroke: '#2b3d58', 'stroke-width': 1, 'vector-effect': 'non-scaling-stroke' }, tg);
     el('line', { x1: x0 - 30, x2: xE, y1: y, y2: y, stroke: '#2b3d58' }, svg);
-    // 출발한 곳 (고정)
-    const startX = xE - S * j.emit.properMpc;
-    el('line', { x1: startX, x2: startX, y1: y - 30, y2: y + 30, stroke: color, 'stroke-width': 2, 'stroke-dasharray': '3 3' }, svg);
-    el('text', { x: startX, y: y + (tall ? 58 : 46), 'text-anchor': 'middle', class: 't-s', fill: color }, svg, `출발한 곳 ${(j.emit.properMpc * MPC_TO_100MLY).toFixed(1)}억 광년`);
+    // 빛을 낸 곳 + 그 순간 지구까지 거리 (빛을 낸 뒤에 나타난다)
+    const startX = xE - S * j.emit.properMpc, xR = xE - rE - 5, yb = y + (tall ? 42 : 36);
+    const emitG = el('g', { opacity: 0 }, svg);
+    el('line', { x1: startX, x2: startX, y1: y - 30, y2: yb, stroke: color, 'stroke-width': 2, 'stroke-dasharray': '3 3' }, emitG);
+    el('line', { x1: startX, x2: xR, y1: yb, y2: yb, stroke: color, 'stroke-width': 2.5 }, emitG);
+    for (const x of [startX, xR]) el('line', { x1: x, x2: x, y1: yb - 7, y2: yb + 7, stroke: color, 'stroke-width': 2.5 }, emitG);
+    const label = `빛을 낸 순간 지구까지 ${dist(key).toFixed(1)}억 광년`, fit = xR - startX > label.length * (tall ? 22 : 15);
+    const bTxt = el('text', { x: fit ? (startX + xR) / 2 : xR, y: yb + (tall ? 28 : 21), 'text-anchor': fit ? 'middle' : 'end', class: 't-s', fill: color }, emitG, label);
     const trail = el('line', { y1: y, y2: y, stroke: color, 'stroke-width': 3, opacity: 0.5 }, svg);
+    const flash = el('circle', { cy: y, r: tall ? 30 : 25, fill: 'none', stroke: C.gold, 'stroke-width': 3, opacity: 0 }, svg);
     const sn = el('circle', { cy: y, r: tall ? 16 : 13, fill: 'url(#img-sn)', stroke: '#e3aaf8', 'stroke-width': 1.5 }, svg);
-    el('circle', { cx: xE, cy: y, r: tall ? 18 : 15, fill: 'url(#img-earth)', stroke: '#82d6ff', 'stroke-width': 1.5 }, svg);
+    el('circle', { cx: xE, cy: y, r: rE, fill: 'url(#img-earth)', stroke: '#82d6ff', 'stroke-width': 1.5 }, svg);
     const wave = el('path', { d: '', 'stroke-width': 3.2, fill: 'none', 'stroke-linecap': 'round' }, svg);
-    const wTxt = el('text', { y: y - 22, 'text-anchor': 'middle', class: 't-s', fill: C.gold }, svg, '');
-    return { key, j, y, color, tTxt, tg, trail, sn, wave, wTxt, startX };
+    const wTxt = el('text', { y: y - (tall ? 36 : 31), 'text-anchor': 'middle', class: 't-s', fill: C.gold }, svg, '');
+    return { key, j, y, color, tTxt, tg, trail, flash, sn, wave, wTxt, startX, emitG, bTxt };
   });
-  // 두 출발한 곳 비교 (가운데)
-  const [c, o] = lanes, yM = (c.y + o.y) / 2;
-  const gap = el('line', { x1: c.startX, x2: o.startX, y1: yM, y2: yM, stroke: C.gold, 'stroke-width': 3, 'marker-end': 'none' }, svg);
-  el('line', { x1: c.startX, x2: c.startX, y1: c.y + 30, y2: yM + 4, stroke: C.coast, 'stroke-dasharray': '2 4', opacity: 0.6 }, svg);
-  el('line', { x1: o.startX, x2: o.startX, y1: yM - 4, y2: o.y - 30, stroke: C.ours, 'stroke-dasharray': '2 4', opacity: 0.6 }, svg);
-  const pct = (K.distanceRatio - 1) * 100;
-  el('text', { x: clamp((c.startX + o.startX) / 2, 150, 490), y: yM - 8, 'text-anchor': 'middle', class: 't-m', fill: C.gold }, svg,
-    Math.abs(pct) < 0.5 ? '출발한 곳이 거의 같다' : `우리 우주가 ${Math.abs(pct).toFixed(1)}% ${pct > 0 ? '더 멀리서' : '더 가까이서'}`);
-  // 출발한 곳 확대 비교: 차이가 작아도 보이도록 두 출발점 사이만 늘려 그린다 (배율을 함께 표시)
-  const dCly = K.coast.emit.properMpc * MPC_TO_100MLY, dOly = K.ours.emit.properMpc * MPC_TO_100MLY;
+  // 아래 자: 빛을 낸 순간 지구까지 거리. 차이가 작아도 보이도록 두 점 사이만 늘려 그린다 (배율 표시)
+  const [c, o] = lanes, pct = (K.distanceRatio - 1) * 100, diff = Math.abs(dist('ours') - dist('coast'));
   const gapPx = Math.abs(o.startX - c.startX), mid = (o.startX + c.startX) / 2;
   const zoom = gapPx >= 120 ? 1 : [2, 5, 10, 20, 50, 100, 200].find((m) => gapPx * m >= 120) || 200;
   const yZ = H - (tall ? 22 : 16), cx = 320;
-  el('text', { x: 14, y: yZ - (tall ? 38 : 26), class: 't-s', fill: C.mute }, svg, (zoom > 1 ? `출발한 곳 확대 비교 (×${zoom})` : '출발한 곳 비교') + (tall ? '' : ' · 왼쪽일수록 지구에서 멀다'));
-  const diff = Math.abs(dOly - dCly);
-  el('text', { x: 626, y: yZ - (tall ? 38 : 26), 'text-anchor': 'end', class: 't-s', fill: C.gold }, svg,
-    diff < 0.05 ? '차이 거의 없음' : `차이 ${diff.toFixed(1)}억 광년 (${Math.abs(pct).toFixed(1)}%)`);
+  el('text', { x: 14, y: yZ - (tall ? 72 : 28), class: 't-s', fill: C.mute }, svg, `빛을 낸 순간 지구까지 거리${zoom > 1 ? ` (×${zoom} 확대)` : ''}`);
+  const diffTxt = el('text', { x: tall ? 14 : 626, y: yZ - (tall ? 40 : 28), 'text-anchor': tall ? 'start' : 'end', class: 't-s', fill: C.gold, opacity: 0 }, svg,
+    diff < 0.05 ? '거의 같은 거리' : `우리 우주가 ${diff.toFixed(1)}억 광년 (${Math.abs(pct).toFixed(1)}%) ${pct > 0 ? '더 멀리서' : '더 가까이서'}`);
   el('line', { x1: 40, x2: 600, y1: yZ, y2: yZ, stroke: '#2b3d58', 'stroke-width': 2 }, svg);
   const zx = (x) => clamp(cx + zoom * (x - mid), 60, 580);
   const zC = zx(c.startX), zO = zx(o.startX);
-  el('line', { x1: Math.min(zC, zO), x2: Math.max(zC, zO), y1: yZ, y2: yZ, stroke: C.gold, 'stroke-width': 4 }, svg);
-  [[zC, C.coast, `등속 ${dCly.toFixed(1)}억 광년`], [zO, C.ours, `우리 우주 ${dOly.toFixed(1)}억 광년`]].forEach(([x, color, label]) => {
-    el('circle', { cx: x, cy: yZ, r: tall ? 9 : 7, fill: color, stroke: '#0b1326', 'stroke-width': 2 }, svg);
+  const diffLine = el('line', { x1: Math.min(zC, zO), x2: Math.max(zC, zO), y1: yZ, y2: yZ, stroke: C.gold, 'stroke-width': 4, opacity: 0 }, svg);
+  const marks = {};
+  [[c, zC, `등속 ${dist('coast').toFixed(1)}억 광년`], [o, zO, `우리 우주 ${dist('ours').toFixed(1)}억 광년`]].forEach(([L, x, label]) => {
+    const g = el('g', { opacity: 0 }, svg);
+    el('circle', { cx: x, cy: yZ, r: tall ? 9 : 7, fill: L.color, stroke: '#0b1326', 'stroke-width': 2 }, g);
     const left = x === Math.min(zC, zO);
-    el('text', { x: left ? x - 14 : x + 14, y: yZ + 5, 'text-anchor': left ? 'end' : 'start', class: 't-s', fill: color }, svg, label);
+    el('text', { x: left ? x - 14 : x + 14, y: yZ + 5, 'text-anchor': left ? 'end' : 'start', class: 't-s', fill: L.color }, g, label);
+    marks[L.key] = g;
   });
-  const legend = null;
   const clock = el('text', { x: 320, y: tall ? 30 : 22, 'text-anchor': 'middle', class: 't-m', fill: '#fff' }, svg, '');
-  R = { lanes, xE, S, gap, legend, clock };
+  R = { lanes, xE, S, clock, marks, diffTxt, diffLine };
 }
 
 // ── 매 프레임 ───────────────────────────────────────────
 function update() {
-  // 공통 시계 T (지금으로부터 Gyr 전): 우리 우주의 빛이 먼저 출발하고, 등속 우주의 빛은 나중에 출발한다.
-  const tFirst = Math.max(K.ours.emit.lookbackGyr, K.coast.emit.lookbackGyr);
-  const T = st.phase === 'ready' ? tFirst : st.phase === 'arrived' ? 0 : tFirst * (1 - st.u);
-  const tall = small(), ae = 1 / (1 + K.z);
+  // 공통 시계 T: 팽창이 평균적으로 느린 우주의 빛이 먼저 출발한다 (같은 만큼 커지는 데 시간이 더 걸리므로)
+  const T = st.T, tall = small(), ae = 1 / (1 + K.z), at = cpAt(), cp = at >= 0 ? CPS[at] : null;
   const live = {};
   R.lanes.forEach((L) => {
     const te = L.j.emit.lookbackGyr, now = journeyAtTime(L.j, T);
-    const flying = st.phase !== 'ready' && now.phase !== 'waiting';
+    const flying = now.phase !== 'waiting';
     L.tg.setAttribute('transform', `translate(${R.xE} 0) scale(${now.a} 1) translate(${-R.xE} 0)`);
     const xS = R.xE - R.S * now.sourceMpc, xP = R.xE - R.S * now.photonMpc;
     L.sn.setAttribute('cx', xS);
+    L.flash.setAttribute('cx', xS);
+    L.flash.setAttribute('opacity', flying ? clamp(1 - now.elapsedGyr / 0.3, 0, 1) : 0);
     L.trail.setAttribute('x1', xS); L.trail.setAttribute('x2', flying ? xP : xS);
     const lam = (tall ? 12 : 10) * now.stretch, len = Math.min(3 * lam, Math.max(0, xP - xS)), pts = [];
     for (let i = 0; i <= 60; i++) { const q = i / 60 * len; pts.push([xP - q, L.y - 12 * Math.sin(2 * Math.PI * q / lam)]); }
@@ -239,9 +261,12 @@ function update() {
     L.wave.setAttribute('stroke', waveColor(400 * now.stretch));
     L.wTxt.setAttribute('x', clamp(xP - lam * 1.5, 90, 560));
     L.wTxt.textContent = flying ? `파장 ${Math.round(400 * now.stretch)} nm` : '';
-    L.tTxt.textContent = st.phase === 'ready' ? `출발: 약 ${(10 * te).toFixed(1)}억 년 전`
-      : now.phase === 'waiting' ? `${(10 * (T - te)).toFixed(1)}억 년 뒤 출발` : `출발 뒤 ${(10 * now.elapsedGyr).toFixed(1)}억 년`;
-    // 왼쪽 그래프: 같은 시계라 두 점은 같은 가로 위치(시각)에 있다. 출발 전에는 출발점에서 기다린다.
+    L.emitG.setAttribute('opacity', flying ? 1 : 0);
+    L.bTxt.setAttribute('class', cp && cp.key === L.key ? 't-m' : 't-s');
+    R.marks[L.key].setAttribute('opacity', flying ? 1 : 0);
+    L.tTxt.textContent = !flying ? `${(10 * (T - te)).toFixed(1)}억 년 뒤 빛을 냄`
+      : now.phase === 'arrived' ? `${(10 * te).toFixed(1)}억 년 걸려 도착` : now.elapsedGyr < EPS ? '지금 빛을 낸다!' : `빛을 낸 뒤 ${(10 * now.elapsedGyr).toFixed(1)}억 년`;
+    // 왼쪽 그래프: 같은 시계라 두 점은 같은 가로 위치(시각)에 있다. 빛을 내기 전에는 빛을 낼 곳에서 기다린다.
     const tStart = 10 * te, tNow = flying ? 10 * T : tStart;
     const dot = L.key === 'ours' ? G.dO : G.dC;
     dot.setAttribute('cx', G.xs(Math.min(tNow, T_MAX)));
@@ -250,42 +275,51 @@ function update() {
     } else {
       const line = L.key === 'ours' ? G.eO : G.eC;
       line.setAttribute('x1', G.xs(Math.min(tStart, T_MAX))); line.setAttribute('x2', G.xs(Math.min(tStart, T_MAX)));
+      line.setAttribute('opacity', flying ? 1 : 0.35);
       dot.setAttribute('cy', G.ys(L.key === 'ours' ? speedAtTime(tNow) : 1));
       const r = L.key === 'ours' ? G.rO : G.rC, x0 = G.xs(Math.min(tStart, T_MAX)), x1 = G.xs(tNow);
       r.setAttribute('x', x0); r.setAttribute('width', flying ? Math.max(0, x1 - x0) : 0);
     }
-    live[L.key] = { elapsed: flying ? 10 * now.elapsedGyr : 0, grown: flying ? now.a - ae : 0, waiting: !flying, stretch: now.stretch };
+    live[L.key] = { elapsed: flying ? 10 * now.elapsedGyr : 0, grown: flying ? now.a - ae : 0, waiting: !flying, stretch: now.stretch, wait: 10 * (T - te) };
   });
+  const both = !live.ours.waiting && !live.coast.waiting;
+  R.diffTxt.setAttribute('opacity', both ? 1 : 0); R.diffLine.setAttribute('opacity', both ? 1 : 0);
   if (G.view === 'speed') {
-    G.areaTxt.textContent = st.phase === 'ready' ? '빛을 보내면 넓이가 칠해집니다'
-      : st.phase === 'arrived' ? `우리 우주 ${live.ours.grown.toFixed(2)} = 등속 ${live.coast.grown.toFixed(2)} (도착하면 같은 넓이)`
+    G.areaTxt.textContent = T <= 0 ? `우리 우주 ${live.ours.grown.toFixed(2)} = 등속 ${live.coast.grown.toFixed(2)} (도착하면 같은 넓이)`
+      : live.ours.grown + live.coast.grown < 1e-4 ? '빛을 낸 순간부터 넓이가 칠해집니다'
       : `지금까지 넓이: 우리 우주 ${live.ours.grown.toFixed(2)} · 등속 ${live.coast.grown.toFixed(2)} → 도착하면 같아짐`;
   }
-  R.clock.textContent = st.phase === 'ready' ? '같은 시계로 봅니다' : st.phase === 'arrived' ? '오늘 · 두 빛이 같은 파장으로 동시에 도착' : `공통 시계: 약 ${(10 * T).toFixed(0)}억 년 전`;
-  R.gap.setAttribute('opacity', st.phase === 'arrived' ? 1 : 0.35);
+  R.clock.textContent = cp ? cpTitle(at, false, tall) : `공통 시계: 약 ${(10 * T).toFixed(0)}억 년 전`;
   // 설명
-  $('result').innerHTML = table(live) + `<div class="explain">${explain(live)}</div>`;
+  $('result').innerHTML = table(live) + `<div class="explain">${explain(live, at)}</div>`;
   $('t-out').textContent = `약 ${Math.round(st.t)}억 년 전 (z = ${K.z.toFixed(2)})`;
   $('t').value = Math.round(st.t);
-  $('play').textContent = st.phase === 'travel' ? (st.play ? '❚❚ 일시 정지' : '▶ 계속 재생') : st.phase === 'arrived' ? '↺ 다시 보내기' : '▶ 빛 보내기 (오늘 동시에 도착)';
-  $('stop').disabled = st.phase === 'ready';
+  // 시점 단추
+  const nx = nextCp();
+  $('play').textContent = st.play ? '❚❚ 멈춤' : nx < 0 ? '↺ 처음부터' : at >= 0 ? `▶ 다음 시점 ${NUM[nx]}` : '▶ 계속';
+  $('prev').disabled = prevCp() < 0 && !st.play;
+  $('stop').disabled = at === 0 && !st.play;
+  document.querySelectorAll('#cps .cp').forEach((b) => {
+    const i = +b.dataset.i;
+    b.classList.toggle('past', CPS[i].T > T + EPS);
+    if (i === at) b.setAttribute('aria-current', 'step'); else b.removeAttribute('aria-current');
+  });
   document.querySelectorAll('#presets [data-z]').forEach((b) => b.setAttribute('aria-pressed', String(Math.abs(+b.dataset.z - K.z) < 0.02)));
 }
 
-// 두 우주 각각의 시간과 거리 (빛의 속력 × 시간 = 빛이 달린 거리)
+// 두 우주 각각의 거리와 시간 (빛의 속력 × 시간 = 빛이 달린 거리)
 function table(live) {
+  const done = st.T <= 0;
   const row = (key, name, color) => {
-    const j = K[key].emit, L = live[key], done = st.phase === 'arrived';
-    const t = done ? 10 * j.lookbackGyr : L.elapsed;
-    const grown = done ? 1 - 1 / (1 + K.z) : L.grown;
-    if (!done && L.waiting && st.phase === 'travel') return `<tr><th style="color:${color}">${name}</th><td colspan="2">아직 출발 전</td>`
-      + `<td><b>${(j.properMpc * MPC_TO_100MLY).toFixed(1)}</b>억 광년</td><td>—</td></tr>`;
-    return `<tr><th style="color:${color}">${name}</th><td><b>${t.toFixed(1)}</b>억 년</td><td><b>${t.toFixed(1)}</b>억 광년</td>`
-      + `<td><b>${(j.properMpc * MPC_TO_100MLY).toFixed(1)}</b>억 광년</td><td><b>${grown.toFixed(2)}</b></td></tr>`;
+    const j = K[key].emit, L = live[key];
+    if (L.waiting) return `<tr><th style="color:${color}">${name}</th><td colspan="4" class="wait">아직 빛을 내기 전 (${L.wait.toFixed(1)}억 년 뒤)</td></tr>`;
+    const t = done ? 10 * j.lookbackGyr : L.elapsed, grown = done ? 1 - 1 / (1 + K.z) : L.grown;
+    return `<tr><th style="color:${color}">${name}</th><td class="key"><b>${dist(key).toFixed(1)}</b>억 광년</td><td><b>${t.toFixed(1)}</b>억 년</td><td><b>${t.toFixed(1)}</b>억 광년</td>`
+      + `<td><b>${grown.toFixed(2)}</b></td></tr>`;
   };
-  return `<div><table class="tbl"><tr><th></th><th>${st.phase === 'arrived' ? '걸린 시간' : '출발 뒤 흐른 시간'}</th><th>빛이 달린 거리<small>빛의 속력 × 시간</small></th><th>출발할 때 지구와의 거리</th><th>우주가 커진 양<small>속도 × 시간 (지금 크기 = 1)</small></th></tr>`
+  return `<div><table class="tbl"><tr><th></th><th>빛을 낸 순간 지구까지</th><th>${done ? '걸린 시간' : '빛을 낸 뒤 흐른 시간'}</th><th>빛이 달린 거리<small>빛의 속력 × 시간</small></th><th>우주가 커진 양<small>속도 × 시간 (지금 크기 = 1)</small></th></tr>`
     + row('ours', '우리 우주', C.ours) + row('coast', '등속 팽창', C.coast)
-    + `</table><p class="tbl-note">빛이 달린 거리가 출발할 때 거리보다 긴 까닭: 빛이 오는 동안에도 공간이 계속 늘어났기 때문입니다.</p></div>`;
+    + `</table><p class="tbl-note">빛이 달린 거리가 빛을 낸 순간 거리보다 긴 까닭: 빛이 오는 동안에도 공간이 계속 늘어났기 때문입니다.</p></div>`;
 }
 
 // 보충 자료와 연결: 밝기로 비교한 결과 한 줄
@@ -296,55 +330,96 @@ function handoutLine() {
     : d > 0 ? `예상보다 ${pctB}% 어둡다 → <b>멀게</b>` : `예상보다 ${pctB}% 밝다 → <b>가깝게</b>`;
   let why = '';
   if (d < 0 && K.distanceRatio > 1) {
-    why = ` 출발한 곳은 아직 ${((K.distanceRatio - 1) * 100).toFixed(1)}% 더 멀지만, 보충 자료의 등속 팽창 기준은 물질이 없는 텅 빈 우주라 공간이 살짝 휘어 빛이 더 넓게 퍼지므로 원래 더 어둡게 예상됩니다. 그래서 밝기로는 약 ${Math.round(T_EQB)}억 년 전부터 이미 '가깝게' 찍힙니다.`;
+    why = ` 빛을 낸 곳은 아직 ${((K.distanceRatio - 1) * 100).toFixed(1)}% 더 멀지만, 보충 자료의 등속 팽창 기준은 물질이 없는 텅 빈 우주라 공간이 살짝 휘어 빛이 더 넓게 퍼지므로 원래 더 어둡게 예상됩니다. 그래서 밝기로는 약 ${Math.round(T_EQB)}억 년 전부터 이미 '가깝게' 찍힙니다.`;
   } else if (d > 0) {
     why = ` 밝기로는 약 ${Math.round(T_EQB)}억 년 전보다 오래된 빛부터 '가깝게'로 바뀝니다.`;
   }
   return `<span class="handout">보충 자료처럼 <b>밝기</b>로 비교하면: 거리 지수 차이 <b>${sign}등급</b> → ${verdict}.${why}</span>`;
 }
 
-function explain(live) {
-  return explainMain(live) + (st.phase === 'arrived' ? handoutLine() : '');
+function explain(live, at) {
+  const c = at >= 0 ? CPS[at] : null;
+  if (!c) return explainTravel(live);
+  if (c.kind === 'arrive') return explainArrive() + handoutLine();
+  return at === 0 ? explainFirst(c) : explainSecond(c);
 }
-function explainMain(live) {
+// ① 먼저 빛을 내는 순간
+function explainFirst(c) {
+  const other = c.key === 'ours' ? 'coast' : 'ours', wait = 10 * (c.T - K[other].emit.lookbackGyr);
+  const why = c.key === 'ours'
+    ? `우리 우주는 그 뒤로 평균적으로 등속보다 <b class="slow">느리게</b> 커지므로, 같은 만큼 커지는 데(= 같은 파장이 되는 데) 시간이 더 걸려 더 일찍 빛을 내야 하기 때문입니다.`
+    : `우리 우주는 그 뒤로 평균적으로 등속보다 <b class="fast">빠르게</b> 커지므로, 같은 만큼 커지는 데(= 같은 파장이 되는 데) 시간이 덜 걸리기 때문입니다.`;
+  return `<b>${NUM[0]} ${NAME[c.key]}의 초신성이 빛을 내는 순간</b>(약 ${(10 * c.T).toFixed(1)}억 년 전)입니다. 이때 초신성은 지구에서 <b>${dist(c.key).toFixed(1)}억 광년</b> 떨어져 있습니다(오른쪽 괄호). `
+    + `같은 시계로 보면 ${NAME[other]}의 초신성은 아직 빛을 내지 않았고, <b>${wait.toFixed(1)}억 년 뒤</b>에 빛을 냅니다. ${why} <span class="dim">▶ 다음 시점을 눌러 보세요.</span>`;
+}
+// ② 나중에 빛을 내는 순간: 빛을 낸 순간끼리 지구까지 거리를 비교 → 밝기 짐작
+function explainSecond(c) {
+  const pct = (K.distanceRatio - 1) * 100, diff = Math.abs(dist('ours') - dist('coast'));
+  const run = 10 * (CPS[0].T - c.T);
+  const head = `<b>${NUM[1]} ${NAME[c.key]}의 초신성이 빛을 내는 순간</b>(약 ${(10 * c.T).toFixed(1)}억 년 전)입니다. 이때 지구까지 <b>${dist(c.key).toFixed(1)}억 광년</b>. 먼저 출발한 빛은 ${run.toFixed(1)}억 년째 달리는 중입니다.<br>`;
+  if (Math.abs(pct) < 0.5) return head + `빛을 낸 순간끼리 비교하면(아래 자) 두 초신성이 <b>거의 같은 거리</b>에서 빛을 냈습니다 → 밝기도 거의 같게 보일 것입니다.`;
+  const far = pct > 0;
+  return head + `빛을 낸 순간끼리 비교하면(아래 자) 우리 우주의 초신성이 <b>${diff.toFixed(1)}억 광년(${Math.abs(pct).toFixed(1)}%) ${far ? '더 멀리서' : '더 가까이서'}</b> 빛을 냈습니다. `
+    + `같은 적색 편이라면 멀리서 낸 빛일수록 지구에 올 때까지 더 넓게 퍼져 어두워지므로 → 같은 초신성이라도 우리 우주 쪽이 <b>${far ? '더 어둡게' : '더 밝게'}</b> 보일 것 = 예상보다 <b>${far ? '멀게' : '가깝게'}</b>. `
+    + `<span class="dim">(보충 자료처럼 밝기로 비교한 결과는 ${NUM[2]} 도착에서)</span>`;
+}
+// 시점 사이 (재생 중 / 멈춤)
+function explainTravel(live) {
+  const nm = Math.round(400 * (1 + K.z));
+  const w = (L) => (L.waiting ? '아직 빛을 내기 전' : `${Math.round(400 * L.stretch)} nm`);
+  return `<b>같은 시계</b>로 시간이 흐릅니다(약 ${(10 * st.T).toFixed(0)}억 년 전). 지금 파장: 우리 우주 <b>${w(live.ours)}</b> · 등속 <b>${w(live.coast)}</b> → 오늘 둘 다 <b>${nm} nm</b>로 동시에 도착합니다.`
+    + (st.play ? '' : ` <span class="dim">▶ 계속을 누르면 다음 시점까지 갑니다.</span>`);
+}
+// ③ 오늘 도착
+function explainArrive() {
   const o = K.ours.emit, c = K.coast.emit, pct = (K.distanceRatio - 1) * 100;
-  const dO = (o.properMpc * MPC_TO_100MLY).toFixed(1), dC = (c.properMpc * MPC_TO_100MLY).toFixed(1);
   const tO = (10 * o.lookbackGyr).toFixed(1), tC = (10 * c.lookbackGyr).toFixed(1), nm = Math.round(400 * (1 + K.z));
-  if (st.phase === 'ready') return `오늘 <b>같은 파장(${nm} nm, z = ${K.z.toFixed(2)})</b>으로 동시에 도착하는 두 빛을 비교합니다. 우리 우주의 빛은 약 ${tO}억 년 전, 등속 팽창 우주의 빛은 약 ${tC}억 년 전에 출발합니다. ▶ <b>빛 보내기</b>를 눌러 보세요.`;
-  if (st.phase === 'travel') return `<b>같은 시계</b>로 봅니다. 팽창이 느린 우리 우주는 같은 만큼 커지는 데 시간이 더 걸리므로, 우리 우주의 빛이 <b>먼저(약 ${tO}억 년 전)</b> 출발하고 등속 우주의 빛은 <b>${(tO - tC).toFixed(1)}억 년 뒤(약 ${tC}억 년 전)</b> 출발합니다. 지금 파장: 우리 우주 <b>${Math.round(400 * live.ours.stretch)} nm</b> · 등속 <b>${live.coast.waiting ? '출발 전' : Math.round(400 * live.coast.stretch) + ' nm'}</b> → 오늘 둘 다 <b>${nm} nm</b>로 동시에 도착합니다.`;
-  const head = `두 빛 모두 <b>400 → ${nm} nm</b> = 우주가 같은 양만큼 커짐 → 속도 그래프의 <b>넓이가 같다</b>. 평균 높이(팽창 속도)가 낮은 우리 우주는 가로(시간)가 더 길어야 같은 넓이 → 빛이 <b>${tO}억 년</b> 동안 <b>${tO}억 광년</b>을 달려옴(등속 ${tC}).<br>`;
-  if (st.t < T_ACC) return head + `<b style="color:${C.accel}">가속 팽창 시기</b>에 출발한 빛입니다. 이 시기 우리 우주는 등속 팽창보다 <b style="color:${C.slow}">느리게</b> 커졌습니다(분홍) → 같은 배율이 되는 데 오래 걸림 → <b>${pct.toFixed(1)}% 더 멀리서</b> 출발 → 예상보다 어둡다 = <b>멀게</b>. <span class="dim">(보충 자료 ②, 최근 가속 팽창)</span>`;
-  if (st.t < T_EQV) return head + `<b style="color:${C.decel}">감속 팽창 시기</b>에 출발한 빛입니다. 이 시기에도 등속보다는 느렸지만, 과거로 갈수록 팽창이 다시 <b>빨라져</b> 등속에 가까워졌습니다(분홍 영역이 좁아짐) → '더 멀리서'의 차이(${pct.toFixed(1)}%)가 <b>더 커지지 않고</b>, 더 먼 초신성에서는 줄어듭니다. <span class="dim">(보충 자료 ③, 꺾임 = 과거 감속)</span>`;
-  if (st.t < T_EQD) return head + `감속 시기 중에서도 등속보다 <b style="color:${C.fast}">빨랐던</b> 때(파랑, 약 ${Math.round(T_EQV)}억 년 전보다 과거)에 출발한 빛입니다. 그 구간에서는 같은 배율이 되는 데 시간이 덜 걸려, '더 멀리서'의 차이가 <b>빠르게 줄어듭니다</b>(${pct.toFixed(1)}%).`;
-  return head + `등속보다 <b style="color:${C.fast}">빨랐던</b> 구간(파랑)의 효과가 느렸던 구간(분홍)보다 커져서, 이 빛은 등속 팽창 우주보다 <b>${Math.abs(pct).toFixed(1)}% 더 가까이서</b> 출발했습니다 → <b>가깝게</b>. <span class="dim">(보충 자료 ④의 원리)</span>`;
+  const head = `<b>${NUM[2]} 오늘 도착.</b> 두 빛 모두 <b>400 → ${nm} nm</b> = 우주가 같은 양만큼 커짐 → 속도 그래프의 <b>넓이가 같다</b>. 평균 높이(팽창 속도)가 낮은 우리 우주는 가로(시간)가 더 길어야 같은 넓이 → 빛이 <b>${tO}억 년</b> 동안 <b>${tO}억 광년</b>을 달려옴(등속 ${tC}).<br>`;
+  if (st.t < T_ACC) return head + `<b style="color:${C.accel}">가속 팽창 시기</b>에 빛을 낸 초신성입니다. 이 시기 우리 우주는 등속 팽창보다 <b style="color:${C.slow}">느리게</b> 커졌습니다(분홍) → 같은 배율이 되는 데 오래 걸림 → <b>${pct.toFixed(1)}% 더 멀리서</b> 빛을 냄 → 예상보다 어둡다 = <b>멀게</b>. <span class="dim">(보충 자료 ②, 최근 가속 팽창)</span>`;
+  if (st.t < T_EQV) return head + `<b style="color:${C.decel}">감속 팽창 시기</b>에 빛을 낸 초신성입니다. 이 시기에도 등속보다는 느렸지만, 과거로 갈수록 팽창이 다시 <b>빨라져</b> 등속에 가까워졌습니다(분홍 영역이 좁아짐) → '더 멀리서'의 차이(${pct.toFixed(1)}%)가 <b>더 커지지 않고</b>, 더 먼 초신성에서는 줄어듭니다. <span class="dim">(보충 자료 ③, 꺾임 = 과거 감속)</span>`;
+  if (st.t < T_EQD) return head + `감속 시기 중에서도 등속보다 <b style="color:${C.fast}">빨랐던</b> 때(파랑, 약 ${Math.round(T_EQV)}억 년 전보다 과거)에 빛을 낸 초신성입니다. 그 구간에서는 같은 배율이 되는 데 시간이 덜 걸려, '더 멀리서'의 차이가 <b>빠르게 줄어듭니다</b>(${pct.toFixed(1)}%).`;
+  return head + `등속보다 <b style="color:${C.fast}">빨랐던</b> 구간(파랑)의 효과가 느렸던 구간(분홍)보다 커져서, 이 초신성은 등속 팽창 우주보다 <b>${Math.abs(pct).toFixed(1)}% 더 가까이서</b> 빛을 냈습니다 → <b>가깝게</b>. <span class="dim">(보충 자료 ④의 원리)</span>`;
 }
 
-// ── 조작 ────────────────────────────────────────────────
+// ── 조작: 시점마다 멈춘다 ─────────────────────────────────
+const DURATION = 20000, MIN_STEP = 4000;   // '보통' 속도: 처음(①)부터 오늘(③)까지 20초, 시점 사이는 적어도 4초 (ms)
 function rebuild() { buildGraph(); buildRace(); update(); }
-function choose(t, go) { setZFromTime(t); st.phase = 'ready'; st.u = 0; st.play = null; buildGraph(); buildRace(); update(); if (go) send(); }
-const DURATION = 9000;   // 빛이 출발해서 도착할 때까지 (ms)
-function send() { st.phase = 'travel'; st.u = 0; play(); }
-// 재생 / 일시 정지: 멈춘 자리(st.u)에서 다시 이어 간다
-function play() { st.play = { t0: performance.now() - st.u * DURATION }; update(); requestAnimationFrame(loop); }
-function pause() { st.play = null; update(); }
-function stop() { st.play = null; st.phase = 'ready'; st.u = 0; update(); }
-function loop(now) {
-  if (!st.play) return;
-  const k = clamp((now - st.play.t0) / DURATION, 0, 1);
-  st.u = k;
-  if (k >= 1) { st.play = null; st.phase = 'arrived'; }
-  update();
-  if (st.play) requestAnimationFrame(loop);
+function choose(t, keep) {
+  const at = keep ? Math.max(0, cpAt()) : 0;
+  st.play = null; setZFromTime(t); makeCps(); st.T = CPS[Math.min(at, CPS.length - 1)].T;
 }
-$('t').addEventListener('input', (e) => { setZFromTime(+e.target.value); st.phase = 'arrived'; st.u = 1; st.play = null; if (st.view === 'size') buildGraph(); buildRace(); update(); });
-$('play').addEventListener('click', () => {
-  if (st.phase === 'travel') { if (st.play) pause(); else play(); }
-  else send();
-});
-$('stop').addEventListener('click', stop);
-document.addEventListener('keydown', (e) => {            // 스페이스: 재생 / 일시 정지
-  if (e.code !== 'Space' || /INPUT|BUTTON|SELECT|TEXTAREA/.test(e.target.tagName)) return;
-  e.preventDefault(); $('play').click();
+function jump(i) { if (i < 0) return; st.play = null; st.T = CPS[i].T; update(); }
+function next() {
+  if (st.play) { st.play = null; update(); return; }          // 재생 중 → 멈춤 (그 자리에서)
+  const i = nextCp();
+  if (i < 0) { jump(0); return; }                               // 오늘 도착 → 처음부터
+  const p = { from: st.T, to: CPS[i].T, t0: performance.now() };
+  p.dur = st.speed * clamp(DURATION * (p.from - p.to) / CPS[0].T, MIN_STEP, DURATION);
+  st.play = p; update();
+  const step = (now) => {
+    if (st.play !== p) return;
+    const k = clamp((now - p.t0) / p.dur, 0, 1);
+    st.T = k >= 1 ? p.to : p.from + (p.to - p.from) * k;
+    if (k >= 1) st.play = null;
+    update();
+    if (st.play === p) requestAnimationFrame(step);
+  };
+  requestAnimationFrame(step);
+}
+$('play').addEventListener('click', next);
+document.querySelectorAll('#speedsel [data-k]').forEach((b) => b.addEventListener('click', () => {   // 재생 속도 (재생 중이면 그 자리에서 새 속도로 이어 감)
+  st.speed = +b.dataset.k;
+  document.querySelectorAll('#speedsel [data-k]').forEach((x) => x.setAttribute('aria-pressed', String(x === b)));
+  if (st.play) { st.play = null; next(); }
+}));
+$('prev').addEventListener('click', () => jump(prevCp()));
+$('stop').addEventListener('click', () => jump(0));
+$('cps').addEventListener('click', (e) => { const b = e.target.closest('.cp'); if (b) jump(+b.dataset.i); });
+$('t').addEventListener('input', (e) => { choose(+e.target.value, true); if (st.view === 'size') buildGraph(); buildRace(); update(); });
+document.addEventListener('keydown', (e) => {            // 스페이스·→: 다음 시점 / 멈춤, ←: 이전 시점
+  if (/INPUT|BUTTON|SELECT|TEXTAREA/.test(e.target.tagName)) return;
+  if (e.code === 'Space' || e.key === 'ArrowRight') { e.preventDefault(); next(); }
+  else if (e.key === 'ArrowLeft') { e.preventDefault(); jump(prevCp()); }
 });
 document.querySelectorAll('#view [data-view]').forEach((b) => b.addEventListener('click', () => {
   st.view = b.dataset.view;
@@ -352,9 +427,9 @@ document.querySelectorAll('#view [data-view]').forEach((b) => b.addEventListener
   $('graph-title').textContent = st.view === 'size' ? '우주 크기 — 같은 높이를 오르는 데 걸린 시간' : '팽창 속도 — 넓이 = 속도 × 시간 = 우주가 커진 양';
   buildGraph(); update();
 }));
-document.querySelectorAll('#presets [data-z]').forEach((b) => b.addEventListener('click', () => choose(timeOfZ(+b.dataset.z), true)));
+document.querySelectorAll('#presets [data-z]').forEach((b) => b.addEventListener('click', () => { choose(timeOfZ(+b.dataset.z), false); rebuild(); }));
 let wasSmall = small(), timer;
 window.addEventListener('resize', () => { clearTimeout(timer); timer = setTimeout(() => { if (small() !== wasSmall) { wasSmall = small(); rebuild(); } }, 150); });
 
-setZFromTime(timeOfZ(0.5));
+choose(timeOfZ(0.5), false);
 rebuild();

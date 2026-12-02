@@ -67,3 +67,12 @@ svg text { font-family: var(--font); }
 .stop { min-height: 40px; border-radius: 999px; border: 1px solid #364259; background: #151c2f; color: var(--text); padding: 6px 12px; font-weight: 700; font-size: 13px; cursor: pointer; }
 .stop:disabled { opacity: .4; cursor: default; }
 .card h2 .sub { display: block; font-size: 11.5px; font-weight: 400; color: #8996b0; margin-top: 1px; }
+.steps { display: flex; flex-wrap: wrap; gap: 8px 10px; align-items: center; background: var(--panel); border: 1px solid var(--line); border-radius: 14px; padding: 8px 12px; }
+.cps { display: flex; flex-wrap: wrap; gap: 6px; flex: 1 1 360px; }
+.cp { min-height: 40px; border-radius: 10px; border: 1px solid #364259; background: #151c2f; color: var(--muted); padding: 4px 12px; font-weight: 700; font-size: 13px; line-height: 1.3; cursor: pointer; text-align: left; }
+.cp small { font-weight: 400; font-size: 11.5px; opacity: .85; }
+.cp.past { color: var(--text); border-color: #56647f; }
+.cp[aria-current="step"] { background: #ffe08a; color: #0b1326; border-color: #ffe08a; }
+.tbl td.wait { text-align: left; color: var(--muted); }
+.tbl td.key b { font-size: 15px; }
+@media (max-width: 640px) { .cps { flex-basis: 100%; order: -1; } .cp { flex: 1 1 30%; } .steps .play { flex: 1 1 auto; } }

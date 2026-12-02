@@ -69,3 +69,15 @@ test('같은 시계로 보면: 우리 우주의 빛이 먼저 출발하고, 오�
     near(aAtTime('ours', tO), 1 / (1 + z), 2e-3);
   }
 });
+
+test('방출 순간(T = 출발 시각): 빛은 초신성에 있고, 그때 지구까지 거리 = 출발할 때 거리', () => {
+  for (const z of [0.5, 1.5, 7]) {
+    for (const j of Object.values(compare(z)).filter((v) => v && v.emit)) {
+      const e = journeyAtTime(j, j.emit.lookbackGyr);
+      assert.equal(e.phase, 'travel');
+      near(e.photonMpc, e.sourceMpc, 1e-6);
+      near(e.sourceMpc, j.emit.properMpc, 0.5);
+      near(e.stretch, 1, 1e-6);
+    }
+  }
+});
