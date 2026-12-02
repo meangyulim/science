@@ -66,3 +66,4 @@ svg text { font-family: var(--font); }
 .playbox { display: flex; gap: 6px; }
 .stop { min-height: 40px; border-radius: 999px; border: 1px solid #364259; background: #151c2f; color: var(--text); padding: 6px 12px; font-weight: 700; font-size: 13px; cursor: pointer; }
 .stop:disabled { opacity: .4; cursor: default; }
+.card h2 .sub { display: block; font-size: 11.5px; font-weight: 400; color: #8996b0; margin-top: 1px; }

@@ -158,7 +158,7 @@ const buildGraph = () => (st.view === 'size' ? buildSize() : buildSpeed());
 // ── 오른쪽: 같은 파장으로 도착하는 두 빛 ────────────────────
 function buildRace() {
   const svg = $('race'); clear(svg);
-  const tall = small(), H = tall ? 470 : 368;
+  const tall = small(), H = tall ? 520 : 380;
   svg.setAttribute('viewBox', `0 0 640 ${H}`);
   const xE = 596, x0 = 40;
   const chiMax = Math.max(K.ours.emit.comovingMpc, K.coast.emit.comovingMpc);
@@ -169,7 +169,7 @@ function buildRace() {
     el('image', { href, x: -crop, y: -crop, width: 1 + 2 * crop, height: 1 + 2 * crop, preserveAspectRatio: 'xMidYMid slice' }, p);
   };
   mkImg('img-sn', './assets/tycho.webp', 0.2); mkImg('img-earth', './assets/earth.webp', 0);
-  const lanes = [['coast', '등속 팽창 우주', C.coast, tall ? 120 : 100], ['ours', '우리 우주 (감속 → 가속)', C.ours, tall ? 310 : 252]].map(([key, name, color, y]) => {
+  const lanes = [['coast', '등속 팽창 우주', C.coast, tall ? 120 : 96], ['ours', '우리 우주 (감속 → 가속)', C.ours, tall ? 300 : 236]].map(([key, name, color, y]) => {
     const j = K[key];
     el('text', { x: 14, y: y - (tall ? 62 : 52), class: 't-m', fill: color }, svg, name);
     const tTxt = el('text', { x: 626, y: y - (tall ? 62 : 52), 'text-anchor': 'end', class: 't-s', fill: C.mute }, svg, '');
@@ -196,7 +196,25 @@ function buildRace() {
   const pct = (K.distanceRatio - 1) * 100;
   el('text', { x: clamp((c.startX + o.startX) / 2, 150, 490), y: yM - 8, 'text-anchor': 'middle', class: 't-m', fill: C.gold }, svg,
     Math.abs(pct) < 0.5 ? '출발한 곳이 거의 같다' : `우리 우주가 ${Math.abs(pct).toFixed(1)}% ${pct > 0 ? '더 멀리서' : '더 가까이서'}`);
-  const legend = el('text', { x: 14, y: H - 12, class: 't-s', fill: C.mute }, svg, '세로 눈금 = 공간에 찍힌 눈금 (우주가 커지면 사이가 벌어짐)');
+  // 출발한 곳 확대 비교: 차이가 작아도 보이도록 두 출발점 사이만 늘려 그린다 (배율을 함께 표시)
+  const dCly = K.coast.emit.properMpc * MPC_TO_100MLY, dOly = K.ours.emit.properMpc * MPC_TO_100MLY;
+  const gapPx = Math.abs(o.startX - c.startX), mid = (o.startX + c.startX) / 2;
+  const zoom = gapPx >= 120 ? 1 : [2, 5, 10, 20, 50, 100, 200].find((m) => gapPx * m >= 120) || 200;
+  const yZ = H - (tall ? 22 : 16), cx = 320;
+  el('text', { x: 14, y: yZ - (tall ? 38 : 26), class: 't-s', fill: C.mute }, svg, (zoom > 1 ? `출발한 곳 확대 비교 (×${zoom})` : '출발한 곳 비교') + (tall ? '' : ' · 왼쪽일수록 지구에서 멀다'));
+  const diff = Math.abs(dOly - dCly);
+  el('text', { x: 626, y: yZ - (tall ? 38 : 26), 'text-anchor': 'end', class: 't-s', fill: C.gold }, svg,
+    diff < 0.05 ? '차이 거의 없음' : `차이 ${diff.toFixed(1)}억 광년 (${Math.abs(pct).toFixed(1)}%)`);
+  el('line', { x1: 40, x2: 600, y1: yZ, y2: yZ, stroke: '#2b3d58', 'stroke-width': 2 }, svg);
+  const zx = (x) => clamp(cx + zoom * (x - mid), 60, 580);
+  const zC = zx(c.startX), zO = zx(o.startX);
+  el('line', { x1: Math.min(zC, zO), x2: Math.max(zC, zO), y1: yZ, y2: yZ, stroke: C.gold, 'stroke-width': 4 }, svg);
+  [[zC, C.coast, `등속 ${dCly.toFixed(1)}억 광년`], [zO, C.ours, `우리 우주 ${dOly.toFixed(1)}억 광년`]].forEach(([x, color, label]) => {
+    el('circle', { cx: x, cy: yZ, r: tall ? 9 : 7, fill: color, stroke: '#0b1326', 'stroke-width': 2 }, svg);
+    const left = x === Math.min(zC, zO);
+    el('text', { x: left ? x - 14 : x + 14, y: yZ + 5, 'text-anchor': left ? 'end' : 'start', class: 't-s', fill: color }, svg, label);
+  });
+  const legend = null;
   const clock = el('text', { x: 320, y: tall ? 30 : 22, 'text-anchor': 'middle', class: 't-m', fill: '#fff' }, svg, '');
   R = { lanes, xE, S, gap, legend, clock };
 }
