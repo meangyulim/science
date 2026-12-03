@@ -8,7 +8,7 @@ export const MPC_TO_100MLY = 3.26156e6 / 1e8; // 1 Mpc = 0.0326억 광년
 const models = makeModels(OMEGA_M);
 export const UNIVERSES = {
   ours: { name: '우리 우주', model: models.lcdm },
-  coast: { name: '등속 팽창 우주', model: models.milne },
+  coast: { name: '평탄 등속 팽창 우주', model: models.coasting },
 };
 
 // 표에서 z 로 값 찾기 (sampleHistory 는 z 가 고른 간격)
@@ -44,7 +44,7 @@ export function journeyAt(j, a) {
 // 같은 z 의 두 빛 비교
 export function compare(z) {
   const ours = journey('ours', z), coast = journey('coast', z);
-  // 보충 자료처럼 밝기로 비교: 등속 팽창 기준(텅 빈 우주)은 공간이 살짝 휘어 빛이 더 넓게 퍼진다.
+  // 두 우주 모두 평탄하므로 같은 z에서 광도 거리의 비는 방출 순간 거리의 비와 같다.
   // 거리 지수 차이 + 이면 예상보다 어둡다(멀게), − 이면 밝다(가깝게).
   const deltaMag = 5 * Math.log10(ours.emit.luminosityMpc / coast.emit.luminosityMpc);
   return {
@@ -77,8 +77,8 @@ export const TRANSITION_Z = accelerationTransition(OMEGA_M);
 function bisect(f, lo, hi) { for (let i = 0; i < 60; i++) { const m = (lo + hi) / 2; if (f(lo) * f(m) <= 0) hi = m; else lo = m; } return (lo + hi) / 2; }
 export const EQUAL_SPEED_Z = bisect((z) => models.lcdm.e(z) / (1 + z) - 1, 1, 4);
 export const EQUAL_DISTANCE_Z = bisect((z) => compare(z).distanceRatio - 1, 3, 9);
-// 밝기로 비교했을 때 예상과 같아지는 때 (보충 자료의 0선, 약 86억 년 전)
-export const EQUAL_BRIGHTNESS_Z = bisect((z) => compare(z).deltaMag, 0.8, 2);
+// 같은 z의 두 평탄 모형에서 방출 거리와 밝기의 역전점은 같다.
+export const EQUAL_BRIGHTNESS_Z = EQUAL_DISTANCE_Z;
 
 // ── 같은 시계(우주의 시간)로 보기 ─────────────────────────
 // T: 지금으로부터 몇 Gyr 전. 두 우주의 빛은 출발 시각이 다르고(팽창이 느린 우주가 먼저),

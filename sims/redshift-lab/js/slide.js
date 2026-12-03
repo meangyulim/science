@@ -4,8 +4,8 @@
 // 장면은 z 를 바꿀 때 한 번만 만들고, 프레임마다 몇 개 요소의 속성만 바꾼다.
 import {
   compare, journeyAtTime, OURS_HISTORY, speedAtTime, zAtTime, timeOfZ,
-  TRANSITION_Z, EQUAL_SPEED_Z, EQUAL_DISTANCE_Z, EQUAL_BRIGHTNESS_Z, MPC_TO_100MLY,
-} from './journey.js';
+  TRANSITION_Z, EQUAL_SPEED_Z, EQUAL_DISTANCE_Z, MPC_TO_100MLY,
+} from './journey.js?v=20261203-flat';
 
 const NS = 'http://www.w3.org/2000/svg';
 const $ = (id) => document.getElementById(id);
@@ -26,7 +26,6 @@ const C = { ours: '#83d9ee', coast: '#f0bd7e', slow: '#ff8fb5', fast: '#7fb2ff',
 const T_ACC = timeOfZ(TRANSITION_Z);       // 약 61억 년 전
 const T_EQV = timeOfZ(EQUAL_SPEED_Z);      // 약 104억 년 전
 const T_EQD = timeOfZ(EQUAL_DISTANCE_Z);   // 약 124억 년 전
-const T_EQB = timeOfZ(EQUAL_BRIGHTNESS_Z); // 약 86억 년 전 (보충 자료의 0선)
 const T_MAX = 130;
 
 function waveColor(nm) {
@@ -105,7 +104,7 @@ function buildSpeed() {
   el('line', { x1: box.l, x2: box.r, y1: yc, y2: yc, stroke: C.coast, 'stroke-width': 2.5, 'stroke-dasharray': '7 5' }, svg);
   el('path', { d: pathOf(pts), stroke: C.ours, 'stroke-width': 3, fill: 'none', 'clip-path': 'url(#plot-box)' }, svg);
   el('text', { x: xs(126) + 10, y: ys(1.58), class: 't-m', fill: C.ours }, svg, '우리 우주');
-  el('text', { x: xs(58), y: yc - 10, 'text-anchor': 'middle', class: 't-s', fill: C.coast }, svg, '등속 팽창 = 늘 1');
+  el('text', { x: xs(58), y: yc - 10, 'text-anchor': 'middle', class: 't-s', fill: C.coast }, svg, '평탄 등속 팽창 = 늘 1');
   el('text', { x: xs(34), y: ys(1.13), 'text-anchor': 'middle', class: 't-s', fill: C.slow }, svg, tall ? '↓ 등속보다 느림' : '↓ 분홍 = 등속보다 느림');
   el('text', { x: xs(113), y: ys(1.38), class: 't-s', fill: C.fast }, svg, tall ? '← 빠름' : '← 파랑 = 등속보다 빠름');
   el('circle', { cx: xA, cy: ys(speedAtTime(T_ACC)), r: 4.5, fill: '#fff' }, svg);
@@ -132,7 +131,7 @@ function buildSize() {
   el('line', { x1: lx, x2: lx + 26, y1: ly - 5, y2: ly - 5, stroke: C.ours, 'stroke-width': 3 }, svg);
   el('text', { x: lx + 32, y: ly, class: 't-s', fill: C.ours }, svg, '우리 우주');
   el('line', { x1: lx, x2: lx + 26, y1: ly + gap - 5, y2: ly + gap - 5, stroke: C.coast, 'stroke-width': 2.5, 'stroke-dasharray': '6 4' }, svg);
-  el('text', { x: lx + 32, y: ly + gap, class: 't-s', fill: C.coast }, svg, '등속 팽창 (곧은 선)');
+  el('text', { x: lx + 32, y: ly + gap, class: 't-s', fill: C.coast }, svg, '평탄 등속 팽창');
   el('text', { x: lx, y: ly + 2 * gap, class: 't-s', fill: '#fff' }, svg, '기울기 = 팽창 속도');
   // 빛이 출발할 때의 크기 (두 우주 같음)
   const ya = ys(ae);
@@ -160,7 +159,7 @@ const buildGraph = () => (st.view === 'size' ? buildSize() : buildSpeed());
 // ── 시점 (멈춰서 보는 순간) ───────────────────────────────
 // 먼저 빛을 내는 쪽 ① → 나중에 빛을 내는 쪽 ② → 오늘 같은 파장으로 동시에 도착 ③
 const NUM = ['①', '②', '③', '④'];
-const NAME = { ours: '우리 우주', coast: '등속 팽창 우주' };
+const NAME = { ours: '우리 우주', coast: '평탄 등속 우주' };
 const EPS = 1e-9;
 const dist = (key) => K[key].emit.properMpc * MPC_TO_100MLY;   // 빛을 낸 순간 지구까지 (억 광년)
 function makeCps() {
@@ -193,7 +192,7 @@ function buildRace() {
     el('image', { href, x: -crop, y: -crop, width: 1 + 2 * crop, height: 1 + 2 * crop, preserveAspectRatio: 'xMidYMid slice' }, p);
   };
   mkImg('img-sn', './assets/tycho.webp', 0.2); mkImg('img-earth', './assets/earth.webp', 0);
-  const lanes = [['coast', '등속 팽창 우주', C.coast, tall ? 120 : 96], ['ours', '우리 우주 (감속 → 가속)', C.ours, tall ? 306 : 240]].map(([key, name, color, y]) => {
+  const lanes = [['coast', '평탄 등속 우주', C.coast, tall ? 120 : 96], ['ours', '우리 우주 (감속 → 가속)', C.ours, tall ? 306 : 240]].map(([key, name, color, y]) => {
     const j = K[key];
     el('text', { x: 14, y: y - (tall ? 62 : 52), class: 't-m', fill: color }, svg, name);
     const tTxt = el('text', { x: 626, y: y - (tall ? 62 : 52), 'text-anchor': 'end', class: 't-s', fill: C.mute }, svg, '');
@@ -318,7 +317,7 @@ function table(live) {
       + `<td><b>${grown.toFixed(2)}</b></td></tr>`;
   };
   return `<div><table class="tbl"><tr><th></th><th>빛을 낸 순간 지구까지</th><th>${done ? '걸린 시간' : '빛을 낸 뒤 흐른 시간'}</th><th>빛이 달린 거리<small>빛의 속력 × 시간</small></th><th>우주가 커진 양<small>속도 × 시간 (지금 크기 = 1)</small></th></tr>`
-    + row('ours', '우리 우주', C.ours) + row('coast', '등속 팽창', C.coast)
+    + row('ours', '우리 우주', C.ours) + row('coast', '평탄 등속', C.coast)
     + `</table><p class="tbl-note">빛이 달린 거리가 빛을 낸 순간 거리보다 긴 까닭: 빛이 오는 동안에도 공간이 계속 늘어났기 때문입니다.</p></div>`;
 }
 
@@ -328,13 +327,7 @@ function handoutLine() {
   const sign = (d > 0 ? '+' : d < 0 ? '−' : '') + Math.abs(d).toFixed(2);
   const verdict = Math.abs(d) < 0.005 ? '예상과 같은 밝기 (보충 자료 그래프의 0선)'
     : d > 0 ? `예상보다 ${pctB}% 어둡다 → <b>멀게</b>` : `예상보다 ${pctB}% 밝다 → <b>가깝게</b>`;
-  let why = '';
-  if (d < 0 && K.distanceRatio > 1) {
-    why = ` 빛을 낸 곳은 아직 ${((K.distanceRatio - 1) * 100).toFixed(1)}% 더 멀지만, 보충 자료의 등속 팽창 기준은 물질이 없는 텅 빈 우주라 공간이 살짝 휘어 빛이 더 넓게 퍼지므로 원래 더 어둡게 예상됩니다. 그래서 밝기로는 약 ${Math.round(T_EQB)}억 년 전부터 이미 '가깝게' 찍힙니다.`;
-  } else if (d > 0) {
-    why = ` 밝기로는 약 ${Math.round(T_EQB)}억 년 전보다 오래된 빛부터 '가깝게'로 바뀝니다.`;
-  }
-  return `<span class="handout">보충 자료처럼 <b>밝기</b>로 비교하면: 거리 지수 차이 <b>${sign}등급</b> → ${verdict}.${why}</span>`;
+  return `<span class="handout"><b>평탄 등속 우주와 비교한 오늘의 밝기:</b> 거리 지수 차이 <b>${sign}등급</b> → ${verdict}. 두 모형이 모두 평탄하고 적색 편이가 같아서, 방출 순간 거리가 더 먼 쪽이 더 어둡게 보입니다.</span>`;
 }
 
 function explain(live, at) {
@@ -360,7 +353,7 @@ function explainSecond(c) {
   if (Math.abs(pct) < 0.5) return head + `빛을 낸 순간끼리 비교하면(아래 자) 두 초신성이 <b>거의 같은 거리</b>에서 빛을 냈습니다 → 밝기도 거의 같게 보일 것입니다.`;
   const far = pct > 0;
   return head + `빛을 낸 순간끼리 비교하면(아래 자) 우리 우주의 초신성이 <b>${diff.toFixed(1)}억 광년(${Math.abs(pct).toFixed(1)}%) ${far ? '더 멀리서' : '더 가까이서'}</b> 빛을 냈습니다. `
-    + `같은 적색 편이라면 멀리서 낸 빛일수록 지구에 올 때까지 더 넓게 퍼져 어두워지므로 → 같은 초신성이라도 우리 우주 쪽이 <b>${far ? '더 어둡게' : '더 밝게'}</b> 보일 것 = 예상보다 <b>${far ? '멀게' : '가깝게'}</b>. `
+    + `두 우주 모두 평탄하고 적색 편이와 초신성의 절대광도가 같으므로, 우리 우주 쪽이 <b>${far ? '더 어둡게' : '더 밝게'}</b> 보일 것 = 예상보다 <b>${far ? '멀게' : '가깝게'}</b>. `
     + `<span class="dim">(보충 자료처럼 밝기로 비교한 결과는 ${NUM[2]} 도착에서)</span>`;
 }
 // 시점 사이 (재생 중 / 멈춤)
@@ -374,7 +367,7 @@ function explainTravel(live) {
 function explainArrive() {
   const o = K.ours.emit, c = K.coast.emit, pct = (K.distanceRatio - 1) * 100;
   const tO = (10 * o.lookbackGyr).toFixed(1), tC = (10 * c.lookbackGyr).toFixed(1), nm = Math.round(400 * (1 + K.z));
-  const head = `<b>${NUM[2]} 오늘 도착.</b> 두 빛 모두 <b>400 → ${nm} nm</b> = 우주가 같은 양만큼 커짐 → 속도 그래프의 <b>넓이가 같다</b>. 평균 높이(팽창 속도)가 낮은 우리 우주는 가로(시간)가 더 길어야 같은 넓이 → 빛이 <b>${tO}억 년</b> 동안 <b>${tO}억 광년</b>을 달려옴(등속 ${tC}).<br>`;
+  const head = `<b>${NUM[2]} 오늘 도착.</b> 두 빛 모두 <b>400 → ${nm} nm</b> = 우주가 같은 양만큼 커짐 → 속도 그래프의 <b>넓이가 같다</b>. 빛이 오는 데 걸린 시간은 우리 우주 <b>${tO}억 년</b>, 평탄 등속 우주 <b>${tC}억 년</b>입니다.<br>`;
   if (st.t < T_ACC) return head + `<b style="color:${C.accel}">가속 팽창 시기</b>에 빛을 낸 초신성입니다. 이 시기 우리 우주는 등속 팽창보다 <b style="color:${C.slow}">느리게</b> 커졌습니다(분홍) → 같은 배율이 되는 데 오래 걸림 → <b>${pct.toFixed(1)}% 더 멀리서</b> 빛을 냄 → 예상보다 어둡다 = <b>멀게</b>. <span class="dim">(보충 자료 ②, 최근 가속 팽창)</span>`;
   if (st.t < T_EQV) return head + `<b style="color:${C.decel}">감속 팽창 시기</b>에 빛을 낸 초신성입니다. 이 시기에도 등속보다는 느렸지만, 과거로 갈수록 팽창이 다시 <b>빨라져</b> 등속에 가까워졌습니다(분홍 영역이 좁아짐) → '더 멀리서'의 차이(${pct.toFixed(1)}%)가 <b>더 커지지 않고</b>, 더 먼 초신성에서는 줄어듭니다. <span class="dim">(보충 자료 ③, 꺾임 = 과거 감속)</span>`;
   if (st.t < T_EQD) return head + `감속 시기 중에서도 등속보다 <b style="color:${C.fast}">빨랐던</b> 때(파랑, 약 ${Math.round(T_EQV)}억 년 전보다 과거)에 빛을 낸 초신성입니다. 그 구간에서는 같은 배율이 되는 데 시간이 덜 걸려, '더 멀리서'의 차이가 <b>빠르게 줄어듭니다</b>(${pct.toFixed(1)}%).`;

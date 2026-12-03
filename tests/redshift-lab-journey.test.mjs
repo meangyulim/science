@@ -42,13 +42,20 @@ test('같은 배율로 늘리면 두 빛은 늘 같은 파장이고, 함께 지�
   }
 });
 
-test('보충 자료처럼 밝기로 비교하면: 가까운 +0.12등급(멀게), 약 86억 년 전 0, 먼 −0.07등급(가깝게)', () => {
-  near(compare(0.5).deltaMag, 0.123, 0.002);
-  near(compare(1.5).deltaMag, -0.065, 0.002);
-  near(EQUAL_BRIGHTNESS_Z, 1.26, 0.01); near(timeOfZ(EQUAL_BRIGHTNESS_Z), 86.1, 0.5);
-  // z = 1.5: 출발한 곳은 아직 더 멀지만, 밝기로는 이미 '가깝게'
-  assert.ok(compare(1.5).distanceRatio > 1 && compare(1.5).deltaMag < 0);
-  near(compare(1.5).fluxRatio, 10 ** (0.4 * 0.065), 0.003);
+test('두 모형이 평탄하면 같은 적색 편이에서 방출 거리, 광도 거리, 밝기의 역전점이 같다', () => {
+  for (const z of [0.5, 1.5, 3, 7]) {
+    const { ours, coast, distanceRatio, fluxRatio, deltaMag } = compare(z);
+    near(ours.emit.luminosityMpc, (1 + z) ** 2 * ours.emit.properMpc, 1e-8);
+    near(coast.emit.luminosityMpc, (1 + z) ** 2 * coast.emit.properMpc, 1e-8);
+    near(fluxRatio, 1 / distanceRatio ** 2, 1e-12);
+    assert.equal(Math.sign(deltaMag), Math.sign(distanceRatio - 1));
+  }
+  near(compare(0.5).fluxRatio, 0.8454, 0.0003);
+  near(compare(1.5).fluxRatio, 0.8087, 0.0003);
+  near(compare(7).fluxRatio, 1.0655, 0.0003);
+  assert.equal(EQUAL_BRIGHTNESS_Z, EQUAL_DISTANCE_Z);
+  near(timeOfZ(EQUAL_BRIGHTNESS_Z), 124.5, 0.5);
+  near(compare(EQUAL_BRIGHTNESS_Z).deltaMag, 0, 1e-9);
 });
 
 import { journeyAtTime, aAtTime } from '../sims/redshift-lab/js/journey.js';
