@@ -133,7 +133,10 @@ function buildSize() {
   // 금색: 빛이 출발할 때의 크기 → 오늘의 크기 1 (파장도 같은 배율로 늘어난다)
   const y = ys(a), y1 = ys(1);
   el('line', { x1: box.l, x2: box.r, y1: y, y2: y, stroke: C.gold, 'stroke-width': 1.5, 'stroke-dasharray': '5 4' }, svg);
-  el('text', lesson ? { x: box.l + 8, y: y - 9, class: 't-m', fill: C.gold } : { x: box.r - 8, y: y - 9, 'text-anchor': 'end', class: 't-m', fill: C.gold },
+  // 자유 탐구: 오른쪽은 곡선이 금색 선 위에 있으므로, 공간이 있으면 선 아래에 적는다
+  const under = a > 0.3;
+  el('text', lesson ? { x: box.l + 8, y: y - 9, class: 't-m', fill: C.gold }
+    : { x: box.r - 8, y: under ? y + (tall ? 30 : 20) : y - 9, 'text-anchor': 'end', class: 't-m', fill: C.gold },
     svg, `출발할 때 크기 ${a.toFixed(2)}`);
   el('circle', { cx: box.r, cy: y1, r: 5, fill: C.gold }, svg);
   el('text', { x: box.r - 7, y: y1 - 11, 'text-anchor': 'end', class: 't-s', fill: C.gold }, svg, '오늘 1');
@@ -144,14 +147,17 @@ function buildSize() {
   }
 
   // 수업: 걸린 시간 막대가 빛이 출발한 때부터 지금까지 자란다. 자유 탐구: 출발한 때만 표시
-  const bars = [];
+  // 자유 탐구는 곡선이 지나지 않는 위쪽에 출발한 때를 적는다. 글자를 점선 왼쪽에 쓸 때는 오른쪽 점선(나중에 출발)을
+  // 윗줄에 두어 글자가 다른 점선을 가로지르지 않게 한다.
+  const bars = [], leftLabels = xs(emitTime(K.ours)) - box.l > (tall ? 170 : 110);
   MODELS.forEach((key, i) => {
     const t = emitTime(K[key]), x = xs(t), color = C[key];
-    const yb = lesson ? box.b - (tall ? 24 + i * 50 : 16 + i * 29) : box.b - (tall ? 16 + i * 30 : 14 + i * 22);
+    const row = leftLabels ? MODELS.length - 1 - i : i;
+    const yb = lesson ? box.b - (tall ? 24 + i * 50 : 16 + i * 29) : box.t + (tall ? 28 + row * 34 : 18 + row * 22);
     el('circle', { cx: x, cy: y, r: 5.5, fill: color }, svg);
     el('path', { d: `M ${x} ${y} V ${yb}`, stroke: color, 'stroke-width': 1.2, 'stroke-dasharray': '3 4', opacity: 0.8 }, svg);
     if (!lesson) {
-      el('text', { x: x + 8, y: yb, class: 't-s', fill: color }, svg, `${t.toFixed(1)}억 년 전`);
+      el('text', { x: leftLabels ? x - 8 : x + 8, y: yb, 'text-anchor': leftLabels ? 'end' : 'start', class: 't-s', fill: color }, svg, `${t.toFixed(1)}억 년 전`);
       return;
     }
     const line = el('line', { x1: x, x2: x, y1: yb, y2: yb, stroke: color, 'stroke-width': tall ? 6 : 4, 'stroke-linecap': 'round' }, svg);
