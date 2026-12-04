@@ -1,9 +1,9 @@
 // 두 우주에서 같은 적색편이로 도착하는 빛의 그래프와 이동을 그린다.
 import {
   aAtTime, compare, journeyAtTime, OURS_HISTORY, speedAtTime, zAtTime, timeOfZ,
-  TRANSITION_Z, EQUAL_SPEED_Z, UNIVERSES,
+  TRANSITION_Z, EQUAL_SPEED_Z, EQUAL_DISTANCE_Z, UNIVERSES,
 } from './journey.js?v=20261203';
-import { drawOptics, EMITTED_NM, emitDistance, emitTime, lessonResult, nm, SCENES, springScale } from './lesson.js?v=20261203c';
+import { drawOptics, EMITTED_NM, emitDistance, emitTime, lessonResult, nm, SCENES, springScale } from './lesson.js?v=20261204a';
 import { createSpringScene } from './spring-scene.js';
 
 const NS = 'http://www.w3.org/2000/svg';
@@ -595,13 +595,15 @@ function showPanels() {
   document.querySelector('.slide').dataset.lesson = String(lesson);
   $('lesson-cases').hidden = !lesson || active.id !== 'brightness';
   $('spring').hidden = !spring;
-  $('stage').hidden = spring;
+  const boundary = lesson && active.id === 'boundary';
+  $('boundary').hidden = !boundary;
+  $('stage').hidden = spring || boundary;
   $('race-card').hidden = spring || common;
   $('area-card').hidden = !common;
-  $('transport').hidden = spring || common;
+  $('transport').hidden = spring || common || boundary;
   $('lesson-play').hidden = !lesson;
   $('explore-controls').hidden = $('explore-playback').hidden = $('speedsel').hidden = $('view').hidden = $('result').hidden = lesson;
-  $('lesson-result').hidden = !lesson || spring || common;
+  $('lesson-result').hidden = !lesson || spring || common || boundary;
   $('stage').classList.toggle('stage-with-area', common);
   const optics = $('shared-optics');
   const slot = common ? $('area-optics-slot') : document.querySelector('.spring-experiment');
@@ -627,7 +629,10 @@ const CUES = [
   ...emissionCues(3, 1.5, '아주 먼 초신성으로 바꿔 방출 위치를 확대합니다.'),
   ...emissionCues(4, 7, '최근에 방출된 초신성의 거리와 밝기를 봅니다.'),
   ...emissionCues(5, 0.5, '초기 방출 사례의 첫 방출 시점으로 이동합니다.'),
-  ...emissionCues(5, 7, '최근 방출과 초기 방출을 번갈아 보며 비교할 수 있습니다.'),
+  ...emissionCues(5, 7, '두 별의 출발 거리를 같은 자로 재어 봅니다.'),
+  { scene: 6, snapshot: 3, hint: '두 별이 같은 거리에서 빛을 낸 사례를 봅니다.' },
+  { scene: 6, snapshot: EQUAL_DISTANCE_Z, hint: '더 오래전에 빛을 낸 별의 위치를 비교합니다.' },
+  { scene: 6, snapshot: 7, hint: '이전 버튼으로 세 사진을 다시 비교할 수 있습니다.' },
 ];
 let cueIndex = 0, cueFrame = 0, areaEntryTime = 0;
 
@@ -723,6 +728,26 @@ function cueTime(cue, previousTime, animate) {
   update();
 }
 
+function showBoundary(z) {
+  const pair = compare(z);
+  const equal = z === EQUAL_DISTANCE_Z;
+  $('boundary-title').textContent = `우리 우주에서 약 ${emitTime(pair.ours).toFixed(1)}억 년 전 · 적색편이 ${z.toFixed(2)}`;
+  const bars = $('boundary-bars');
+  if (!bars.childElementCount) {
+    bars.innerHTML = MODELS.map(key => `<div class="model-${key}"><p>${UNIVERSES[key].name} <b></b></p><div class="distance-ruler"><i></i></div></div>`).join('');
+  }
+  MODELS.forEach(key => {
+    const row = bars.querySelector('.model-' + key);
+    const distance = emitDistance(pair[key]);
+    row.querySelector('b').textContent = distance.toFixed(1) + '억 광년';
+    row.querySelector('i').style.width = (100 * distance / 60) + '%';
+  });
+  $('boundary-answer').textContent = equal
+    ? '두 막대가 겹치는 길이예요. 두 별 모두 약 40.1억 광년 떨어진 곳에서 빛을 냈습니다.'
+    : pair.distanceRatio > 1 ? '우리 우주의 막대가 더 깁니다. 이때 우리 우주의 별은 더 멀리서 빛을 냈어요.'
+    : '이제 우리 우주의 막대가 더 짧습니다. 더 먼저 빛을 냈어도 출발할 때는 지구에 더 가까웠어요.';
+}
+
 function goToCue(index, animate = true, force = false) {
   if (index < 0 || index >= CUES.length || (!force && index === cueIndex)) return;
   const former = CUES[cueIndex], cue = CUES[index];
@@ -743,7 +768,9 @@ function goToCue(index, animate = true, force = false) {
     $('scene-title').textContent = scene().title;
     $('scene-description').textContent = scene().description;
   }
-  if (cue.scene === 0) {
+  if (cue.snapshot !== undefined) {
+    showBoundary(cue.snapshot);
+  } else if (cue.scene === 0) {
     const target = cue.id === 'spring-rest' ? 4 : 10, from = +$('spring-gap').value;
     const draw = (k) => {
       $('spring-gap').value = (from + (target - from) * eased(k)).toFixed(1);
