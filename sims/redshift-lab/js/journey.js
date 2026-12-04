@@ -8,7 +8,8 @@ export const MPC_TO_100MLY = 3.26156e6 / 1e8; // 1 Mpc = 0.0326억 광년
 const models = makeModels(OMEGA_M);
 export const UNIVERSES = {
   ours: { name: '우리 우주', model: models.lcdm },
-  coast: { name: '평탄한 등속 팽창', model: models.coasting },
+  // 보충 자료의 기준: 늘 지금 빠르기로 커지는, 물질이 없는 텅 빈 우주(열린 등속 팽창)
+  coast: { name: '등속 팽창', model: models.milne },
 };
 
 // 표에서 z 로 값 찾기 (sampleHistory 는 z 가 고른 간격)
@@ -75,8 +76,8 @@ export const TRANSITION_Z = accelerationTransition(OMEGA_M);
 function bisect(f, lo, hi) { for (let i = 0; i < 60; i++) { const m = (lo + hi) / 2; if (f(lo) * f(m) <= 0) hi = m; else lo = m; } return (lo + hi) / 2; }
 export const EQUAL_SPEED_Z = bisect((z) => models.lcdm.e(z) / (1 + z) - 1, 1, 4);
 export const EQUAL_DISTANCE_Z = bisect((z) => compare(z).distanceRatio - 1, 3, 9);
-// 두 모형 모두 평탄하므로 같은 z에서 광도 거리와 방출 당시 거리의 비가 같다.
-export const EQUAL_BRIGHTNESS_Z = EQUAL_DISTANCE_Z;
+// 보충 자료 그래프의 0선: 등속 팽창으로 예상한 밝기와 같아지는 때 (약 86억 년 전)
+export const EQUAL_BRIGHTNESS_Z = bisect((z) => compare(z).deltaMag, 0.8, 2);
 
 // ── 같은 시계(우주의 시간)로 보기 ─────────────────────────
 // T: 지금으로부터 몇 Gyr 전. 두 우주의 빛은 출발 시각이 다르고(팽창이 느린 우주가 먼저),

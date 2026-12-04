@@ -1,40 +1,43 @@
-import { MPC_TO_100MLY, UNIVERSES } from './journey.js?v=20261203';
+import { EQUAL_BRIGHTNESS_Z, MPC_TO_100MLY, timeOfZ, TRANSITION_Z, UNIVERSES } from './journey.js?v=20261204';
 
 export const EMITTED_NM = 400;
-export const REDSHIFT_EXAMPLE = 1.5;
+// 수업 예시: 가까운 초신성 (400 nm → 600 nm, 우주가 1.5배로 커지는 동안 온 빛)
+export const LESSON_Z = 0.5;
 
+// 보충 자료 순서(① 늘어난 만큼 파장이 늘어남 → ② 가까운 초신성 '멀게' → ③④ 먼 초신성)
 export const SCENES = [
   {
-    id: 'spring', label: '용수철',
-    title: '공간이 늘어나면 빛의 파장은 어떻게 될까?',
-    description: '용수철을 늘리면 오른쪽 눈금과 빛의 파장도 달라집니다. 세 그림에서 금색 표시 사이를 비교해 보세요.',
+    id: 'spring', label: '파장이 늘어난다',
+    title: '우주가 커지면 빛의 파장은 어떻게 될까?',
+    description: '용수철을 공간이라고 생각해 보세요. 1.5배로 늘리면 눈금 한 칸도, 그 위를 지나는 빛의 파장도 1.5배가 됩니다. 400 nm가 600 nm로 — 이것이 적색편이입니다.',
   },
   {
-    id: 'common-time', label: '그래프 넓이', view: 'speed', z: REDSHIFT_EXAMPLE,
-    title: '같은 시간 동안 얼마나 커질까?',
-    description: '두 모형에서 같은 과거 시각부터 오늘까지를 칠했습니다. 곡선 아래 넓이는 거리 눈금이 증가한 양에 비례합니다.',
+    id: 'time', label: '걸린 시간', view: 'size', z: LESSON_Z,
+    title: '1.5배로 커지는 데 얼마나 걸렸을까?',
+    description: '높이는 우주 크기(오늘 = 1)입니다. 오늘 600 nm로 도착하려면 두 우주 모두 크기가 오늘의 0.67배일 때 빛이 출발해야 합니다. 같은 높이를 오르는 데 어느 쪽이 더 오래 걸릴까요?',
   },
   {
-    id: 'redshift', label: '같은 적색편이', view: 'size', z: REDSHIFT_EXAMPLE,
-    title: '오늘 같은 파장으로 도착하려면?',
-    description: '오늘의 거리 눈금을 두 모형 모두 1로 놓습니다. 금색 가로선에서 각 모형의 빛이 출발할 때 눈금과 시각을 읽어 보세요.',
-  },
-  {
-    id: 'duration', label: '걸린 시간', view: 'speed', z: REDSHIFT_EXAMPLE,
-    title: '같은 넓이를 채우는 데 얼마나 걸릴까?',
-    description: '이번에는 두 빛의 방출 순간부터 각각 칠합니다. 두 넓이는 같지만 평균 팽창 속도가 낮은 쪽의 시간 구간이 더 깁니다.',
-  },
-  {
-    id: 'distance', label: '출발 거리', view: 'speed', z: 7,
+    id: 'distance', label: '출발한 곳', view: 'size', z: LESSON_Z,
     title: '더 오래 걸린 빛은 어디서 출발했을까?',
-    description: '아주 먼 초신성 사례입니다. 두 빛 각각의 이동 시간과 빛을 낸 순간 지구까지의 거리를 비교해 보세요.',
+    description: '초신성이 빛을 내는 순간마다 멈춥니다. 그 순간 초신성에서 지구까지의 거리(각 줄 아래 막대)를 비교해 보세요. 멀리서 낸 빛일수록 지구에 올 때까지 넓게 퍼져 어둡게 보입니다.',
   },
   {
-    id: 'brightness', label: '거리와 밝기', view: 'speed', z: 0.5,
-    title: '빛을 낸 때가 다르면 밝기 비교는 어떻게 달라질까?',
-    description: '한 사례 안에서는 적색편이와 초신성의 실제 밝기를 같게 놓습니다. 두 사례를 번갈아 눌러 두 모형의 결과를 비교해 보세요.',
+    id: 'handout', label: '보충 자료 그래프',
+    title: '더 먼 초신성은 왜 다시 가깝게 찍힐까?',
+    description: '보충 자료의 그래프입니다. 점을 따라가며 0선보다 위(예상보다 어둡다 = 멀게)인지, 아래(예상보다 밝다 = 가깝게)인지 읽어 보세요.',
   },
 ];
+
+// 4장면: 보충 자료 그래프를 ① → ④ 순서로 읽는다 (z: null → 0선을 지나는 곳)
+export const HANDOUT_STOPS = [
+  { z: 0, mark: '①', label: '그래프 읽는 법', hint: '3장면에서 본 가까운 초신성을 그래프에서 찾습니다.' },
+  { z: 0.5, mark: '②', label: '가까운 초신성', hint: '더 먼 초신성으로 갑니다.' },
+  { z: 1.0, mark: '③', label: '먼 초신성', hint: '곡선이 0선을 지나는 곳으로 갑니다.' },
+  { z: null, mark: '0선', label: '0선을 지나는 곳', hint: '더 먼 초신성으로 갑니다.' },
+  { z: 1.5, mark: '④', label: '더 먼 초신성', hint: '이전 버튼으로 점들을 다시 비교할 수 있습니다.' },
+];
+export const TRANSITION_TIME = timeOfZ(TRANSITION_Z);   // 감속 → 가속 전환, 약 61억 년 전
+export const ZERO_TIME = timeOfZ(EQUAL_BRIGHTNESS_Z);  // 0선을 지나는 곳, 약 86억 년 전
 
 const number = new Intl.NumberFormat('ko-KR');
 const scaleNumber = new Intl.NumberFormat('ko-KR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
@@ -88,74 +91,69 @@ function metric(title, value) {
   return `<div><dt>${title}</dt><dd>${value}</dd></div>`;
 }
 
-function comparisonTable(comparison, includeBrightness) {
-  const { ours, coast, fluxRatio } = comparison;
-  const row = (j, flux) => `<tr>
-      <th scope="row" class="model-${j.key}">${UNIVERSES[j.key].name}</th>
-      <td>${emitTime(j).toFixed(1)}억 년</td>
-      <td>${emitDistance(j).toFixed(1)}억 광년</td>
-      ${includeBrightness ? `<td><div class="brightness-value"><span>${Math.round(100 * flux)}%</span>
-        <span class="brightness-track model-${j.key}" aria-hidden="true" style="--brightness-width: ${(100 * Math.min(1, flux / 1.2)).toFixed(2)}%"></span>
-      </div></td>` : ''}
-    </tr>`;
-  return `<div class="lesson-data">
-    <table class="tbl">
-      <thead><tr><th scope="col">우주 모형</th><th scope="col">빛이 오는 데 걸린 시간</th>
-      <th scope="col">빛을 낸 순간 지구까지</th>${includeBrightness ? '<th scope="col">오늘의 밝기<small>등속을 100%로 비교</small></th>' : ''}</tr></thead>
-      <tbody>${row(ours, fluxRatio)}${row(coast, 1)}</tbody>
-    </table>
-  </div>`;
-}
+const percent = (ratio) => Math.round(100 * Math.abs(ratio - 1));
 
-const gridExample = `<svg class="grid-example" viewBox="0 0 320 99" role="img"
-    aria-label="같은 이동 거리에서 좁은 눈금은 여섯 칸, 넓은 눈금은 세 칸입니다.">
-  <path d="M 144 13 H 306 M 144 18 V 8 M 306 18 V 8" class="grid-span"/>
-  <text x="225" y="34" text-anchor="middle">빛이 이동한 같은 거리</text>
-  <text x="0" y="58">촘촘한 눈금</text>
-  <text x="0" y="89">벌어진 눈금</text>
-  <path d="M144 54H306 M144 46V62 M171 46V62 M198 46V62 M225 46V62 M252 46V62 M279 46V62 M306 46V62
-           M144 85H306 M144 77V93 M198 77V93 M252 77V93 M306 77V93" class="grid-ticks"/>
-</svg>`;
-
+// 2·3장면을 마친 뒤(오늘 도착) 보이는 결과
 export function lessonResult(scene, comparison) {
-  const { z, ours, coast, distanceRatio, fluxRatio } = comparison;
-  const stretch = 1 + z;
-  const a = ours.emit.scale;
+  const { z, ours, coast, distanceRatio, fluxRatio, deltaMag } = comparison;
+  const nmToday = nm(EMITTED_NM * (1 + z));
   switch (scene) {
-    case 'redshift':
+    case 'time': {
+      const extra = emitTime(ours) - emitTime(coast);
       return `<dl class="lesson-metrics">
-        ${metric('출발할 때 → 오늘의 거리 눈금', `${a.toFixed(2)} → 1.00`)}
-        ${metric('팽창 배율', `1 ÷ ${a.toFixed(2)} = ${stretch.toFixed(1)}배`)}
-        ${metric('두 빛의 파장', `${EMITTED_NM} → ${nm(EMITTED_NM * stretch)} nm`)}
+        ${metric('<span class="model-ours">우리 우주</span>의 빛이 걸린 시간', `${emitTime(ours).toFixed(1)}억 년`)}
+        ${metric('<span class="model-coast">등속 팽창</span>의 빛이 걸린 시간', `${emitTime(coast).toFixed(1)}억 년`)}
+        ${metric('차이', `${extra.toFixed(1)}억 년 더`)}
       </dl>
-      <p class="lesson-note">이 사례의 적색편이는 두 빛 모두 <strong>z = ${z}</strong>입니다. 중간의 같은 시각에는 두 파장이 다를 수 있습니다. 1,000 nm는 적외선입니다.</p>`;
-    case 'duration':
-      return `<dl class="lesson-metrics">
-        ${metric('두 모형의 거리 눈금 증가량', `1.00 − ${a.toFixed(2)} = ${(1 - a).toFixed(2)}`)}
-        ${metric('우리 우주의 빛이 걸린 시간', `${emitTime(ours).toFixed(1)}억 년`)}
-        ${metric('평탄한 등속의 빛이 걸린 시간', `${emitTime(coast).toFixed(1)}억 년`)}
-      </dl>`;
-    case 'distance':
-      return `<div class="lesson-result-pair">${comparisonTable(comparison, false)}
-        <div class="lesson-callout lesson-distance-context">
-          <p><strong>우리 우주의 빛은 더 오래 걸렸지만 더 가까운 곳에서 출발했습니다.</strong> 공간이 작아 눈금이 촘촘한 때에는 빛이 같은 시간 동안 더 많은 칸을 지납니다. 출발 거리는 지나온 칸 수를 방출 순간의 눈금 간격으로 재어 구합니다.</p>
-          ${gridExample}
-        </div>
-      </div>`;
-    case 'brightness': {
-      const recent = z < 1;
-      const distance = (100 * Math.abs(distanceRatio - 1)).toFixed(1);
-      const brightness = Math.round(100 * Math.abs(fluxRatio - 1));
-      return `<div class="lesson-result-pair">${comparisonTable(comparison, true)}
+      <p class="lesson-note">두 빛 모두 400 → ${nmToday} nm(우주가 ${(1 + z).toFixed(1)}배로 커짐). 등속 팽창은 늘 <strong>지금의 빠르기</strong>로 커지는 우주입니다. 우리 우주가 더 오래 걸렸다 = 과거에는 지금보다 <strong>천천히</strong> 커졌다 = 점점 빨라졌다 → <strong>가속 팽창</strong>.</p>`;
+    }
+    case 'distance': {
+      const max = Math.max(emitDistance(ours), emitDistance(coast)) * 1.08;
+      const bar = (j) => `<div class="emit-bar model-${j.key}">
+          <span class="emit-name">${UNIVERSES[j.key].name}</span>
+          <span class="emit-track"><i style="width:${(100 * emitDistance(j) / max).toFixed(1)}%"></i></span>
+          <b>${emitDistance(j).toFixed(1)}억 광년</b>
+        </div>`;
+      const far = distanceRatio > 1, dimmer = fluxRatio < 1;
+      return `<div class="lesson-result-pair">
+        <div><p class="emit-title">빛을 낸 순간 지구까지 <small>왼쪽 끝 = 지구, 오른쪽 끝 = 초신성</small></p>${bar(ours)}${bar(coast)}</div>
         <div class="lesson-callout">
-          <p>평탄한 등속 모형과 비교하면 우리 우주의 초신성은 약 <strong>${distance}% ${recent ? '더 멀리서' : '더 가까이서'}</strong> 빛을 냈고 오늘 약 <strong>${brightness}% ${recent ? '더 어둡게' : '더 밝게'}</strong> 보입니다.</p>
-          <p>${recent
-            ? '이 사례에서는 빛이 오는 동안 우리 우주의 팽창 속도가 등속보다 낮았습니다. 같은 배율이 되기까지 더 오래 걸리며, 빛이 공간 눈금을 더 많이 지납니다.'
-            : '눈금이 촘촘했던 초기 구간에서는 우리 우주가 같은 크기 범위를 더 빨리 지났습니다. 그때 빛이 지난 눈금이 줄어드는 효과가 이후 구간의 증가보다 커, 이 사례에서는 출발 거리가 더 짧습니다.'}</p>
+          <p>우리 우주의 초신성이 <strong>${(100 * Math.abs(distanceRatio - 1)).toFixed(1)}% ${far ? '더 멀리서' : '더 가까이서'}</strong> 빛을 냈습니다.
+          멀리서 낸 빛일수록 지구에 올 때까지 넓게 퍼져 어두워지므로, 같은 초신성이라도 우리 우주 쪽이 <strong>예상보다 약 ${percent(fluxRatio)}% ${dimmer ? '어둡게' : '밝게'}</strong> 보입니다.</p>
+          <p>→ 보충 자료 그래프에서 0선보다 ${deltaMag > 0 ? '위' : '아래'}(${deltaMag > 0 ? '+' : '−'}${Math.abs(deltaMag).toFixed(2)}등급) = <strong>${dimmer ? '멀게' : '가깝게'}</strong> 찍힘 → <strong>최근 가속 팽창</strong>의 증거.</p>
         </div>
       </div>`;
     }
     default:
       return '';
   }
+}
+
+// 4장면: 보충 자료 그래프 위 한 점의 설명 (index 0은 그래프 읽는 법)
+export function handoutInfo(index, comparison) {
+  const stop = HANDOUT_STOPS[index];
+  if (!comparison) {
+    return `<p class="handout-when">${stop.mark} ${stop.label}</p>
+      <p class="handout-text">가로축은 <strong>적색편이 z</strong>(클수록 먼 과거)이고, 위쪽 눈금은 그 초신성의 빛이 출발한 때입니다. 1장면처럼 파장이 1.5배로 늘어난 빛은 z = 0.5입니다.</p>
+      <p class="handout-text">세로축은 <strong>등속 팽창으로 예상한 밝기와의 차이</strong>입니다. 0선보다 <strong>위</strong>면 예상보다 어둡다(= 멀게 찍힌다), <strong>아래</strong>면 예상보다 밝다(= 가깝게 찍힌다)는 뜻입니다.</p>`;
+  }
+  const { fluxRatio, deltaMag } = comparison;
+  const t = emitTime(comparison.ours);
+  const accel = comparison.z < TRANSITION_Z;
+  const same = Math.abs(deltaMag) < 0.005;
+  const verdict = same ? '예상과 같은 밝기' : deltaMag > 0 ? `예상보다 약 ${percent(fluxRatio)}% 어둡다 → 멀게` : `예상보다 약 ${percent(fluxRatio)}% 밝다 → 가깝게`;
+  const text = [
+    '',
+    `3장면에서 본 초신성입니다. 빛이 출발한 뒤 줄곧 <strong>가속 팽창 시기</strong>였습니다. 우주가 지금보다 천천히 커지다가 점점 빨라졌기 때문에, 같은 1.5배가 되는 데 더 오래 걸렸고 빛은 더 멀리서 왔습니다 → 예상보다 어둡다 → <strong>최근 가속 팽창</strong>의 증거.`,
+    `이 초신성의 빛은 <strong>감속 팽창 시기</strong>에 출발했습니다. 감속 시기에는 과거로 갈수록 팽창이 빨랐으므로, '예상보다 어두움(멂)'이 더 쌓이지 않고 <strong>줄어듭니다</strong> → 곡선이 꺾여 내려옵니다 = <strong>과거 감속 팽창</strong>의 증거. 곡선이 내려간다고 초신성이 가까워지는 것은 아닙니다. 예상과의 <em>차이</em>가 줄어드는 것입니다.`,
+    `여기서는 등속 팽창으로 예상한 밝기와 <strong>같습니다</strong>. 주의: 이곳(약 ${Math.round(t)}억 년 전)은 가속이 시작된 때(약 ${Math.round(TRANSITION_TIME)}억 년 전)가 아닙니다. 핵심은 0선을 지나는 곳이 아니라 곡선이 <strong>꺾인다</strong>는 것입니다.`,
+    `약 ${Math.round(ZERO_TIME)}억 년 전보다 오래된 빛은 감속 시기의 영향이 더 커서, 등속 팽창 예상보다 오히려 <strong>밝게</strong>, 즉 <strong>가깝게</strong> 찍힙니다.`,
+  ][index];
+  const bar = (name, key, value) => `<div class="glow-bar model-${key}"><span>${name}</span>
+      <span class="glow-track"><i style="width:${(100 * value / 1.15).toFixed(1)}%"></i></span><b>${Math.round(100 * value)}%</b></div>`;
+  return `<p class="handout-when">${stop.mark} ${stop.label} · 빛이 출발한 때 약 <b>${Math.round(t)}억 년 전</b> <span class="era era-${accel ? 'accel' : 'decel'}">${accel ? '가속 팽창 시기' : '감속 팽창 시기'}</span></p>
+    <div class="handout-glow" aria-label="오늘 보이는 밝기 비교">${bar('등속 팽창으로 예상한 밝기', 'coast', 1)}${bar('우리 우주에서 실제 밝기', 'ours', fluxRatio)}</div>
+    <p class="handout-verdict ${same ? 'is-same' : deltaMag > 0 ? 'is-dim' : 'is-bright'}">${verdict} <small>(그래프 ${deltaMag >= 0.005 ? '+' : deltaMag <= -0.005 ? '−' : ''}${Math.abs(deltaMag).toFixed(2)}등급)</small></p>
+    <p class="handout-text">${text}</p>
+    ${index === HANDOUT_STOPS.length - 1 ? '<p class="handout-sum"><b>정리</b> 가까운 초신성이 예상보다 어둡다(멀다) → 최근 가속 팽창 · 먼 초신성에서 그 차이가 다시 줄어든다(꺾임) → 과거 감속 팽창</p>' : ''}`;
 }
