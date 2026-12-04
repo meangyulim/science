@@ -1,12 +1,12 @@
 // 두 우주에서 같은 적색편이로 도착하는 빛의 그래프와 이동을 그린다.
 import {
   aAtTime, compare, journeyAtTime, OURS_HISTORY, speedAtTime, zAtTime, timeOfZ,
-  TRANSITION_Z, EQUAL_SPEED_Z, EQUAL_BRIGHTNESS_Z, UNIVERSES,
-} from './journey.js?v=20261204';
+  TRANSITION_Z, EQUAL_SPEED_Z, EQUAL_BRIGHTNESS_Z, STEP_LOG, UNIVERSES,
+} from './journey.js?v=20261205';
 import {
-  drawOptics, EMITTED_NM, emitDistance, emitTime, handoutInfo, HANDOUT_STOPS, LESSON_Z,
-  lessonResult, nm, SCENES, springScale, TRANSITION_TIME, ZERO_TIME,
-} from './lesson.js?v=20261204';
+  drawOptics, EMITTED_NM, emitDistance, emitTime, GAP_STOP, handoutInfo, HANDOUT_STOPS, LESSON_Z,
+  lessonResult, nm, SCENES, springScale, stepInfo, STEP_STOPS, STEPS, TRANSITION_TIME, ZERO_TIME,
+} from './lesson.js?v=20261205';
 import { createSpringScene } from './spring-scene.js';
 
 const NS = 'http://www.w3.org/2000/svg';
@@ -39,7 +39,7 @@ const isLesson = () => st.mode === 'lesson';
 const showDistances = () => !isLesson() || scene().id === 'distance';
 let explorerState;
 let CPS = [];
-let K, G, R, HG;
+let K, G, R, HG, HS;
 
 function waveColor(nm) {
   let r = 0, g = 0, b = 0;
@@ -448,21 +448,113 @@ function setCase(z, displayTime) {
   redraw();
 }
 
-// ── 4장면: 보충 자료 그래프 (등속 팽창 예상과의 밝기 차이) ─────────────
+// ── 4장면: 같은 비율로 커지는 단계마다 더 걸린 시간 (막대)과 그 평균 ─────────
+let stepsK = 0;
+
+function buildSteps() {
+  const svg = $('steps-graph'); clear(svg);
+  const tall = small(), H = tall ? 540 : 336;
+  svg.setAttribute('viewBox', `0 0 640 ${H}`);
+  const box = tall ? { l: 84, r: 612, t: 112, b: 432 } : { l: 60, r: 616, t: 74, b: 270 };
+  const n = STEPS.length, w = (box.r - box.l) / n, pad = w * 0.14;
+  const ys = lin(0, 0.18, box.b, box.t), y0 = ys(0);
+  const xT = box.l + w * Math.log(1 + TRANSITION_Z) / STEP_LOG;
+
+  el('rect', { x: box.l, y: box.t, width: xT - box.l, height: box.b - box.t, fill: '#d6336c', opacity: 0.1 }, svg);
+  el('rect', { x: xT, y: box.t, width: box.r - xT, height: box.b - box.t, fill: '#6b9a10', opacity: 0.1 }, svg);
+  el('line', { x1: xT, x2: xT, y1: box.t - 4, y2: box.b, stroke: '#8792a8', 'stroke-dasharray': '3 4' }, svg);
+  const yEra = box.t - (tall ? 14 : 10);
+  el('text', { x: (box.l + xT) / 2, y: yEra, 'text-anchor': 'middle', class: 't-m', fill: C.accel }, svg, tall ? '가속 시기' : '가속 팽창 시기');
+  el('text', { x: (xT + box.r) / 2, y: yEra, 'text-anchor': 'middle', class: 't-m', fill: C.decel }, svg, tall ? '감속 시기' : '감속 팽창 시기');
+  el('text', { x: box.l - 4, y: box.t - (tall ? 62 : 42), class: 't-s', fill: '#c9d3e6' }, svg, '그 단계에서 등속 팽창보다 더 걸린 시간');
+
+  for (const v of [0.05, 0.1, 0.15]) el('line', { x1: box.l, x2: box.r, y1: ys(v), y2: ys(v), stroke: '#29334a' }, svg);
+  for (const v of [0, 0.05, 0.1, 0.15]) {
+    el('text', { x: box.l - 8, y: ys(v) + 5, 'text-anchor': 'end', class: 't-s', fill: C.mute }, svg, v ? `+${Math.round(100 * v)}%` : '0');
+  }
+  el('line', { x1: box.l, x2: box.r, y1: y0, y2: y0, stroke: C.coast, 'stroke-width': 2, 'stroke-dasharray': '7 5' }, svg);
+
+  const bars = STEPS.map((step, i) => {
+    const x = box.l + i * w + pad, width = w - 2 * pad, top = ys(step.extra);
+    el('rect', { x, y: top, width, height: y0 - top, fill: 'none', stroke: '#51627c', 'stroke-dasharray': '3 3', opacity: 0.55 }, svg);
+    const rect = el('rect', { x, y: y0, width, height: 0, rx: 2, fill: C.ours, opacity: 0.88 }, svg);
+    const text = el('text', { x: x + width / 2, y: top - (tall ? 9 : 6), 'text-anchor': 'middle', class: 't-s', fill: C.ours, opacity: 0 },
+      svg, tall ? `+${Math.round(100 * step.extra)}` : `+${(100 * step.extra).toFixed(1)}`);
+    const xr = box.l + (i + 1) * w;
+    el('line', { x1: xr, x2: xr, y1: box.b, y2: box.b + 6, stroke: C.mute }, svg);
+    el('text', { x: xr, y: box.b + (tall ? 30 : 20), 'text-anchor': 'middle', class: 't-s', fill: C.mute }, svg, String(Math.round(step.time)));
+    return { rect, text, top };
+  });
+  el('text', { x: box.l, y: box.b + (tall ? 30 : 20), 'text-anchor': 'middle', class: 't-s', fill: C.mute }, svg, '지금');
+  el('text', { x: (box.l + box.r) / 2, y: box.b + (tall ? 66 : 44), 'text-anchor': 'middle', class: 't-s', fill: '#c9d3e6' }, svg,
+    tall ? '빛이 출발한 때 (억 년 전) · 오른쪽 = 과거' : '빛이 출발한 때 (억 년 전) · 한 칸 = 우주가 약 11% 커지는 단계 · 오른쪽으로 갈수록 과거');
+
+  const avg = el('path', { d: '', stroke: C.gold, 'stroke-width': tall ? 5 : 3.5, fill: 'none', 'stroke-linejoin': 'round' }, svg);
+  const dot = el('circle', { r: tall ? 9 : 6, fill: C.gold, stroke: '#0b1326', 'stroke-width': 2 }, svg);
+  const label = el('text', { class: 't-m', fill: C.gold, stroke: '#101524', 'stroke-width': 5, 'paint-order': 'stroke' }, svg, '');
+  HS = { box, w, ys, y0, bars, avg, dot, label, tall };
+}
+
+function placeSteps(k) {
+  stepsK = k;
+  const { box, w, ys, y0, bars, tall } = HS;
+  const full = Math.floor(k + 1e-9), part = k - full;
+  const pts = [];
+  bars.forEach((bar, i) => {
+    const f = i < full ? 1 : i === full ? part : 0;
+    bar.rect.setAttribute('y', y0 - f * (y0 - bar.top));
+    bar.rect.setAttribute('height', f * (y0 - bar.top));
+    bar.text.setAttribute('opacity', f >= 1 ? 1 : 0);
+    if (f > 0) {
+      const before = i ? STEPS[i - 1].average : STEPS[0].extra;
+      const y = ys(before + (STEPS[i].average - before) * f);
+      pts.push([box.l + i * w, y], [box.l + (i + f) * w, y]);
+    }
+  });
+  HS.avg.setAttribute('d', pts.length ? pathOf(pts) : '');
+  const end = pts.at(-1);
+  HS.dot.setAttribute('opacity', end ? 1 : 0);
+  HS.label.textContent = '';
+  if (!end) return;
+  HS.dot.setAttribute('cx', end[0]);
+  HS.dot.setAttribute('cy', end[1]);
+  const average = full >= 1 && part < 1e-6 ? STEPS[full - 1].average : null;
+  if (average === null) return;
+  const room = end[0] + (tall ? 190 : 130) < box.r;
+  // 오른쪽에 자리가 없으면 막대 위의 빈 곳(오른쪽 위)에 둔다
+  HS.label.setAttribute('x', room ? end[0] + 10 : box.r - 4);
+  HS.label.setAttribute('y', room ? end[1] + 6 : ys(0.165));
+  HS.label.setAttribute('text-anchor', room ? 'start' : 'end');
+  HS.label.textContent = `평균 ${(100 * average).toFixed(1)}%`;
+}
+
+function showSteps(index, animate, fromZero) {
+  const target = STEP_STOPS[index].count, from = fromZero ? 0 : stepsK;
+  $('steps-info').innerHTML = stepInfo(index);
+  if (animate) enterPanel($('steps-info'), 15);
+  const draw = (k) => placeSteps(k === 1 ? target : from + (target - from) * k);
+  if (animate && Math.abs(target - from) > 1e-6) runCue(250 + 520 * Math.abs(target - from), draw);
+  else draw(1);
+}
+
+// ── 5장면: 보충 자료 그래프 (등속 팽창 예상과의 밝기 차이) ─────────────
 let handoutCurve, handoutZ = 0;
 
-function deltaAt(z) {
-  handoutCurve ??= [[0, 0], ...Array.from({ length: 80 }, (_, i) => {
-    const zi = 0.02 * (i + 1);
-    return [zi, compare(zi).deltaMag];
+// [z, 밝기 차이(등급), 출발한 곳 차이만 따진 등급 차이]
+function curveAt(z) {
+  handoutCurve ??= [[0, 0, 0], ...Array.from({ length: 80 }, (_, i) => {
+    const zi = 0.02 * (i + 1), c = compare(zi);
+    return [zi, c.deltaMag, c.distanceMag];
   })];
   const k = clamp(z / 0.02, 0, handoutCurve.length - 1), i = Math.min(Math.floor(k), handoutCurve.length - 2), w = k - i;
-  return handoutCurve[i][1] + (handoutCurve[i + 1][1] - handoutCurve[i][1]) * w;
+  const a = handoutCurve[i], b = handoutCurve[i + 1];
+  return [z, a[1] + (b[1] - a[1]) * w, a[2] + (b[2] - a[2]) * w];
 }
+const deltaAt = (z) => curveAt(z)[1];
 
 function buildHandout() {
   const svg = $('handout-graph'); clear(svg);
-  deltaAt(0);
+  curveAt(0);
   const tall = small(), H = tall ? 566 : 372;
   svg.setAttribute('viewBox', `0 0 640 ${H}`);
   const box = tall ? { l: 84, r: 612, t: 112, b: 474 } : { l: 62, r: 616, t: 74, b: 318 };
@@ -499,11 +591,18 @@ function buildHandout() {
   }
   el('text', { x: (box.l + box.r) / 2, y: box.t - (tall ? 52 : 34), 'text-anchor': 'middle', class: 't-s', fill: '#c9d3e6' }, svg, '그 초신성의 빛이 출발한 때');
 
+  // 출발한 곳 차이만 따질 때(점선)와 실제 곡선 사이 = 기준 우주(텅 빈 우주)가 먼 빛을 더 퍼뜨린 효과
+  const gap = el('g', { class: 'handout-gap' }, svg);
+  const band = el('path', { d: '', fill: '#b9a2ff', opacity: 0.2 }, gap);
+  el('path', { d: pathOf(handoutCurve.map(([z, , d]) => [xs(z), ys(d)])), stroke: '#d9ccff', 'stroke-width': 2, 'stroke-dasharray': '3 5', fill: 'none' }, gap);
+  el('text', { x: box.r - 6, y: ys(0.235) + (tall ? 32 : 21), 'text-anchor': 'end', class: 't-s', fill: '#d9ccff' }, gap, tall ? '점선: 출발한 곳 차이만' : '↑ 점선: 출발한 곳 차이만 따질 때');
+  const bandText = el('text', { x: xs(1.12), y: ys(0.15), 'text-anchor': 'middle', class: 't-s', fill: '#e6dcff' }, gap, '기준 우주 효과');
+
   // 0선과 읽는 법
   el('line', { x1: box.l, x2: box.r, y1: y0, y2: y0, stroke: C.coast, 'stroke-width': 2, 'stroke-dasharray': '7 5' }, svg);
   el('text', { x: box.l + 10, y: y0 + (tall ? 28 : 18), class: 't-s', fill: C.coast }, svg, '0선 = 등속 팽창으로 예상한 밝기');
   el('text', { x: box.l + 10, y: y0 + (tall ? 54 : 38), class: 't-s', fill: '#9fc4ff' }, svg, '↓ 아래로 갈수록 예상보다 밝다 = 가깝다');
-  el('text', { x: box.l + 10, y: box.t + (tall ? 68 : 46), class: 't-s', fill: '#ffb3cd' }, svg, '↑ 위로 갈수록 예상보다 어둡다 = 멀다');
+  el('text', { x: box.l + 10, y: box.t + (tall ? 68 : 46), class: 't-s', fill: '#ffb3cd', stroke: '#1a1424', 'stroke-width': 4, 'paint-order': 'stroke' }, svg, '↑ 위로 갈수록 예상보다 어둡다 = 멀다');
 
   // 곡선: 전체(흐리게) + 지금까지 따라온 부분(밝게)
   const all = handoutCurve.map(([z, d]) => [xs(z), ys(d)]);
@@ -526,25 +625,36 @@ function buildHandout() {
 
   const dev = el('line', { stroke: C.gold, 'stroke-width': tall ? 4 : 3, 'stroke-linecap': 'round' }, svg);
   const dot = el('circle', { r: tall ? 11 : 8, fill: C.gold, stroke: '#0b1326', 'stroke-width': 2.5 }, svg);
-  HG = { xs, ys, y0, trace, dev, dot, marks };
+  HG = { xs, ys, y0, trace, dev, dot, marks, gap, band, bandText };
 }
 
 function placeHandout(z) {
   handoutZ = z;
   const d = deltaAt(z), x = HG.xs(z), y = HG.ys(d);
-  const pts = handoutCurve.filter(([zi]) => zi < z).map(([zi, di]) => [HG.xs(zi), HG.ys(di)]);
-  HG.trace.setAttribute('d', z > 0 ? pathOf([...pts, [x, y]]) : '');
+  const upto = handoutCurve.filter(([zi]) => zi < z);
+  HG.trace.setAttribute('d', z > 0 ? pathOf([...upto.map(([zi, di]) => [HG.xs(zi), HG.ys(di)]), [x, y]]) : '');
+  const end = curveAt(z);
+  HG.band.setAttribute('d', z > 0 ? pathOf([
+    ...upto.map(([zi, , gi]) => [HG.xs(zi), HG.ys(gi)]), [x, HG.ys(end[2])], [x, y],
+    ...upto.slice().reverse().map(([zi, di]) => [HG.xs(zi), HG.ys(di)]),
+  ]) + 'Z' : '');
+  HG.bandText.setAttribute('opacity', z > 1.2 ? 1 : 0);
   HG.dot.setAttribute('cx', x);
   HG.dot.setAttribute('cy', y);
   for (const [k, v] of Object.entries({ x1: x, x2: x, y1: HG.y0, y2: y })) HG.dev.setAttribute(k, v);
   HG.dev.setAttribute('opacity', Math.abs(d) > 0.004 ? 1 : 0);
 }
 
+function markHandout(index) {
+  HG.marks.forEach((mark, i) => mark?.classList.toggle('is-current', i === index));
+  HG.gap.classList.toggle('is-shown', index >= GAP_STOP);
+}
+
 function showHandout(index, animate) {
   const stop = HANDOUT_STOPS[index];
   const target = stop.z ?? EQUAL_BRIGHTNESS_Z, from = handoutZ;
   $('handout-info').innerHTML = handoutInfo(index, target > 0 ? compare(target) : null);
-  HG.marks.forEach((mark, i) => mark?.classList.toggle('is-current', i === index));
+  markHandout(index);
   if (animate) enterPanel($('handout-info'), 15);
   const draw = (k) => placeHandout(k === 1 ? target : from + (target - from) * eased(k));
   if (animate && Math.abs(target - from) > 1e-6) runCue(700 + 900 * Math.abs(target - from), draw);
@@ -603,17 +713,19 @@ function toggleStretch() {
 function showPanels() {
   const lesson = isLesson(), id = scene().id;
   const spring = lesson && id === 'spring', handout = lesson && id === 'handout', graphOnly = lesson && id === 'time';
+  const steps = lesson && id === 'steps', card = handout || steps;
   $('lesson-nav').hidden = $('lesson-head').hidden = !lesson;
   document.querySelector('.slide').dataset.lesson = String(lesson);
   $('spring').hidden = !spring;
   $('handout-card').hidden = !handout;
-  $('stage').hidden = spring || handout;
+  $('steps-card').hidden = !steps;
+  $('stage').hidden = spring || card;
   $('stage').classList.toggle('stage-single', graphOnly);
-  $('race-card').hidden = spring || handout || graphOnly;
-  $('transport').hidden = spring || handout;
+  $('race-card').hidden = spring || card || graphOnly;
+  $('transport').hidden = spring || card;
   $('lesson-play').hidden = !lesson;
   $('explore-controls').hidden = $('explore-playback').hidden = $('speedsel').hidden = $('view').hidden = $('result').hidden = lesson;
-  $('lesson-result').hidden = !lesson || spring || handout;
+  $('lesson-result').hidden = !lesson || spring || card;
   document.querySelectorAll('#mode [data-mode]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.mode === st.mode)));
 }
 
@@ -629,8 +741,9 @@ const CUES = [
   { scene: 0, id: 'spring-rest', hint: '용수철과 파장을 1.5배로 늘립니다.' },
   { scene: 0, id: 'spring-stretch', hint: '1.5배로 커지는 데 걸린 시간을 그래프로 봅니다.' },
   ...emissionCues(1, LESSON_Z, '같은 빛이 어디서 출발했는지 봅니다.'),
-  ...emissionCues(2, LESSON_Z, '보충 자료 그래프를 읽어 봅니다.'),
-  ...HANDOUT_STOPS.map((stop, handout) => ({ scene: 3, handout, hint: stop.hint })),
+  ...emissionCues(2, LESSON_Z, '과거로 더 가면 어떻게 되는지 단계별로 봅니다.'),
+  ...STEP_STOPS.map((stop, steps) => ({ scene: 3, steps, hint: stop.hint })),
+  ...HANDOUT_STOPS.map((stop, handout) => ({ scene: 4, handout, hint: stop.hint })),
 ];
 let cueIndex = 0, cueFrame = 0;
 
@@ -719,6 +832,9 @@ function goToCue(index, animate = true, force = false) {
     };
     if (animate && from !== target) runCue(830, draw);
     else draw(1);
+  } else if (cue.steps !== undefined) {
+    if (changeScene) buildSteps();
+    showSteps(cue.steps, animate || (changeScene && cue.steps === 0), changeScene && cue.steps === 0);
   } else if (cue.handout !== undefined) {
     if (changeScene) buildHandout();
     showHandout(cue.handout, animate && !changeScene);
@@ -756,6 +872,7 @@ function fadeChapterOut(index, force) {
   const id = scene().id;
   const panels = id === 'spring' ? [document.querySelector('.spring-object')]
     : id === 'handout' ? [$('handout-card')]
+    : id === 'steps' ? [$('steps-card')]
     : [$('stage').querySelector('.graph-card'), $('race-card')].filter((panel) => !panel.hidden);
   const exits = panels.map((panel) => panel.animate([
     { opacity: 1, transform: 'translateX(0)' },
@@ -880,6 +997,7 @@ $('lesson-reset').addEventListener('click', () => {
   $('spring-gap').value = SPRING_REST;
   springScene?.setView('orbit');
   handoutZ = 0;
+  stepsK = 0;
   goToCue(0, false, true);
 });
 $('spring-gap').addEventListener('input', () => {
@@ -964,10 +1082,13 @@ window.matchMedia('(max-width: 639px)').addEventListener('change', () => {
     if (isLesson()) refreshCueControls();
   }
   if (!$('handout-card').hidden) {
-    const current = CUES[cueIndex].handout;
     buildHandout();
     placeHandout(handoutZ);
-    HG.marks.forEach((mark, i) => mark?.classList.toggle('is-current', i === current));
+    markHandout(CUES[cueIndex].handout);
+  }
+  if (!$('steps-card').hidden) {
+    buildSteps();
+    placeSteps(stepsK);
   }
 });
 goToCue(0, false, true);

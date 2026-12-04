@@ -51,6 +51,7 @@ export function compare(z) {
     distanceRatio: z === 0 ? 1 : ours.emit.properMpc / coast.emit.properMpc,
     extraGyr: ours.emit.lookbackGyr - coast.emit.lookbackGyr,
     deltaMag: brightness.deltaModulus,
+    distanceMag: 5 * Math.log10(z === 0 ? 1 : ours.emit.properMpc / coast.emit.properMpc),  // 출발한 곳의 차이만 따진 등급 차이
     fluxRatio: brightness.relativeFlux,
   };
 }
@@ -101,4 +102,30 @@ export function journeyAtTime(j, T) {
   const zT = s[lo].z + (s[hi].z - s[lo].z) * w, chiT = s[lo].comovingMpc + (s[hi].comovingMpc - s[lo].comovingMpc) * w;
   const a = 1 / (1 + zT);
   return { phase: 'travel', a, stretch: (1 + j.z) * a, photonMpc: a * chiT, sourceMpc: a * j.emit.comovingMpc, elapsedGyr: te - T };
+}
+
+// ── 같은 비율로 커지는 단계 ─────────────────────────────
+// 2장면의 1.5배를 4단계로 나눈 크기(한 단계에 약 11%씩 커짐)로 과거를 자른다.
+// 단계마다 우리 우주가 등속 팽창보다 더 걸린 시간(extra)을 잰다. 그 단계 동안 두 우주의 크기가 같으므로
+// 더 오래 걸린 만큼 빛이 더 멀리 간다. 그래서 지금부터 그 단계까지의 평균(average)이
+// 출발한 곳이 더 먼 정도(compare(z).distanceRatio − 1)와 같다.
+export const STEP_LOG = Math.log(1.5) / 4;
+export function stretchSteps(count, samples = 200) {
+  const steps = [];
+  let sum = 0;
+  for (let n = 1; n <= count; n++) {
+    let slow = 0;
+    for (let k = 0; k < samples; k++) {
+      const z = Math.exp((n - 1 + (k + 0.5) / samples) * STEP_LOG) - 1;
+      slow += (1 + z) / models.lcdm.e(z);                // 1 / (등속에 대한 빠르기)
+    }
+    slow /= samples;
+    sum += slow;
+    const z = Math.exp(n * STEP_LOG) - 1;
+    steps.push({
+      n, z, time: timeOfZ(z), extra: slow - 1, average: sum / n - 1,
+      accel: Math.exp((n - 0.5) * STEP_LOG) - 1 < TRANSITION_Z,
+    });
+  }
+  return steps;
 }

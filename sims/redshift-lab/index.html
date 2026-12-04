@@ -7,9 +7,9 @@
   <meta name="description" content="용수철과 그래프로 적색편이를 이해하고, 우리 우주와 등속 팽창 우주를 비교해 Ia형 초신성 거리 지수 그래프를 다시 읽습니다.">
   <title>적색편이 실험실 · 초신성과 우주 팽창</title>
   <link rel="icon" href="./assets/tycho.webp" type="image/webp">
-  <link rel="stylesheet" href="./css/slide.css?v=20261204a">
+  <link rel="stylesheet" href="./css/slide.css?v=20261205a">
   <script defer src="./vendor/three-r128.min.js"></script>
-  <script type="module" src="./js/slide.js?v=20261204a"></script>
+  <script type="module" src="./js/slide.js?v=20261205a"></script>
 </head>
 <body>
 <main class="slide">
@@ -126,6 +126,16 @@
       <svg id="race" viewBox="0 0 640 390" role="img" aria-label="두 모형에서 지구에 도착하는 빛의 이동과 화면의 공간 눈금"></svg>
     </section>
   </div>
+
+  <section class="card handout-card" id="steps-card" aria-labelledby="steps-title" hidden>
+    <div class="handout-figure">
+      <h2 id="steps-title">과거를 단계로 잘라 보기 <span class="sub">우주가 약 11%씩 커지는 단계마다, 우리 우주가 등속 팽창보다 더 걸린 시간</span></h2>
+      <div class="graph-legend"><span class="model-ours">막대: 그 단계에서 더 걸린 시간</span><span class="gold">금색 선: 지금부터 그 단계까지의 평균 = 출발한 곳이 더 먼 정도</span></div>
+      <svg id="steps-graph" viewBox="0 0 640 336" role="img"
+        aria-label="단계별로 우리 우주가 등속 팽창보다 더 걸린 시간을 나타낸 막대그래프. 가속 팽창 시기에는 과거로 갈수록 막대가 길어지고, 감속 팽창 시기에는 짧아집니다. 막대들의 평균은 가속 시기에 빠르게 커지다가 감속 시기에 멈추고 줄어듭니다."></svg>
+    </div>
+    <div class="handout-info" id="steps-info" aria-live="polite"></div>
+  </section>
 
   <section class="card handout-card" id="handout-card" aria-labelledby="handout-title" hidden>
     <div class="handout-figure">
