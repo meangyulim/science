@@ -396,3 +396,12 @@ h1, .scene-head h2 { font-weight: 760; letter-spacing: -.026em; }
   .stage:has(#emission-zoom:not([hidden])) #race-card { display: flex; flex-direction: column; order: -1; }
   #race-card:has(#emission-zoom:not([hidden])) #race { order: 1; }
 }
+
+#boundary { max-width: 56rem; margin: 1rem auto; padding: clamp(1rem, 3vw, 2rem); }
+#boundary p { line-height: 1.6; margin: .65rem 0; }
+#boundary-bars { margin: 1.5rem 0; }
+#boundary-bars b { margin-left: .65em; }
+.distance-ruler { position: relative; height: 1.8rem; border-inline: 1px solid #718397; background: repeating-linear-gradient(90deg, #718397 0 1px, transparent 1px 16.666667%); }
+.distance-ruler i { position: absolute; left: 0; top: .65rem; height: .5rem; background: currentColor; transition: width .8s ease-in-out; }
+.distance-ruler i::after { content: '★'; position: absolute; right: 0; top: 50%; transform: translate(50%, -50%); line-height: 1; font-style: normal; font-size: 1.5rem; }
+#boundary-answer { font-weight: 700; color: #ffe08a; }
