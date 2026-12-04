@@ -4,19 +4,19 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#090c18">
-  <meta name="description" content="용수철과 팽창 그래프로 적색편이를 이해하고, 우리 우주와 평탄한 등속 팽창 모형에서 초신성의 거리를 비교합니다.">
+  <meta name="description" content="용수철과 그래프로 적색편이를 이해하고, 우리 우주와 등속 팽창 우주를 비교해 Ia형 초신성 거리 지수 그래프를 다시 읽습니다.">
   <title>적색편이 실험실 · 초신성과 우주 팽창</title>
   <link rel="icon" href="./assets/tycho.webp" type="image/webp">
-  <link rel="stylesheet" href="./css/slide.css?v=20261203g">
+  <link rel="stylesheet" href="./css/slide.css?v=20261204a">
   <script defer src="./vendor/three-r128.min.js"></script>
-  <script type="module" src="./js/slide.js?v=20261203g"></script>
+  <script type="module" src="./js/slide.js?v=20261204a"></script>
 </head>
 <body>
 <main class="slide">
   <header class="head">
     <div>
       <p class="eyebrow">적색편이 실험실</p>
-      <h1>같은 파장으로 도착한 빛은 <em>어디서 출발했을까?</em></h1>
+      <h1>가까운 초신성은 왜 <em>‘멀게’</em>, 먼 초신성은 왜 <em>‘가깝게’</em> 찍힐까?</h1>
     </div>
     <div class="seg modes" id="mode" role="group" aria-label="실험 방식">
       <button type="button" data-mode="lesson" aria-pressed="true">순서대로 보기</button>
@@ -45,7 +45,7 @@
       <div class="spring-controls">
         <label for="spring-gap">고리 간격 <output id="spring-gap-value" for="spring-gap" aria-live="off">4.0 cm</output></label>
         <input type="range" min="4" max="10" step="0.1" value="4" id="spring-gap">
-        <button type="button" id="spring-toggle" class="play">처음의 2.5배로</button>
+        <button type="button" id="spring-toggle" class="play">처음의 1.5배로</button>
       </div>
     </div>
 
@@ -74,7 +74,7 @@
       </div>
     </div>
 
-    <p class="spring-summary">구급차의 도플러 효과는 소리를 내는 차가 움직이는 예입니다. 먼 천체의 빛은 수십억 년을 오는 동안 공간의 눈금이 크게 달라지므로, 출발할 때와 관측할 때의 눈금 배율로 적색편이를 설명할 수 있습니다.</p>
+    <p class="spring-summary">빛이 출발한 뒤 우주가 <b>1.5배</b>로 커졌다면, 빛의 파장도 1.5배로 늘어나 <b>400 nm → 600 nm</b>로 도착합니다. 보충 자료 그래프의 가로축 <b>적색편이 z</b>는 이 배율에서 1을 뺀 값입니다(1.5배 → z = 0.5).</p>
   </section>
 
   <div class="controls" id="explore-controls" hidden>
@@ -90,10 +90,6 @@
   </div>
 
   <div class="steps" id="transport" role="group" aria-label="빛의 이동 시점" hidden>
-    <div class="chips" id="lesson-cases" role="group" aria-label="수업 비교 사례" hidden>
-      <button type="button" data-z="0.5" aria-pressed="true">가까운 초신성 · 최근 방출</button>
-      <button type="button" data-z="7" aria-pressed="false">아주 먼 초신성 · 초기 방출</button>
-    </div>
     <span class="transport-label">빛의 이동</span>
     <div class="cps" id="cps"></div>
     <button type="button" id="lesson-play" class="stop">재생</button>
@@ -119,7 +115,7 @@
         </div>
       </div>
       <div class="graph-legend">
-        <span class="model-ours">우리 우주</span><span class="model-coast">평탄한 등속 팽창</span>
+        <span class="model-ours">우리 우주</span><span class="model-coast">등속 팽창</span>
         <output id="comparison-z"></output>
       </div>
       <svg id="speed" viewBox="0 0 640 368" role="img" aria-label="시간에 따른 팽창 속도 또는 우주 크기"></svg>
@@ -128,31 +124,22 @@
     <section class="card" id="race-card">
       <h2>두 빛의 이동 <span class="sub">1장면의 금색 눈금 한 칸을 따라가 보세요.</span></h2>
       <svg id="race" viewBox="0 0 640 390" role="img" aria-label="두 모형에서 지구에 도착하는 빛의 이동과 화면의 공간 눈금"></svg>
-      <section class="emission-zoom" id="emission-zoom" aria-labelledby="zoom-title" hidden>
-        <div class="zoom-heading"><h3 id="zoom-title">방출 지점 확대</h3><span>지구 방향 →</span></div>
-        <p class="zoom-unit">각 초신성이 빛을 낼 때 지구까지의 거리 · 억 광년</p>
-        <div class="zoom-track" id="zoom-track" aria-hidden="true"></div>
-        <div class="zoom-readings" id="zoom-readings"></div>
-        <p id="zoom-status" aria-live="polite"></p>
-      </section>
-    </section>
-    <section class="card area-card" id="area-card" aria-labelledby="area-title" hidden>
-      <div class="area-readings">
-        <h2 id="area-title">같은 시간 구간의 증가량</h2>
-        <p class="area-range" id="area-range"></p>
-        <dl class="area-values" id="area-values"></dl>
-      </div>
-      <div id="area-optics-slot"></div>
-      <label class="area-scrub" for="area-time">그래프를 칠한 범위 <output id="area-time-label" for="area-time" aria-live="off"></output>
-        <input id="area-time" type="range" min="0" max="1000" value="1000" aria-label="방출부터 오늘까지의 시간 구간">
-      </label>
     </section>
   </div>
+
+  <section class="card handout-card" id="handout-card" aria-labelledby="handout-title" hidden>
+    <div class="handout-figure">
+      <h2 id="handout-title">그래프 한 장으로 읽기 <span class="sub">등속 팽창으로 예상한 밝기와 비교한 Ia형 초신성 (보충 자료)</span></h2>
+      <svg id="handout-graph" viewBox="0 0 640 372" role="img"
+        aria-label="적색편이에 따라 등속 팽창 예상과의 밝기 차이를 나타낸 그래프. z 0.5 부근까지 0선 위로 올라갔다가 꺾여 내려오고, 약 86억 년 전에 0선을 지나 아래로 내려갑니다."></svg>
+    </div>
+    <div class="handout-info" id="handout-info" aria-live="polite"></div>
+  </section>
 
   <div class="lesson-result" id="lesson-result" hidden></div>
   <div class="result" id="result" hidden></div>
 
-  <p class="foot">우리 우주 모형은 물질 0.3, 암흑 에너지 0.7을 사용합니다. 두 모형의 현재 허블 상수는 70 km/s/Mpc입니다.
+  <p class="foot">우리 우주 모형은 물질 0.3, 암흑 에너지 0.7을 사용합니다. 등속 팽창은 늘 지금의 빠르기로 커지는, 물질이 없는 텅 빈 우주입니다(보충 자료 그래프의 기준). 두 모형의 현재 허블 상수는 70 km/s/Mpc입니다.
     <a href="https://chandra.harvard.edu/photo/2023/tycho/" target="_blank" rel="noreferrer">티코 초신성 잔해 · NASA/Chandra</a> · <a href="https://images.nasa.gov/details/as17-148-22727" target="_blank" rel="noreferrer">지구 · NASA/Apollo 17</a>
   </p>
 </main>

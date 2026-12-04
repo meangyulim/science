@@ -42,15 +42,22 @@ test('같은 배율로 늘리면 두 빛은 늘 같은 파장이고, 함께 지�
   }
 });
 
-test('평탄한 등속 기준에서는 최근 사례가 어둡고 초기 사례가 밝다', () => {
-  for (const [z, expected] of [[0.5, 0.8454], [1.5, 0.8087], [7, 1.0655]]) {
-    const { ours, coast, distanceRatio, fluxRatio } = compare(z);
-    near(ours.emit.luminosityMpc / coast.emit.luminosityMpc, distanceRatio, 1e-12);
-    near(fluxRatio, distanceRatio ** -2, 1e-12);
-    near(fluxRatio, expected, 0.0001);
+test('보충 자료 기준(텅 빈 등속 팽창): 가까운 초신성은 어둡고(+0.12등급), 약 86억 년 전에 0선을 지나 먼 초신성은 밝다', () => {
+  for (const [z, mag, flux] of [[0.5, 0.123, 0.893], [1.0, 0.061, 0.945], [1.5, -0.065, 1.062]]) {
+    const { deltaMag, fluxRatio } = compare(z);
+    near(deltaMag, mag, 0.002);
+    near(fluxRatio, flux, 0.002);
+    near(fluxRatio, 10 ** (-0.4 * deltaMag), 1e-12);
   }
-  near(EQUAL_BRIGHTNESS_Z, EQUAL_DISTANCE_Z, 1e-12);
-  near(compare(EQUAL_BRIGHTNESS_Z).deltaMag, 0, 1e-12);
+  // 곡선의 꼭대기는 가까운 초신성(z ≈ 0.5) 부근이고, 0선을 지나는 곳은 가속이 시작된 때(약 61억 년 전)와 다르다
+  assert.ok(compare(0.5).deltaMag > compare(0.3).deltaMag && compare(0.5).deltaMag > compare(0.7).deltaMag);
+  near(EQUAL_BRIGHTNESS_Z, 1.259, 0.002);
+  near(timeOfZ(EQUAL_BRIGHTNESS_Z), 86.1, 0.3);
+  near(compare(EQUAL_BRIGHTNESS_Z).deltaMag, 0, 1e-9);
+  assert.ok(EQUAL_BRIGHTNESS_Z > TRANSITION_Z + 0.5);
+  // 빛을 낸 곳은 86억 ~ 124억 년 전 사이에서 여전히 더 멀지만, 기준 우주가 빛을 더 넓게 퍼뜨려 더 밝게 보인다
+  assert.ok(compare(1.5).distanceRatio > 1 && compare(1.5).fluxRatio > 1);
+  assert.ok(EQUAL_DISTANCE_Z > EQUAL_BRIGHTNESS_Z);
 });
 
 import { journeyAtTime, aAtTime } from '../sims/redshift-lab/js/journey.js';

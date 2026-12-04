@@ -1,9 +1,12 @@
 // 두 우주에서 같은 적색편이로 도착하는 빛의 그래프와 이동을 그린다.
 import {
   aAtTime, compare, journeyAtTime, OURS_HISTORY, speedAtTime, zAtTime, timeOfZ,
-  TRANSITION_Z, EQUAL_SPEED_Z, UNIVERSES,
-} from './journey.js?v=20261203';
-import { drawOptics, EMITTED_NM, emitDistance, emitTime, lessonResult, nm, SCENES, springScale } from './lesson.js?v=20261203c';
+  TRANSITION_Z, EQUAL_SPEED_Z, EQUAL_BRIGHTNESS_Z, UNIVERSES,
+} from './journey.js?v=20261204';
+import {
+  drawOptics, EMITTED_NM, emitDistance, emitTime, handoutInfo, HANDOUT_STOPS, LESSON_Z,
+  lessonResult, nm, SCENES, springScale, TRANSITION_TIME, ZERO_TIME,
+} from './lesson.js?v=20261204';
 import { createSpringScene } from './spring-scene.js';
 
 const NS = 'http://www.w3.org/2000/svg';
@@ -26,15 +29,17 @@ const C = { ours: '#83d9ee', coast: '#f0bd7e', slow: '#ff8fb5', fast: '#7fb2ff',
 const T_ACC = timeOfZ(TRANSITION_Z);
 const T_EQV = timeOfZ(EQUAL_SPEED_Z);
 const T_MAX = 130;
+const LESSON_T_MAX = 80;               // 수업의 우주 크기 그래프: 최근 80억 년만 크게
+const SPRING_REST = 4, SPRING_STRETCH = 6;   // 고리 간격 4 cm → 6 cm (1.5배)
 const EPS = 1e-9;
 const MODELS = Object.keys(UNIVERSES);
 const st = { mode: 'lesson', scene: 0, t: 50, T: 0, play: null, view: 'speed', speed: 1 };
 const scene = () => SCENES[st.scene];
 const isLesson = () => st.mode === 'lesson';
-const showDistances = () => !isLesson() || ['distance', 'brightness'].includes(scene().id);
+const showDistances = () => !isLesson() || scene().id === 'distance';
 let explorerState;
 let CPS = [];
-let K, G, R;
+let K, G, R, HG;
 
 function waveColor(nm) {
   let r = 0, g = 0, b = 0;
@@ -51,22 +56,24 @@ function waveColor(nm) {
   return `rgb(${c(r)},${c(g)},${c(b)})`;
 }
 
-function graphFrame(svg, tall, H, yr, yTicks, yLabel) {
+function graphFrame(svg, tall, H, { tMax, yr, yTicks, yLabel }) {
   clear(svg);
   svg.setAttribute('viewBox', `0 0 640 ${H}`);
   const box = tall ? { l: 86, r: 620, t: 84, b: 430 } : { l: 58, r: 622, t: 47, b: 212 };
-  const xs = lin(T_MAX, 0, box.l, box.r), ys = lin(yr[0], yr[1], box.b, box.t);
+  const xs = lin(tMax, 0, box.l, box.r), ys = lin(yr[0], yr[1], box.b, box.t);
   const defs = el('defs', {}, svg);
-  const xA = xs(T_ACC);
+  const xA = xs(T_ACC), yEra = box.t - (tall ? 46 : 32);
+  const roomy = xA - box.l > 7.4 * (tall ? 22 : 15);
   el('rect', { x: box.l, y: box.t, width: xA - box.l, height: box.b - box.t, fill: '#6b9a10', opacity: 0.1 }, svg);
   el('rect', { x: xA, y: box.t, width: box.r - xA, height: box.b - box.t, fill: '#d6336c', opacity: 0.1 }, svg);
-  el('text', { x: (box.l + xA) / 2, y: box.t - (tall ? 46 : 32), 'text-anchor': 'middle', class: 't-m', fill: C.decel }, svg, '감속 팽창 시기');
-  el('text', { x: (xA + box.r) / 2, y: box.t - (tall ? 46 : 32), 'text-anchor': 'middle', class: 't-m', fill: C.accel }, svg, '가속 팽창 시기');
+  el('text', { x: (box.l + xA) / 2, y: yEra, 'text-anchor': 'middle', class: 't-m', fill: C.decel }, svg, roomy ? '감속 팽창 시기' : '감속');
+  el('text', { x: (xA + box.r) / 2, y: yEra, 'text-anchor': 'middle', class: 't-m', fill: C.accel }, svg, '가속 팽창 시기');
   for (const v of yTicks) {
     el('line', { x1: box.l, x2: box.r, y1: ys(v), y2: ys(v), stroke: '#29334a' }, svg);
     el('text', { x: box.l - 8, y: ys(v) + 5, 'text-anchor': 'end', class: 't-s', fill: C.mute }, svg, String(v));
   }
-  for (const t of tall ? [120, 80, 40, 0] : [120, 100, 80, 60, 40, 20, 0]) {
+  const ticks = tMax > 100 ? (tall ? [120, 80, 40, 0] : [120, 100, 80, 60, 40, 20, 0]) : [80, 60, 40, 20, 0];
+  for (const t of ticks) {
     el('line', { x1: xs(t), x2: xs(t), y1: box.b, y2: box.b + 6, stroke: C.mute }, svg);
     el('text', { x: xs(t), y: box.b + (tall ? 30 : 15), 'text-anchor': t === 0 ? 'end' : 'middle', class: 't-s', fill: C.mute }, svg, t ? `${t}억 년 전` : '지금');
   }
@@ -79,34 +86,27 @@ function graphFrame(svg, tall, H, yr, yTicks, yLabel) {
 
 function buildSpeed() {
   const svg = $('speed'), tall = small(), H = tall ? 508 : 248;
-  const { box, xs, ys, defs, xA } = graphFrame(svg, tall, H, [0, 1.8], [0, 0.5, 1, 1.5], '팽창 속도 (현재 = 1)');
+  const { box, xs, ys, defs, xA } = graphFrame(svg, tall, H, { tMax: T_MAX, yr: [0, 1.8], yTicks: [0, 0.5, 1, 1.5], yLabel: '팽창 속도 (현재 = 1)' });
   const pts = OURS_HISTORY.filter((p, i) => p.t < T_MAX && i % 3 === 0).map((p) => [xs(p.t), ys(p.v)]);
   pts.push([xs(T_MAX), ys(speedAtTime(T_MAX))]);
   const yc = ys(1), y0 = ys(0);
   const plot = el('g', { 'clip-path': 'url(#plot-box)' }, svg);
-  const common = isLesson() && scene().id === 'common-time';
-  const fillArea = !isLesson() || common || scene().id === 'duration';
-  if (showDistances()) {
-    const gap = pathOf([...pts, [box.l, yc], [box.r, yc]]) + 'Z';
-    const above = el('clipPath', { id: 'above' }, defs);
-    const below = el('clipPath', { id: 'below' }, defs);
-    el('rect', { x: box.l, y: box.t, width: box.r - box.l, height: yc - box.t }, above);
-    el('rect', { x: box.l, y: yc, width: box.r - box.l, height: box.b - yc }, below);
-    el('path', { d: gap, fill: C.slow, opacity: 0.35, 'clip-path': 'url(#below)' }, plot);
-    el('path', { d: gap, fill: C.fast, opacity: 0.35, 'clip-path': 'url(#above)' }, plot);
-  }
+  const gap = pathOf([...pts, [box.l, yc], [box.r, yc]]) + 'Z';
+  const above = el('clipPath', { id: 'above' }, defs);
+  const below = el('clipPath', { id: 'below' }, defs);
+  el('rect', { x: box.l, y: box.t, width: box.r - box.l, height: yc - box.t }, above);
+  el('rect', { x: box.l, y: yc, width: box.r - box.l, height: box.b - yc }, below);
+  el('path', { d: gap, fill: C.slow, opacity: 0.35, 'clip-path': 'url(#below)' }, plot);
+  el('path', { d: gap, fill: C.fast, opacity: 0.35, 'clip-path': 'url(#above)' }, plot);
 
-  let rO, rC, eO, eC;
-  if (fillArea) {
-    const hatch = el('pattern', { id: 'hatch', width: 9, height: 9, patternUnits: 'userSpaceOnUse', patternTransform: 'rotate(45)' }, defs);
-    el('line', { x1: 0, y1: 0, x2: 0, y2: 9, stroke: C.coast, 'stroke-width': 3, opacity: 0.6 }, hatch);
-    const clipArea = el('clipPath', { id: 'area-ours' }, defs);
-    rO = el('rect', { y: box.t, width: 0, height: box.b - box.t }, clipArea);
-    el('path', { d: pathOf([...pts, [box.l, y0], [box.r, y0]]) + 'Z', fill: C.ours, opacity: 0.26, 'clip-path': 'url(#area-ours)' }, plot);
-    rC = el('rect', { y: yc, height: y0 - yc, width: 0, fill: 'url(#hatch)', stroke: C.coast, 'stroke-width': 1.2, 'stroke-dasharray': '4 3' }, plot);
-    eO = el('line', { y1: box.t, y2: box.b, stroke: common ? C.gold : C.ours, 'stroke-width': 1.5, 'stroke-dasharray': '4 4' }, plot);
-    if (!common) eC = el('line', { y1: box.t, y2: box.b, stroke: C.coast, 'stroke-width': 1.5, 'stroke-dasharray': '4 4' }, plot);
-  }
+  const hatch = el('pattern', { id: 'hatch', width: 9, height: 9, patternUnits: 'userSpaceOnUse', patternTransform: 'rotate(45)' }, defs);
+  el('line', { x1: 0, y1: 0, x2: 0, y2: 9, stroke: C.coast, 'stroke-width': 3, opacity: 0.6 }, hatch);
+  const clipArea = el('clipPath', { id: 'area-ours' }, defs);
+  const rO = el('rect', { y: box.t, width: 0, height: box.b - box.t }, clipArea);
+  el('path', { d: pathOf([...pts, [box.l, y0], [box.r, y0]]) + 'Z', fill: C.ours, opacity: 0.26, 'clip-path': 'url(#area-ours)' }, plot);
+  const rC = el('rect', { y: yc, height: y0 - yc, width: 0, fill: 'url(#hatch)', stroke: C.coast, 'stroke-width': 1.2, 'stroke-dasharray': '4 3' }, plot);
+  const eO = el('line', { y1: box.t, y2: box.b, stroke: C.ours, 'stroke-width': 1.5, 'stroke-dasharray': '4 4' }, plot);
+  const eC = el('line', { y1: box.t, y2: box.b, stroke: C.coast, 'stroke-width': 1.5, 'stroke-dasharray': '4 4' }, plot);
 
   el('line', { x1: box.l, x2: box.r, y1: yc, y2: yc, stroke: C.coast, 'stroke-width': 2.5, 'stroke-dasharray': '7 5' }, plot);
   el('path', { d: pathOf(pts), stroke: C.ours, 'stroke-width': 3, fill: 'none' }, plot);
@@ -114,43 +114,67 @@ function buildSpeed() {
   el('circle', { cx: xs(T_EQV), cy: yc, r: 4, fill: '#fff' }, plot);
   const dO = el('circle', { r: 6, fill: C.ours, stroke: '#0b1326', 'stroke-width': 2 }, svg);
   const dC = el('circle', { r: 6, fill: C.coast, stroke: '#0b1326', 'stroke-width': 2 }, svg);
-  G = { xs, ys, common, fillArea, rO, rC, eO, eC, dO, dC };
+  G = { xs, ys, rO, rC, eO, eC, dO, dC };
 }
 
 function buildSize() {
   const svg = $('speed'), tall = small(), H = tall ? 508 : 248;
-  const { box, xs, ys } = graphFrame(svg, tall, H, [0, 1.08], [0, 0.25, 0.5, 0.75, 1], '거리 눈금 (오늘 = 1)');
+  const lesson = isLesson(), tMax = lesson ? LESSON_T_MAX : T_MAX;
+  const { box, xs, ys } = graphFrame(svg, tall, H, lesson
+    ? { tMax, yr: [0.4, 1.06], yTicks: [0.5, 0.75, 1], yLabel: '우주 크기 (오늘 = 1)' }
+    : { tMax, yr: [0, 1.08], yTicks: [0, 0.25, 0.5, 0.75, 1], yLabel: '우주 크기 (오늘 = 1)' });
   const a = K.ours.emit.scale;
-  const pts = OURS_HISTORY.filter((p, i) => p.t < T_MAX && i % 3 === 0).map((p) => [xs(p.t), ys(1 / (1 + p.z))]);
-  pts.push([xs(T_MAX), ys(aAtTime('ours', T_MAX / 10))]);
-  el('line', { x1: box.l, y1: ys(aAtTime('coast', T_MAX / 10)), x2: box.r, y2: ys(1),
-    stroke: C.coast, 'stroke-width': 2.5, 'stroke-dasharray': '7 5' }, svg);
+  const pts = OURS_HISTORY.filter((p, i) => p.t < tMax && i % 3 === 0).map((p) => [xs(p.t), ys(1 / (1 + p.z))]);
+  pts.push([xs(tMax), ys(aAtTime('ours', tMax / 10))]);
+  el('line', { x1: box.l, y1: ys(aAtTime('coast', tMax / 10)), x2: box.r, y2: ys(1),
+    stroke: C.coast, 'stroke-width': 2.5, 'stroke-dasharray': '7 5', 'clip-path': 'url(#plot-box)' }, svg);
   el('path', { d: pathOf(pts), stroke: C.ours, 'stroke-width': 3, fill: 'none', 'clip-path': 'url(#plot-box)' }, svg);
 
-  const y = ys(a);
+  // 금색: 빛이 출발할 때의 크기 → 오늘의 크기 1 (파장도 같은 배율로 늘어난다)
+  const y = ys(a), y1 = ys(1);
   el('line', { x1: box.l, x2: box.r, y1: y, y2: y, stroke: C.gold, 'stroke-width': 1.5, 'stroke-dasharray': '5 4' }, svg);
-  el('text', { x: box.r - 8, y: y - 9, 'text-anchor': 'end', class: 't-m', fill: C.gold }, svg, `방출할 때의 눈금 ${a.toFixed(2)}`);
-  el('circle', { cx: box.r, cy: ys(1), r: 5, fill: C.gold }, svg);
-  el('text', { x: box.r - 7, y: ys(1) - 11, 'text-anchor': 'end', class: 't-s', fill: C.gold }, svg, '오늘 1.00');
+  // 자유 탐구: 오른쪽은 곡선이 금색 선 위에 있으므로, 공간이 있으면 선 아래에 적는다
+  const under = a > 0.3;
+  el('text', lesson ? { x: box.l + 8, y: y - 9, class: 't-m', fill: C.gold }
+    : { x: box.r - 8, y: under ? y + (tall ? 30 : 20) : y - 9, 'text-anchor': 'end', class: 't-m', fill: C.gold },
+    svg, `출발할 때 크기 ${a.toFixed(2)}`);
+  el('circle', { cx: box.r, cy: y1, r: 5, fill: C.gold }, svg);
+  el('text', { x: box.r - 7, y: y1 - 11, 'text-anchor': 'end', class: 't-s', fill: C.gold }, svg, '오늘 1');
+  if (lesson) {
+    const xb = box.r - (tall ? 14 : 10);
+    el('path', { d: `M ${xb} ${y} V ${y1 + 9} M ${xb - 5} ${y1 + 15} L ${xb} ${y1 + 6} L ${xb + 5} ${y1 + 15}`, stroke: C.gold, 'stroke-width': 2, fill: 'none' }, svg);
+    el('text', { x: xb - 8, y: (y + y1) / 2 + 6, 'text-anchor': 'end', class: 't-m', fill: C.gold }, svg, `${(1 + K.z).toFixed(1)}배`);
+  }
 
+  // 수업: 걸린 시간 막대가 빛이 출발한 때부터 지금까지 자란다. 자유 탐구: 출발한 때만 표시
+  // 자유 탐구는 곡선이 지나지 않는 위쪽에 출발한 때를 적는다. 글자를 점선 왼쪽에 쓸 때는 오른쪽 점선(나중에 출발)을
+  // 윗줄에 두어 글자가 다른 점선을 가로지르지 않게 한다.
+  const bars = [], leftLabels = xs(emitTime(K.ours)) - box.l > (tall ? 170 : 110);
   MODELS.forEach((key, i) => {
     const t = emitTime(K[key]), x = xs(t), color = C[key];
-    const labelY = box.b - (tall ? 16 + i * 30 : 14 + i * 22);
+    const row = leftLabels ? MODELS.length - 1 - i : i;
+    const yb = lesson ? box.b - (tall ? 24 + i * 50 : 16 + i * 29) : box.t + (tall ? 28 + row * 34 : 18 + row * 22);
     el('circle', { cx: x, cy: y, r: 5.5, fill: color }, svg);
-    el('path', { d: `M ${x} ${y} V ${labelY}`, stroke: color, 'stroke-width': 1.2, 'stroke-dasharray': '3 4', opacity: 0.8 }, svg);
-    el('text', { x: x + 8, y: labelY, class: 't-s', fill: color }, svg, `${t.toFixed(1)}억 년 전`);
+    el('path', { d: `M ${x} ${y} V ${yb}`, stroke: color, 'stroke-width': 1.2, 'stroke-dasharray': '3 4', opacity: 0.8 }, svg);
+    if (!lesson) {
+      el('text', { x: leftLabels ? x - 8 : x + 8, y: yb, 'text-anchor': leftLabels ? 'end' : 'start', class: 't-s', fill: color }, svg, `${t.toFixed(1)}억 년 전`);
+      return;
+    }
+    const line = el('line', { x1: x, x2: x, y1: yb, y2: yb, stroke: color, 'stroke-width': tall ? 6 : 4, 'stroke-linecap': 'round' }, svg);
+    const text = el('text', { x: x + 8, y: yb - (tall ? 12 : 8), class: 't-s', fill: color }, svg, '');
+    bars.push({ key, t, x, line, text });
   });
   const dO = el('circle', { r: 6, fill: C.ours, stroke: '#0b1326', 'stroke-width': 2 }, svg);
   const dC = el('circle', { r: 6, fill: C.coast, stroke: '#0b1326', 'stroke-width': 2 }, svg);
-  G = { xs, ys, dO, dC };
+  G = { xs, ys, dO, dC, bars };
 }
 
 function buildGraph() {
   const size = st.view === 'size';
   $('graph-title').textContent = size ? '시간에 따른 우주 크기' : '시간에 따른 팽창 속도';
   $('speed').setAttribute('aria-label', size
-    ? '두 모형이 각각의 방출 시각에 같은 거리 눈금에서 시작하여 오늘의 눈금 1에 도달하는 그래프'
-    : '우리 우주는 청록색 곡선, 평탄한 등속 팽창은 주황색 가로선으로 표시한 팽창 속도 그래프');
+    ? '두 우주의 크기가 시간에 따라 커지는 그래프. 빛이 출발할 때의 크기에서 오늘의 크기 1이 될 때까지 걸린 시간을 비교합니다.'
+    : '우리 우주는 청록색 곡선, 등속 팽창은 주황색 가로선으로 표시한 팽창 속도 그래프');
   document.querySelectorAll('#view [data-view]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.view === st.view)));
   if (size) buildSize();
   else buildSpeed();
@@ -160,7 +184,7 @@ function makeCps() {
   const emits = MODELS.map((key) => ({ key, T: K[key].emit.lookbackGyr })).sort((a, b) => b.T - a.T);
   CPS = [...emits, { T: 0 }];
   $('cps').innerHTML = CPS.map((c, i) => {
-    const text = c.key ? `${i === 0 ? '①' : '②'} ${c.key === 'ours' ? '우리 우주' : '평탄한 등속'} 방출` : '③ 오늘 도착';
+    const text = c.key ? `${i === 0 ? '①' : '②'} ${UNIVERSES[c.key].name} 빛 출발` : '③ 오늘 도착';
     const time = c.key ? ` <small>${(10 * c.T).toFixed(1)}억 년 전</small>` : '';
     return `<button type="button" class="cp" data-i="${i}">${text}${time}</button>`;
   }).join('');
@@ -171,115 +195,10 @@ const cpAt = () => CPS.find((c) => Math.abs(c.T - st.T) < EPS);
 const nextCp = () => CPS.find((c) => c.T < st.T - EPS);
 const prevCp = () => CPS.findLast((c) => c.T > st.T + EPS);
 
-function showEmissionZoom() {
-  return isLesson() && showDistances() && K.z === 7;
-}
-
-function buildEmissionZoom() {
-  cancelZoomMotion();
-  const panel = $('emission-zoom');
-  panel.hidden = !showEmissionZoom();
-  if (panel.hidden) return;
-  const low = Math.floor(Math.min(...MODELS.map(dist)) * 2) / 2;
-  const high = Math.ceil(Math.max(...MODELS.map(dist)) * 2) / 2;
-  const percent = (distance) => 10 + 80 * (high - distance) / (high - low);
-  const ticks = Array.from({ length: Math.round((high - low) * 2) + 1 }, (_, i) => high - i / 2);
-
-  const track = $('zoom-track');
-  track.innerHTML = '<span class="zoom-axis" id="zoom-axis"></span>' + ticks.map((distance) =>
-    `<span class="zoom-tick">${distance.toFixed(1)}</span>`
-  ).join('') + MODELS.map((key) =>
-    `<span class="zoom-marker model-${key}" data-zoom-key="${key}" hidden></span>`
-  ).join('');
-  R.zoom = {
-    expanded: undefined,
-    markers: Object.fromEntries(MODELS.map((key) => [key, {
-      element: track.querySelector(`[data-zoom-key="${key}"]`),
-      target: percent(dist(key)),
-    }])),
-    ticks: Array.from(track.querySelectorAll('.zoom-tick'), (element, i) => ({ element, target: percent(ticks[i]) })),
-  };
-  $('zoom-readings').innerHTML = MODELS.slice().sort((a, b) => dist(b) - dist(a)).map((key) => {
-    const farther = dist(key) > dist(key === 'ours' ? 'coast' : 'ours');
-    return `<div class="zoom-reading model-${key}" data-zoom-label="${key}">
-      <span>${UNIVERSES[key].name}</span><strong>${dist(key).toFixed(1)}<small>억 광년</small></strong>
-      <span class="zoom-order">${farther ? '지구에서 더 멀리' : '지구에 더 가까이'}</span>
-    </div>`;
-  }).join('');
-  $('zoom-status').textContent = '';
-}
-
-let zoomMotion;
-
-function cancelZoomMotion() {
-  const motion = zoomMotion;
-  zoomMotion = undefined;
-  motion?.forEach((animation) => animation.cancel());
-}
-
-function placeEmissionZoom(expanded) {
-  const zoom = R.zoom;
-  if (zoom.expanded === expanded) return;
-  const wasCompressed = zoom.expanded === false;
-  zoom.expanded = expanded;
-  cancelZoomMotion();
-
-  const track = $('zoom-track');
-  const span = Math.abs(R.lanes[0].startX - R.lanes[1].startX) * $('race').getBoundingClientRect().width / 640;
-  const targetGap = Math.abs(zoom.markers.ours.target - zoom.markers.coast.target) / 100 * track.clientWidth;
-  const scale = targetGap ? Math.min(1, span / targetGap) : 1;
-  const compressed = (left) => 50 + (left - 50) * scale;
-  const items = [...Object.values(zoom.markers), ...zoom.ticks];
-  const axis = $('zoom-axis');
-  axis.style.transform = expanded ? 'scaleX(1)' : `scaleX(${scale})`;
-  for (const { element, target } of items) {
-    element.style.left = `${expanded ? target : compressed(target)}%`;
-  }
-  track.classList.toggle('is-expanded', expanded);
-  if (!expanded || !wasCompressed) return;
-
-  const options = { duration: 1050, easing: 'cubic-bezier(.26,.68,.25,1)' };
-  const motion = items.map(({ element, target }) => element.animate([
-    { left: `${compressed(target)}%` },
-    { left: `${target}%` },
-  ], options));
-  motion.push(axis.animate([{ transform: `scaleX(${scale})` }, { transform: 'scaleX(1)' }], options));
-  zoomMotion = motion;
-  refreshCueControls();
-  Promise.allSettled(motion.map((animation) => animation.finished)).then(() => {
-    if (zoomMotion !== motion) return;
-    zoomMotion = undefined;
-    update();
-    refreshCueControls();
-  });
-}
-
-function updateEmissionZoom(live, at) {
-  if ($('emission-zoom').hidden) return;
-  const waiting = MODELS.filter((key) => live[key].phase === 'waiting');
-  placeEmissionZoom(waiting.length === 0);
-  for (const key of MODELS) {
-    const pending = waiting.includes(key);
-    const marker = $('zoom-track').querySelector(`[data-zoom-key="${key}"]`);
-    const label = $('zoom-readings').querySelector(`[data-zoom-label="${key}"]`);
-    marker.hidden = pending;
-    marker.classList.toggle('is-live', at?.key === key);
-    label.classList.toggle('is-waiting', pending);
-    label.classList.toggle('is-live', at?.key === key);
-    label.querySelector('strong').hidden = pending;
-    label.querySelector('.zoom-order').hidden = pending || waiting.length > 0 || Boolean(zoomMotion);
-  }
-  const difference = Math.abs(dist('coast') - dist('ours')).toFixed(1);
-  const message = waiting.length
-    ? `${UNIVERSES[waiting[0]].name}의 초신성이 방출하면 두 번째 위치도 표시됩니다.`
-    : zoomMotion ? '방출 위치 사이의 간격을 확대하는 중입니다.' : `두 방출 위치의 거리 차이는 약 ${difference}억 광년입니다.`;
-  if ($('zoom-status').textContent !== message) $('zoom-status').textContent = message;
-}
-
 function buildRace() {
   const svg = $('race'); clear(svg);
-  const tall = small(), distances = showDistances();
-  const H = showEmissionZoom() ? (tall ? 415 : 215) : distances ? (tall ? 540 : 262) : (tall ? 440 : 226);
+  const tall = small(), distances = showDistances(), ruler = distances && !isLesson();
+  const H = ruler ? (tall ? 540 : 262) : (tall ? 440 : 226);
   svg.setAttribute('viewBox', `0 0 640 ${H}`);
   const xE = 596, x0 = 40, rE = tall ? 18 : 12;
   const chiMax = Math.max(K.ours.emit.comovingMpc, K.coast.emit.comovingMpc);
@@ -296,9 +215,9 @@ function buildRace() {
       el('stop', { offset, 'stop-color': color, 'stop-opacity': opacity }, halo);
     }
   }
-  const lanes = [['coast', '평탄한 등속 팽창', C.coast, tall ? 120 : 68], ['ours', '우리 우주', C.ours, tall ? 306 : 165]].map(([key, name, color, y]) => {
-    const j = K[key];
-    el('text', { x: 14, y: y - (tall ? 62 : 35), class: 't-m', fill: color }, svg, name);
+  const lanes = [['coast', tall ? 120 : 68], ['ours', tall ? 306 : 165]].map(([key, y]) => {
+    const j = K[key], color = C[key];
+    el('text', { x: 14, y: y - (tall ? 62 : 35), class: 't-m', fill: color }, svg, UNIVERSES[key].name);
     const tTxt = el('text', { x: 626, y: y - (tall ? 62 : 35), 'text-anchor': 'end', class: 't-s', fill: C.mute }, svg, '');
     // 공간 눈금: 공간에 붙어 함께 벌어진다
     const tg = el('g', {}, svg), step = chiMax / 10;
@@ -329,11 +248,10 @@ function buildRace() {
     const wTxt = el('text', { y: y - (tall ? 36 : 18), 'text-anchor': 'middle', class: 't-s', fill: C.gold }, svg, '');
     return { key, j, y, color, tTxt, tg, trail, flash, snHalo, sn, waveHalo, wave, wTxt, startX, emitG, bTxt };
   });
-  // 아래 자: 빛을 낸 순간 지구까지 거리. 차이가 작아도 보이도록 두 점 사이만 늘려 그린다 (배율 표시)
   const clock = el('text', { x: 320, y: tall ? 30 : 15, 'text-anchor': 'middle', class: 't-m', fill: '#fff' }, svg, '');
   R = { lanes, xE, S, clock, marks: {} };
-  buildEmissionZoom();
-  if (!distances || showEmissionZoom()) return;
+  if (!ruler) return;
+  // 아래 자(자유 탐구): 빛을 낸 순간 지구까지 거리. 차이가 작아도 보이도록 두 점 사이만 늘려 그린다 (배율 표시)
   const [c, o] = lanes, pct = (K.distanceRatio - 1) * 100, diff = Math.abs(dist('ours') - dist('coast'));
   const gapPx = Math.abs(o.startX - c.startX), mid = (o.startX + c.startX) / 2;
   const zoom = gapPx >= 120 ? 1 : [2, 5, 10, 20, 50, 100, 200].find((m) => gapPx * m >= 120) || 200;
@@ -356,56 +274,47 @@ function buildRace() {
   Object.assign(R, { marks, diffTxt, diffLine });
 }
 
+function updateBars(live) {
+  const t = 10 * st.T;
+  for (const bar of G.bars) {
+    const now = live[bar.key], name = UNIVERSES[bar.key].name;
+    const waiting = now.phase === 'waiting', elapsed = bar.t - t;
+    bar.line.setAttribute('x2', waiting ? bar.x : G.xs(Math.max(0, t)));
+    bar.line.setAttribute('opacity', waiting ? 0 : 1);
+    bar.text.textContent = waiting ? ''
+      : now.phase === 'arrived' ? `${name} ${bar.t.toFixed(1)}억 년 걸림`
+      : elapsed < 0.05 ? `${name} 빛 출발 (${bar.t.toFixed(1)}억 년 전)`
+      : `${name} ${elapsed.toFixed(1)}억 년째`;
+  }
+}
+
 function updateGraph(live) {
-  const speed = st.view === 'speed';
-  const commonStart = K.ours.emit.lookbackGyr;
+  const speed = st.view === 'speed', t = 10 * st.T;
   const increases = {};
 
   for (const key of MODELS) {
     const j = K[key], now = live[key], waiting = now.phase === 'waiting';
     const dot = key === 'ours' ? G.dO : G.dC;
-    const t = 10 * st.T;
     dot.setAttribute('cx', G.xs(t));
     dot.setAttribute('cy', G.ys(speed ? (key === 'ours' ? speedAtTime(t) : 1) : now.a));
     dot.setAttribute('opacity', waiting || (!speed && t === 0) ? 0 : 1);
 
-    if (speed && G.fillArea) {
-      const start = G.common ? commonStart : j.emit.lookbackGyr;
-      const startX = G.xs(10 * start);
+    if (speed) {
+      const startX = G.xs(10 * j.emit.lookbackGyr);
       const rect = key === 'ours' ? G.rO : G.rC;
       const line = key === 'ours' ? G.eO : G.eC;
       rect.setAttribute('x', startX);
       rect.setAttribute('width', Math.max(0, G.xs(t) - startX));
-      if (line) {
-        line.setAttribute('x1', startX);
-        line.setAttribute('x2', startX);
-      }
-      const initialScale = G.common ? aAtTime(key, start) : j.emit.scale;
-      increases[key] = Math.max(0, now.a - initialScale);
+      line.setAttribute('x1', startX);
+      line.setAttribute('x2', startX);
+      increases[key] = Math.max(0, now.a - j.emit.scale);
     }
   }
 
-  const label = $('graph-note');
-  if (!speed) {
-    label.textContent = '곡선이 가파를수록 거리 눈금이 더 빠르게 늘어납니다.';
-  } else if (G.common) {
-    label.textContent = '곡선 아래 넓이는 거리 눈금의 증가량에 비례합니다.';
-    $('area-time').value = Math.round((1 - st.T / commonStart) * 1000);
-    $('area-time-label').textContent = st.T < EPS ? '오늘' : `${(10 * st.T).toFixed(1)}억 년 전까지`;
-    const gap = clamp(10 * live.ours.a, 4, 10);
-    $('spring-factor').textContent = `${springScale(gap)}배`;
-    drawOptics($('spring-diagram'), gap);
-    $('area-range').textContent = `${(10 * commonStart).toFixed(1)}억 년 전부터 오늘까지`;
-    $('area-values').innerHTML = MODELS.map((key) => {
-      const before = aAtTime(key, commonStart).toFixed(2);
-      return `<div><dt class="model-${key}">${UNIVERSES[key].name}<span class="area-scale-caption">거리 눈금 ${before} → ${live[key].a.toFixed(2)}</span></dt>
-        <dd class="model-${key}">${increases[key].toFixed(2)}</dd></div>`;
-    }).join('');
-  } else if (G.fillArea) {
-    label.textContent = `거리 눈금 증가량 · 우리 우주 ${increases.ours.toFixed(2)} · 평탄한 등속 ${increases.coast.toFixed(2)}`;
-  } else {
-    label.textContent = '분홍은 우리 우주가 등속보다 느린 구간, 파랑은 더 빠른 구간입니다.';
-  }
+  if (!speed) updateBars(live);
+  $('graph-note').textContent = speed
+    ? `색칠한 넓이 = 빛이 출발한 뒤 우주가 커진 양 · 우리 우주 ${increases.ours.toFixed(2)} · 등속 팽창 ${increases.coast.toFixed(2)}`
+    : '곡선의 기울기가 우주가 커지는 빠르기입니다. 오늘(오른쪽 끝)은 두 우주의 빠르기가 같습니다.';
 }
 
 function updateRace(live) {
@@ -446,24 +355,23 @@ function updateRace(live) {
     lane.bTxt.setAttribute('class', at?.key === lane.key ? 't-m' : 't-s');
     R.marks[lane.key]?.setAttribute('opacity', waiting ? 0 : 1);
 
-    if (waiting) lane.tTxt.textContent = `${(10 * (st.T - te)).toFixed(1)}억 년 뒤 방출`;
+    if (waiting) lane.tTxt.textContent = `${(10 * (st.T - te)).toFixed(1)}억 년 뒤 빛 출발`;
     else if (now.phase === 'arrived') lane.tTxt.textContent = `${(10 * te).toFixed(1)}억 년 걸려 도착`;
     else if (now.elapsedGyr < EPS) lane.tTxt.textContent = '빛을 내는 순간';
-    else lane.tTxt.textContent = `방출 뒤 ${(10 * now.elapsedGyr).toFixed(1)}억 년`;
+    else lane.tTxt.textContent = `출발 뒤 ${(10 * now.elapsedGyr).toFixed(1)}억 년`;
   }
   const both = MODELS.every((key) => live[key].phase !== 'waiting');
   R.diffTxt?.setAttribute('opacity', both ? 1 : 0);
   R.diffLine?.setAttribute('opacity', both ? 1 : 0);
-  updateEmissionZoom(live, at);
   const stop = CPS.indexOf(at);
   R.clock.textContent = st.T === 0 ? '오늘 · 같은 파장으로 도착'
-    : stop >= 0 ? `${stop === 0 ? '첫 방출' : '두 번째 방출'} · ${(10 * st.T).toFixed(1)}억 년 전`
-    : `공통 시계 · 약 ${(10 * st.T).toFixed(1)}억 년 전`;
+    : stop >= 0 ? `${stop === 0 ? '첫 번째 빛 출발' : '두 번째 빛 출발'} · ${(10 * st.T).toFixed(1)}억 년 전`
+    : `같은 시계 · 약 ${(10 * st.T).toFixed(1)}억 년 전`;
 }
 
 function updateExplore(live) {
   const table = `<table class="tbl">
-    <thead><tr><th scope="col">우주 모형</th><th scope="col">빛을 낸 순간 지구까지</th><th scope="col">방출 뒤 흐른 시간</th>
+    <thead><tr><th scope="col">우주 모형</th><th scope="col">빛을 낸 순간 지구까지</th><th scope="col">출발 뒤 흐른 시간</th>
     <th scope="col">빛의 속력 × 시간</th><th scope="col">파장</th></tr></thead>
     <tbody>${MODELS.map((key) => {
       const now = live[key];
@@ -474,14 +382,18 @@ function updateExplore(live) {
       return `<tr><th scope="row" class="model-${key}">${UNIVERSES[key].name}</th>${cells}</tr>`;
     }).join('')}</tbody>
   </table>`;
-  let explanation = '시점을 차례로 눌러 두 모형의 방출과 도착을 확인해 보세요.';
+  let explanation = '시점을 차례로 눌러 두 모형의 빛이 출발하고 도착하는 모습을 확인해 보세요.';
   if (st.T === 0) {
     const distance = (100 * Math.abs(K.distanceRatio - 1)).toFixed(1);
     const brightness = (100 * Math.abs(K.fluxRatio - 1)).toFixed(1);
-    const far = K.distanceRatio > 1;
-    const result = Math.abs(K.distanceRatio - 1) < 0.0005
-      ? '두 모형의 방출 거리와 예상 밝기가 거의 같습니다.'
-      : `우리 우주에서는 초신성이 약 <b>${distance}% ${far ? '더 멀리서' : '더 가까이서'}</b> 빛을 냅니다. 같은 밝기로 빛을 냈다면 오늘 약 <b>${brightness}% ${far ? '더 어둡게' : '더 밝게'}</b> 보입니다.`;
+    const far = K.distanceRatio > 1, dimmer = K.fluxRatio < 1;
+    let result = Math.abs(K.distanceRatio - 1) < 0.0005
+      ? '두 모형에서 빛을 낸 곳까지의 거리가 거의 같습니다.'
+      : `우리 우주에서는 초신성이 약 <b>${distance}% ${far ? '더 멀리서' : '더 가까이서'}</b> 빛을 냈습니다.`;
+    result += Math.abs(K.deltaMag) < 0.005
+      ? ' 오늘 보이는 밝기는 등속 팽창으로 예상한 밝기와 거의 같습니다.'
+      : ` 같은 밝기로 빛을 냈다면 오늘 등속 팽창 예상보다 <b>${K.fluxRatio >= 1.5 ? `약 ${K.fluxRatio.toFixed(1)}배 밝게` : `약 ${brightness}% ${dimmer ? '더 어둡게' : '더 밝게'}`}</b> 보입니다.`;
+    if (far && !dimmer) result += ' <span class="dim">(빛을 낸 곳은 더 멀지만, 기준인 텅 빈 우주는 공간이 휘어 있어 빛이 더 넓게 퍼지므로 우리 우주 쪽이 더 밝습니다.)</span>';
     explanation = `오늘 두 빛은 <b>${nm(EMITTED_NM * (1 + K.z))} nm</b>로 도착합니다. ${result}`;
   }
   $('result').innerHTML = `<div>${table}</div><p class="explain">${explanation}</p>`;
@@ -493,7 +405,7 @@ function updateExplore(live) {
 function updatePlayback() {
   const index = CPS.indexOf(cpAt());
   const next = nextCp();
-  $('lesson-play').textContent = st.T === 0 ? '첫 방출로' : '다음 시점 →';
+  $('lesson-play').textContent = st.T === 0 ? '처음 출발로' : '다음 시점 →';
   $('play').textContent = st.play ? '잠깐 멈춤' : !next ? '처음부터 ↻' : index < 0 ? '계속 →' : '다음 시점 →';
   $('prev').disabled = !prevCp() && !st.play;
   $('stop').disabled = index === 0 && !st.play;
@@ -532,13 +444,111 @@ function setCase(z, displayTime) {
   makeCps();
   st.T = displayTime ?? CPS[0].T;
   $('comparison-z').textContent = `z = ${K.z.toFixed(2)}`;
-  if (isLesson()) {
-    $('lesson-result').innerHTML = lessonResult(scene().id, K);
-    document.querySelectorAll('#lesson-cases [data-z]').forEach((button) => {
-      button.setAttribute('aria-pressed', String(+button.dataset.z === z));
-    });
-  }
+  if (isLesson()) $('lesson-result').innerHTML = lessonResult(scene().id, K);
   redraw();
+}
+
+// ── 4장면: 보충 자료 그래프 (등속 팽창 예상과의 밝기 차이) ─────────────
+let handoutCurve, handoutZ = 0;
+
+function deltaAt(z) {
+  handoutCurve ??= [[0, 0], ...Array.from({ length: 80 }, (_, i) => {
+    const zi = 0.02 * (i + 1);
+    return [zi, compare(zi).deltaMag];
+  })];
+  const k = clamp(z / 0.02, 0, handoutCurve.length - 1), i = Math.min(Math.floor(k), handoutCurve.length - 2), w = k - i;
+  return handoutCurve[i][1] + (handoutCurve[i + 1][1] - handoutCurve[i][1]) * w;
+}
+
+function buildHandout() {
+  const svg = $('handout-graph'); clear(svg);
+  deltaAt(0);
+  const tall = small(), H = tall ? 566 : 372;
+  svg.setAttribute('viewBox', `0 0 640 ${H}`);
+  const box = tall ? { l: 84, r: 612, t: 112, b: 474 } : { l: 62, r: 616, t: 74, b: 318 };
+  const xs = lin(0, 1.6, box.l, box.r), ys = lin(-0.1, 0.3, box.b, box.t);
+  const xT = xs(TRANSITION_Z), y0 = ys(0), xZero = xs(EQUAL_BRIGHTNESS_Z);
+  const line = (tall ? 30 : 20);
+
+  // 빛이 출발한 시기: 가속(분홍) · 감속(초록)
+  el('rect', { x: box.l, y: box.t, width: xT - box.l, height: box.b - box.t, fill: '#d6336c', opacity: 0.11 }, svg);
+  el('rect', { x: xT, y: box.t, width: box.r - xT, height: box.b - box.t, fill: '#6b9a10', opacity: 0.11 }, svg);
+  el('line', { x1: xT, x2: xT, y1: box.t, y2: box.b, stroke: '#8792a8', 'stroke-dasharray': '3 4' }, svg);
+  el('text', { x: (box.l + xT) / 2, y: box.t + line, 'text-anchor': 'middle', class: 't-s era-label', fill: C.accel }, svg, tall ? '가속 시기 출발' : '가속 팽창 시기에 출발한 빛');
+  el('text', { x: (xT + box.r) / 2, y: box.t + line, 'text-anchor': 'middle', class: 't-s era-label', fill: C.decel }, svg, tall ? '감속 시기 출발' : '감속 팽창 시기에 출발한 빛');
+  el('text', { x: xT + 6, y: box.b - (tall ? 12 : 8), class: 't-s', fill: C.mute }, svg, tall ? `전환 약 ${Math.round(TRANSITION_TIME)}억 년 전` : `감속 → 가속 전환 약 ${Math.round(TRANSITION_TIME)}억 년 전`);
+
+  // 축
+  for (const v of [-0.1, 0.1, 0.2, 0.3]) {
+    el('line', { x1: box.l, x2: box.r, y1: ys(v), y2: ys(v), stroke: '#29334a' }, svg);
+  }
+  for (const v of [-0.1, 0, 0.1, 0.2, 0.3]) {
+    el('text', { x: box.l - 8, y: ys(v) + 5, 'text-anchor': 'end', class: 't-s', fill: C.mute }, svg, v === 0 ? '0' : `${v > 0 ? '+' : '−'}${Math.abs(v).toFixed(1)}`);
+  }
+  el('text', { transform: `translate(${tall ? 22 : 16} ${(box.t + box.b) / 2}) rotate(-90)`, 'text-anchor': 'middle', class: 't-s', fill: '#c9d3e6' }, svg, '등속 팽창 예상과의 차이 (등급)');
+  for (let k = 0; k <= 8; k += tall ? 2 : 1) {
+    const z = 0.2 * k, x = xs(z);
+    el('line', { x1: x, x2: x, y1: box.b, y2: box.b + 6, stroke: C.mute }, svg);
+    el('text', { x, y: box.b + (tall ? 30 : 20), 'text-anchor': 'middle', class: 't-s', fill: C.mute }, svg, z.toFixed(1));
+  }
+  el('text', { x: (box.l + box.r) / 2, y: box.b + (tall ? 64 : 42), 'text-anchor': 'middle', class: 't-s', fill: '#c9d3e6' }, svg, '적색편이 z (클수록 먼 과거 →)');
+  for (const z of tall ? [0.5, 1.0, 1.5] : [0.1, 0.3, 0.5, 0.7, 1.0, 1.3, 1.5]) {
+    const x = xs(z);
+    el('line', { x1: x, x2: x, y1: box.t - 6, y2: box.t, stroke: C.mute }, svg);
+    el('text', { x, y: box.t - (tall ? 14 : 10), 'text-anchor': 'middle', class: 't-s', fill: C.mute }, svg, `${Math.round(timeOfZ(z))}억 년 전`);
+  }
+  el('text', { x: (box.l + box.r) / 2, y: box.t - (tall ? 52 : 34), 'text-anchor': 'middle', class: 't-s', fill: '#c9d3e6' }, svg, '그 초신성의 빛이 출발한 때');
+
+  // 0선과 읽는 법
+  el('line', { x1: box.l, x2: box.r, y1: y0, y2: y0, stroke: C.coast, 'stroke-width': 2, 'stroke-dasharray': '7 5' }, svg);
+  el('text', { x: box.l + 10, y: y0 + (tall ? 28 : 18), class: 't-s', fill: C.coast }, svg, '0선 = 등속 팽창으로 예상한 밝기');
+  el('text', { x: box.l + 10, y: y0 + (tall ? 54 : 38), class: 't-s', fill: '#9fc4ff' }, svg, '↓ 아래로 갈수록 예상보다 밝다 = 가깝다');
+  el('text', { x: box.l + 10, y: box.t + (tall ? 68 : 46), class: 't-s', fill: '#ffb3cd' }, svg, '↑ 위로 갈수록 예상보다 어둡다 = 멀다');
+
+  // 곡선: 전체(흐리게) + 지금까지 따라온 부분(밝게)
+  const all = handoutCurve.map(([z, d]) => [xs(z), ys(d)]);
+  el('path', { d: pathOf(all), stroke: C.ours, 'stroke-width': 2, opacity: 0.32, fill: 'none' }, svg);
+  const trace = el('path', { d: '', stroke: C.ours, 'stroke-width': tall ? 5 : 3.5, fill: 'none', 'stroke-linecap': 'round' }, svg);
+  el('circle', { cx: xZero, cy: y0, r: tall ? 8 : 6, fill: '#0b1326', stroke: '#fff', 'stroke-width': 2 }, svg);
+  el('text', { x: xZero + (tall ? 12 : 9), y: y0 - (tall ? 14 : 10), class: 't-s', fill: '#fff' }, svg, `약 ${Math.round(ZERO_TIME)}억 년 전`);
+
+  // 보충 자료의 번호
+  const marks = HANDOUT_STOPS.map((stop) => {
+    if (stop.z === null) return null;
+    const x = xs(stop.z), y = ys(deltaAt(stop.z));
+    const g = el('g', { class: 'handout-mark' }, svg);
+    el('circle', { cx: x, cy: y, r: tall ? 7 : 5, fill: C.ours }, g);
+    const below = stop.z > EQUAL_BRIGHTNESS_Z, origin = stop.z === 0;
+    el('text', { x: origin ? x + (tall ? 12 : 9) : x, y: origin ? y - (tall ? 12 : 9) : below ? y + (tall ? 34 : 24) : y - (tall ? 16 : 12),
+      'text-anchor': origin ? 'start' : 'middle', class: 't-m', fill: '#fff' }, g, stop.mark);
+    return g;
+  });
+
+  const dev = el('line', { stroke: C.gold, 'stroke-width': tall ? 4 : 3, 'stroke-linecap': 'round' }, svg);
+  const dot = el('circle', { r: tall ? 11 : 8, fill: C.gold, stroke: '#0b1326', 'stroke-width': 2.5 }, svg);
+  HG = { xs, ys, y0, trace, dev, dot, marks };
+}
+
+function placeHandout(z) {
+  handoutZ = z;
+  const d = deltaAt(z), x = HG.xs(z), y = HG.ys(d);
+  const pts = handoutCurve.filter(([zi]) => zi < z).map(([zi, di]) => [HG.xs(zi), HG.ys(di)]);
+  HG.trace.setAttribute('d', z > 0 ? pathOf([...pts, [x, y]]) : '');
+  HG.dot.setAttribute('cx', x);
+  HG.dot.setAttribute('cy', y);
+  for (const [k, v] of Object.entries({ x1: x, x2: x, y1: HG.y0, y2: y })) HG.dev.setAttribute(k, v);
+  HG.dev.setAttribute('opacity', Math.abs(d) > 0.004 ? 1 : 0);
+}
+
+function showHandout(index, animate) {
+  const stop = HANDOUT_STOPS[index];
+  const target = stop.z ?? EQUAL_BRIGHTNESS_Z, from = handoutZ;
+  $('handout-info').innerHTML = handoutInfo(index, target > 0 ? compare(target) : null);
+  HG.marks.forEach((mark, i) => mark?.classList.toggle('is-current', i === index));
+  if (animate) enterPanel($('handout-info'), 15);
+  const draw = (k) => placeHandout(k === 1 ? target : from + (target - from) * eased(k));
+  if (animate && Math.abs(target - from) > 1e-6) runCue(700 + 900 * Math.abs(target - from), draw);
+  else draw(1);
 }
 
 let springScene, stretchFrame = 0, stretchTarget;
@@ -549,13 +559,15 @@ function setViewButtons(view) {
   });
 }
 
+const stretched = (gap) => Math.abs(gap - SPRING_STRETCH) < 0.05;
+
 function showSpring() {
   const gap = +$('spring-gap').value;
   springScene ??= createSpringScene($('spring-surface'), setViewButtons);
   springScene.setGap(gap);
   $('spring-gap-value').textContent = `${gap.toFixed(1)} cm`;
   $('spring-factor').textContent = `${springScale(gap)}배`;
-  $('spring-toggle').textContent = (stretchFrame ? stretchTarget : gap) === 10 ? '원래 길이로' : '처음의 2.5배로';
+  $('spring-toggle').textContent = stretched(stretchFrame ? stretchTarget : gap) ? '원래 길이로' : '처음의 1.5배로';
   drawOptics($('spring-diagram'), gap);
 }
 
@@ -567,7 +579,7 @@ function stopStretch() {
 function toggleStretch() {
   const input = $('spring-gap');
   const from = +input.value;
-  const to = (stretchFrame ? stretchTarget : from) === 10 ? 4 : 10;
+  const to = stretched(stretchFrame ? stretchTarget : from) ? SPRING_REST : SPRING_STRETCH;
   stopStretch();
   if (reducedMotion()) {
     input.value = to;
@@ -589,47 +601,38 @@ function toggleStretch() {
 }
 
 function showPanels() {
-  const lesson = isLesson(), active = scene(), spring = lesson && active.id === 'spring';
-  const common = lesson && active.id === 'common-time';
+  const lesson = isLesson(), id = scene().id;
+  const spring = lesson && id === 'spring', handout = lesson && id === 'handout', graphOnly = lesson && id === 'time';
   $('lesson-nav').hidden = $('lesson-head').hidden = !lesson;
   document.querySelector('.slide').dataset.lesson = String(lesson);
-  $('lesson-cases').hidden = !lesson || active.id !== 'brightness';
   $('spring').hidden = !spring;
-  $('stage').hidden = spring;
-  $('race-card').hidden = spring || common;
-  $('area-card').hidden = !common;
-  $('transport').hidden = spring || common;
+  $('handout-card').hidden = !handout;
+  $('stage').hidden = spring || handout;
+  $('stage').classList.toggle('stage-single', graphOnly);
+  $('race-card').hidden = spring || handout || graphOnly;
+  $('transport').hidden = spring || handout;
   $('lesson-play').hidden = !lesson;
   $('explore-controls').hidden = $('explore-playback').hidden = $('speedsel').hidden = $('view').hidden = $('result').hidden = lesson;
-  $('lesson-result').hidden = !lesson || spring || common;
-  $('stage').classList.toggle('stage-with-area', common);
-  const optics = $('shared-optics');
-  const slot = common ? $('area-optics-slot') : document.querySelector('.spring-experiment');
-  if (optics.parentElement !== slot) slot.append(optics);
-  optics.querySelector('h3').textContent = common ? '우리 우주에서 변하는 파장' : '공간 눈금과 빛의 파장';
+  $('lesson-result').hidden = !lesson || spring || handout;
   document.querySelectorAll('#mode [data-mode]').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.mode === st.mode)));
 }
 
 function emissionCues(scene, z, finalHint) {
   return [
-    { scene, z, stop: 0, hint: '두 번째 초신성이 빛을 내는 순간까지 이동합니다.' },
+    { scene, z, stop: 0, hint: '두 번째 초신성의 빛이 출발하는 순간까지 이동합니다.' },
     { scene, z, stop: 1, hint: '두 빛을 오늘까지 이동시켜 결과를 비교합니다.' },
     { scene, z, stop: 2, hint: finalHint },
   ];
 }
 
 const CUES = [
-  { scene: 0, id: 'spring-rest', hint: '용수철과 파장을 2.5배로 늘립니다.' },
-  { scene: 0, id: 'spring-stretch', hint: '이 파장을 이어 보며 팽창 속도 그래프를 엽니다.' },
-  { scene: 1, id: 'area-entry', hint: '그래프의 색칠을 되감았다가 다시 채우며 파장 변화를 봅니다.' },
-  { scene: 1, id: 'area-motion', hint: '첫 번째 빛이 방출되는 순간을 봅니다.' },
-  ...emissionCues(2, 1.5, '속도 그래프로 바꿔 방출부터 도착까지의 넓이를 비교합니다.'),
-  ...emissionCues(3, 1.5, '아주 먼 초신성으로 바꿔 방출 위치를 확대합니다.'),
-  ...emissionCues(4, 7, '최근에 방출된 초신성의 거리와 밝기를 봅니다.'),
-  ...emissionCues(5, 0.5, '초기 방출 사례의 첫 방출 시점으로 이동합니다.'),
-  ...emissionCues(5, 7, '최근 방출과 초기 방출을 번갈아 보며 비교할 수 있습니다.'),
+  { scene: 0, id: 'spring-rest', hint: '용수철과 파장을 1.5배로 늘립니다.' },
+  { scene: 0, id: 'spring-stretch', hint: '1.5배로 커지는 데 걸린 시간을 그래프로 봅니다.' },
+  ...emissionCues(1, LESSON_Z, '같은 빛이 어디서 출발했는지 봅니다.'),
+  ...emissionCues(2, LESSON_Z, '보충 자료 그래프를 읽어 봅니다.'),
+  ...HANDOUT_STOPS.map((stop, handout) => ({ scene: 3, handout, hint: stop.hint })),
 ];
-let cueIndex = 0, cueFrame = 0, areaEntryTime = 0;
+let cueIndex = 0, cueFrame = 0;
 
 const systemMotion = matchMedia('(prefers-reduced-motion: reduce)');
 let chapterTransition;
@@ -641,8 +644,8 @@ function refreshCueControls() {
   const cue = CUES[cueIndex], last = cueIndex === CUES.length - 1;
   $('lesson-prev').disabled = cueIndex === 0;
   $('lesson-next').disabled = last;
-  $('lesson-next').setAttribute('aria-disabled', String(Boolean(cueFrame || chapterTransition || zoomMotion || last)));
-  $('cue-hint').textContent = zoomMotion ? '지금 시각을 유지한 채 방출 위치를 확대합니다.' : last ? cue.hint : `다음 · ${cue.hint}`;
+  $('lesson-next').setAttribute('aria-disabled', String(Boolean(cueFrame || chapterTransition || last)));
+  $('cue-hint').textContent = last ? cue.hint : `다음 · ${cue.hint}`;
   $('cue-progress').max = CUES.length;
   $('cue-progress').value = cueIndex + 1;
   document.querySelectorAll('#lesson-tabs [data-i]').forEach((button) => {
@@ -652,7 +655,6 @@ function refreshCueControls() {
 }
 
 function cancelCueMotion() {
-  cancelZoomMotion();
   cancelAnimationFrame(cueFrame);
   cueFrame = 0;
 }
@@ -679,48 +681,17 @@ function enterPanel(element, from = 32) {
     { duration: 530, easing: 'cubic-bezier(.2,.8,.2,1)' });
 }
 
-function keepOpticsInView(previous) {
-  if (!previous || reducedMotion()) return;
-  const element = $('shared-optics');
-  const current = element.getBoundingClientRect();
-  if (!previous.width || !current.width) return;
-  element.getAnimations().forEach((motion) => motion.cancel());
-  element.animate([
-    { transform: `translate(${previous.left - current.left}px, ${previous.top - current.top}px) scale(${previous.width / current.width})` },
-    { transform: 'none' },
-  ], { duration: 570, easing: 'cubic-bezier(.2,.8,.2,1)' });
-}
-
 function cueTime(cue, previousTime, animate) {
-  switch (cue.id) {
-    case 'area-entry': st.T = areaEntryTime; break;
-
-    case 'area-motion': {
-      const start = K.ours.emit.lookbackGyr, from = clamp(previousTime, 0, start);
-      const turn = from < start - EPS ? 0.44 : 0;
-      const draw = (k) => {
-        st.T = k < turn ? from + (start - from) * eased(k / turn) : start * (1 - eased((k - turn) / (1 - turn)));
-        update();
-      };
-      if (animate) runCue(2650, draw);
-      else draw(1);
-      return;
-    }
-    default: {
-      const target = CPS[cue.stop].T;
-      const from = Math.max(target, Math.min(previousTime, CPS[Math.max(0, cue.stop - 1)].T));
-      const draw = (k) => {
-        st.T = k === 1 ? target : from + (target - from) * eased(k);
-        update();
-      };
-      if (animate && from > target && cue.stop > 0) {
-        draw(0);
-        runCue(cue.stop === 1 ? 1450 : 2450, draw);
-      } else draw(1);
-      return;
-    }
-  }
-  update();
+  const target = CPS[cue.stop].T;
+  const from = Math.max(target, Math.min(previousTime, CPS[Math.max(0, cue.stop - 1)].T));
+  const draw = (k) => {
+    st.T = k === 1 ? target : from + (target - from) * eased(k);
+    update();
+  };
+  if (animate && from > target && cue.stop > 0) {
+    draw(0);
+    runCue(cue.stop === 1 ? 1450 : 2450, draw);
+  } else draw(1);
 }
 
 function goToCue(index, animate = true, force = false) {
@@ -729,12 +700,9 @@ function goToCue(index, animate = true, force = false) {
   const previousTime = st.T;
   const changeScene = force || former.scene !== cue.scene;
   const changeCase = changeScene || former.z !== cue.z;
-  const optics = changeScene && former.scene === 0 && cue.scene === 1 ? $('shared-optics').getBoundingClientRect() : null;
-  $('shared-optics').getAnimations().forEach((motion) => motion.cancel());
   cancelCueMotion();
   stopStretch();
   st.play = null;
-  if (optics?.width) areaEntryTime = timeOfZ(10 / +$('spring-gap').value - 1) / 10;
   cueIndex = index;
   st.scene = cue.scene;
 
@@ -744,21 +712,24 @@ function goToCue(index, animate = true, force = false) {
     $('scene-description').textContent = scene().description;
   }
   if (cue.scene === 0) {
-    const target = cue.id === 'spring-rest' ? 4 : 10, from = +$('spring-gap').value;
+    const target = cue.id === 'spring-rest' ? SPRING_REST : SPRING_STRETCH, from = +$('spring-gap').value;
     const draw = (k) => {
       $('spring-gap').value = (from + (target - from) * eased(k)).toFixed(1);
       showSpring();
     };
     if (animate && from !== target) runCue(830, draw);
     else draw(1);
+  } else if (cue.handout !== undefined) {
+    if (changeScene) buildHandout();
+    showHandout(cue.handout, animate && !changeScene);
+    if (changeScene && animate) enterPanel($('handout-card'), -44);
   } else {
     if (changeCase) {
       st.view = scene().view;
       setCase(cue.z ?? scene().z, cue.stop === 0 ? undefined : 0);
       if (animate) {
         enterPanel($('stage').querySelector('.graph-card'), -44);
-        if (cue.scene !== 1) enterPanel($('race-card'), 36);
-        if (optics) keepOpticsInView(optics);
+        if (!$('race-card').hidden) enterPanel($('race-card'), 36);
       }
     }
     cueTime(cue, previousTime, animate && !changeCase);
@@ -782,8 +753,9 @@ function cancelChapterTransition() {
 }
 
 function fadeChapterOut(index, force) {
-  const panels = scene().id === 'spring'
-    ? [document.querySelector('.spring-object')]
+  const id = scene().id;
+  const panels = id === 'spring' ? [document.querySelector('.spring-object')]
+    : id === 'handout' ? [$('handout-card')]
     : [$('stage').querySelector('.graph-card'), $('race-card')].filter((panel) => !panel.hidden);
   const exits = panels.map((panel) => panel.animate([
     { opacity: 1, transform: 'translateX(0)' },
@@ -830,7 +802,7 @@ function navigateCue(index, animate = true, force = false) {
 }
 
 function advanceCue() {
-  if (!cueFrame && !zoomMotion) navigateCue(cueIndex + 1);
+  if (!cueFrame) navigateCue(cueIndex + 1);
 }
 
 function openLessonScene(index) {
@@ -905,10 +877,9 @@ $('lesson-prev').addEventListener('click', () => navigateCue(cueIndex - 1));
 $('lesson-reset').addEventListener('click', () => {
   cancelChapterTransition();
   stopStretch();
-  $('spring-gap').value = 4;
+  $('spring-gap').value = SPRING_REST;
   springScene?.setView('orbit');
-
-  areaEntryTime = 0;
+  handoutZ = 0;
   goToCue(0, false, true);
 });
 $('spring-gap').addEventListener('input', () => {
@@ -922,23 +893,14 @@ $('spring-toggle').addEventListener('click', () => {
   toggleStretch();
   refreshCueControls();
 });
-$('area-time').addEventListener('input', (event) => {
-  cancelCueMotion();
-  st.T = K.ours.emit.lookbackGyr * (1 - Number(event.target.value) / 1000);
-  update();
-  refreshCueControls();
-});
 document.querySelectorAll('#spring-view [data-view]').forEach((button) => {
   button.addEventListener('click', () => springScene?.setView(button.dataset.view));
 });
 $('lesson-play').addEventListener('click', () => {
-  if (cueFrame || chapterTransition || zoomMotion) return;
+  if (cueFrame || chapterTransition) return;
   if (CUES[cueIndex].stop === 2) goToCue(cueIndex - 2, false);
   else advanceCue();
 });
-document.querySelectorAll('#lesson-cases [data-z]').forEach((b) => b.addEventListener('click', () => {
-  navigateCue(CUES.findIndex((cue) => cue.scene === 5 && cue.z === +b.dataset.z && cue.stop === 0));
-}));
 document.querySelectorAll('#mode [data-mode]').forEach((b) => b.addEventListener('click', () => setMode(b.dataset.mode)));
 $('play').addEventListener('click', playExplore);
 $('prev').addEventListener('click', () => jump(prevCp()));
@@ -1000,6 +962,12 @@ window.matchMedia('(max-width: 639px)').addEventListener('change', () => {
   if (!$('stage').hidden) {
     redraw();
     if (isLesson()) refreshCueControls();
+  }
+  if (!$('handout-card').hidden) {
+    const current = CUES[cueIndex].handout;
+    buildHandout();
+    placeHandout(handoutZ);
+    HG.marks.forEach((mark, i) => mark?.classList.toggle('is-current', i === current));
   }
 });
 goToCue(0, false, true);
