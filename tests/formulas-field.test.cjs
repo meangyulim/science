@@ -24,7 +24,6 @@ test('분야 데이터: 묶음·분야 id 가 겹치지 않고, 모든 공식이
   assert.equal(fIds.size, D.fields.length, '분야 id 중복');
   for (const g of D.fieldGroups) {
     assert.ok(g.name && g.name.trim(), `${g.id}: 이름`);
-    assert.ok([1, 2, 3].includes(g.color), `${g.id}: 색은 1~3`);
     assert.ok(D.fields.some(f => f.group === g.id), `${g.id}: 분야가 없는 묶음`);
   }
   for (const f of D.fields) {
@@ -92,6 +91,21 @@ test('임용 키: 켜도 고교 공식·레인의 가로 자리는 그대로고,
   for (const e of DX.edges) assert.ok(FX.nodes[e.from].y + FX.nodes[e.from].h < FX.nodes[e.to].y, `${e.from} → ${e.to}: 아래로 내려가지 않는다`);
 });
 
+test('과목 하나만 본 분야별: 그 과목의 분야만, 다른 과목에서 온 공식은 레인 위쪽 이름표로, 선은 아래로만', () => {
+  const nameOf = new Map(DX.nodes.map(n => [n.id, n.name])), sum = [];
+  for (const s of DX.subjects) {
+    const V = FG.pick(DX, s.id), L = FG.fieldLayout(V, size, {names: id => nameOf.get(id)});
+    assert.deepEqual([...L.order].sort(), [...new Set(V.nodes.map(n => n.field))].sort(), s.name);
+    const box = V.nodes.map(n => [n.id, L.nodes[n.id], n.field]).concat(L.refs.map(r => ['이름표 ' + r.id, r, r.field]));
+    for (const [id, p, f] of box) assert.ok(inside(p, L.lanes[f]), `${id}: 레인 ${f} 밖`);
+    for (let i = 0; i < box.length; i++) for (let j = i + 1; j < box.length; j++) assert.ok(!overlap(box[i][1], box[j][1]), `${box[i][0]} 와 ${box[j][0]} 가 겹친다`);
+    for (const e of V.edges) assert.ok(L.nodes[e.from].y + L.nodes[e.from].h < L.nodes[e.to].y, `${e.from} → ${e.to}`);
+    for (const l of L.links) assert.ok(l.a.y + l.a.h < l.b.y, `이름표 ${l.from} → ${l.to}`);
+    assert.equal(L.links.length, V.inherit.length); sum.push(...V.nodes);
+  }
+  assert.equal(sum.length, DX.nodes.length);
+});
+
 test('분야별 배치: 같은 묶음의 분야는 붙어 있고, 레인 순서는 묶음 안에서 왼쪽 → 오른쪽으로 놓인다', () => {
   assert.deepEqual([...F.order].sort(), D.fields.map(f => f.id).sort(), '모든 분야가 한 번씩');
   const grp = F.order.map(id => D.fields.find(f => f.id === id).group);
@@ -147,6 +161,13 @@ test('레인 순서: 작은 예에서 동적 계획법의 답이 모든 순서�
   }
   const dp = FG.laneOrder(d, w, gin, gout, flow);
   assert.ok(Math.abs(cost(dp) - best) < 1e-6, `동적 계획법 ${cost(dp)} ≠ 전부 따진 답 ${best}`);
+});
+
+test('응용에서 다시 유도 공식이 나오는 데이터가 들어와도 배치가 멈추지 않고, 선은 아래로만 내려간다', () => {
+  const nodes = [['a', 'basis'], ['b', 'derived'], ['c', 'applied'], ['d', 'derived'], ['e', 'applied'], ['f', 'derived']].map(([id, role]) => ({id, role, field: 'z'}));
+  const edges = [['a', 'b'], ['b', 'c'], ['c', 'd'], ['d', 'e'], ['a', 'f']].map(([from, to]) => ({from, to}));
+  const L = FG.fieldLayout({nodes, edges, fields: [{id: 'z', group: 'G'}], fieldGroups: [{id: 'G'}], units: [], bigUnits: [], subjects: []}, () => ({w: 200, h: 80}));
+  for (const e of edges) assert.ok(L.nodes[e.from].y + L.nodes[e.from].h < L.nodes[e.to].y, `${e.from} → ${e.to}`);
 });
 
 test('한 줄 안 자리(placeRow): 순서를 지키고, 겹치지 않고, 범위 안이며, 될 수 있으면 목표 x 에 맞춘다', () => {

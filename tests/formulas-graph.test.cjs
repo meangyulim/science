@@ -43,6 +43,42 @@ for (const [name, d] of [['끔', D], ['켬', DX]]) {
   });
 }
 
+// 과목 하나 · 단원별(쪽지). 폭 464 = 휴대폰
+const nameOf = new Map(DX.nodes.map(n => [n.id, n.name])), names = id => nameOf.get(id);
+for (const s of DX.subjects) for (const W of [464, 820, 1180, 1366, 1800]) test(`과목별 쪽지(${s.name}, 폭 ${W}): 성취기준 상자가 차례대로 놓이고, 카드 · 이름표가 상자 안에서 겹치지 않으며, 선은 아래로만 내려간다`, () => {
+  const V = FG.pick(DX, s.id), L = FG.pageLayout(V, size, W, W === 464 ? {names, ...FG.GP_PHONE} : {names}), unit = new Map(V.nodes.map(n => [n.id, n.unit]));
+  assert.deepEqual(Object.keys(L.nodes).sort(), V.nodes.map(n => n.id).sort(), '빠진 공식');
+  for (const b of V.bigUnits) { const q = L.bigs[b.id]; assert.ok(q.x >= 0 && q.x + q.w <= W + .01 && q.y + q.h <= L.bounds.h, `${b.name}: 쪽지 밖`); }
+  let prev = null;
+  for (const u of V.units) {                            // 공식이 없는 성취기준도 상자는 있다. 읽는 차례 = 교육과정 차례
+    const q = L.units[u.code]; assert.ok(q, `${u.code}: 상자 없음`); assert.ok(inside(q, L.bigs[u.big]), `${u.code}: 영역 밖`);
+    if (prev) assert.ok(q.y > prev.y || (q.y === prev.y && q.x > prev.x), `${u.code}: 차례`);
+    prev = q;
+    const cards = V.nodes.filter(n => n.unit === u.code).map(n => [n.id, L.nodes[n.id]]), refs = L.refs.filter(r => r.unit === u.code).map(r => ['이름표 ' + r.id, r]);
+    for (const [id, p] of cards.concat(refs)) assert.ok(inside(p, q), `${id}: 상자 ${u.code} 밖`);
+    noOverlap(cards.concat(refs), u.code);
+    // 이름표 = 상자 밖에서 온 부모 공식 전부
+    const want = new Set(DX.edges.filter(e => unit.get(e.to) === u.code && unit.get(e.from) !== u.code).map(e => e.from));
+    assert.deepEqual(refs.map(r => r[1].id).sort(), [...want].sort(), `${u.code}: 이름표`);
+  }
+  noOverlap(V.units.map(u => [u.code, L.units[u.code]])); noOverlap(V.bigUnits.map(b => [b.id, L.bigs[b.id]]));
+  assert.equal(L.links.length, DX.edges.filter(e => unit.has(e.to)).length, '선이 빠졌다');
+  for (const l of L.links) assert.ok(l.a.y + l.a.h < l.b.y, `${l.from} → ${l.to}: 아래로 내려가지 않는다`);
+});
+
+test('과목별 쪽지: 길쭉하고 좁은 상자가 없다(데스크톱 폭)', () => {
+  for (const s of DX.subjects) { const L = FG.pageLayout(FG.pick(DX, s.id), size, 1366, {names}); for (const [c, q] of Object.entries(L.units)) assert.ok(q.h / q.w < 2.6, `${c}: ${Math.round(q.w)}×${Math.round(q.h)}`); }
+});
+
+test('공식표(과목 하나): 성취기준 차례로 묶는다', () => {
+  for (const s of DX.subjects) for (const w of [464, 1366]) {
+    const V = FG.pick(DX, s.id), S = FG.sheetLayout(V, size, w, V.units.map(u => u.code), {by: 'unit'});
+    assert.deepEqual(S.heads.map(h => h.id), V.units.map(u => u.code).filter(c => V.nodes.some(n => n.unit === c)));
+    noOverlap(V.nodes.map(n => [n.id, S.nodes[n.id]]));
+    for (const n of V.nodes) { const h = S.heads.find(q => q.id === n.unit), p = S.nodes[n.id]; assert.ok(p.y > h.y && p.y + p.h <= h.y + h.h && p.x >= 0 && p.x + p.w <= w, n.id); }
+  }
+});
+
 test('뿌리 모아 보기: 조상 전부와 바로 이어지는 공식만, 선은 모두 아래로, 겹치지 않는다', () => {
   const ix = FG.index(DX);
   for (const n of DX.nodes) {
