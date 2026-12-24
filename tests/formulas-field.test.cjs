@@ -2,19 +2,18 @@
 //  · 모든 공식은 분야 하나에 들고, 분야는 묶음 하나에 든다
 //  · 카드끼리 겹치지 않고, 카드는 제 분야 레인 안, 레인은 제 묶음 안
 //  · 모든 선이 위(부모)에서 아래(자식)로만 내려간다
-//  · 레인마다 위에서 아래로 출발점 → 유도 → 응용, 출발점 띠는 모든 레인이 같은 높이
+//  · 레인마다 위에서 아래로 출발점 → 유도 → 응용 (→ 임용 칸). 임용 키를 켜도 고교 공식의 자리는 바뀌지 않는다
 //  · 레인 순서는 분야 사이 선 길이(+ 거꾸로 가는 선)의 값이 가장 작다(동적 계획법 = 전부 따져 본 답)
 const {test} = require('node:test');
 const assert = require('node:assert/strict');
-const D = require('../physics/data/formulas.json');
+const H = require('../physics/data/formulas.json'), X = require('../physics/data/formulas-exam.json');
 const FG = require('../physics/formulas/formulas-graph.js');
+const D = FG.compose(H, null), DX = FG.compose(H, X);         // 임용 키 끔 · 켬
 
-// 화면에서 재는 카드 크기 대신 글자 수로 어림한 크기(formulas-graph.test.cjs 와 같은 방식)
-const size = id => {
-  const n = D.nodes.find(x => x.id === id);
-  return {w: Math.min(400, Math.max(190, n.tex.length * 6 + 40)), h: 80 + (n.name.length > 14 ? 20 : 0)};
-};
-const F = FG.fieldLayout(D, size);
+// 카드 크기는 화면과 똑같이 그림 파일에서
+const I = {...require('../physics/data/formulas.glyphs.json').items, ...require('../physics/data/formulas-exam.glyphs.json').items};
+const size = id => ({w: I[id].w, h: I[id].h});
+const F = FG.fieldLayout(D, size), FX = FG.fieldLayout(DX, size);
 const byId = new Map(D.nodes.map(n => [n.id, n]));
 const overlap = (a, b) => a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h;
 const inside = (a, b) => a.x >= b.x - 0.01 && a.y >= b.y - 0.01 && a.x + a.w <= b.x + b.w + 0.01 && a.y + a.h <= b.y + b.h + 0.01;
@@ -62,11 +61,7 @@ test('분야별 배치: 모든 선이 부모 아래 → 자식 위로, 위에서
   }
 });
 
-test('분야별 배치: 레인마다 위에서 아래로 출발점 → 유도 → 응용, 출발점 띠는 모든 레인이 같은 줄', () => {
-  for (const n of D.nodes) {
-    if (n.role === 'basis') assert.ok(F.line[n.id] < F.B, `${n.id}: 출발점이 띠 밖`);
-    else assert.ok(F.line[n.id] >= F.B, `${n.id}: 출발점 띠 안에 든 유도·응용`);
-  }
+test('분야별 배치: 레인마다 위에서 아래로 출발점 → 유도 → 응용', () => {
   for (const f of D.fields) {
     const ns = D.nodes.filter(n => n.field === f.id);
     const top = r => Math.min(...ns.filter(n => n.role === r).map(n => F.nodes[n.id].y));
@@ -81,6 +76,20 @@ test('분야별 배치: 레인마다 위에서 아래로 출발점 → 유도 �
       assert.ok(s && p.y >= s.y - 0.01 && p.y + p.h <= s.y + s.h + 0.01, `${n.id}: ${n.role} 칸 밖`);
     }
   }
+});
+
+test('임용 키: 켜도 고교 공식·레인의 가로 자리는 그대로고, 임용 공식은 레인마다 맨 아래 임용 칸에 든다', () => {
+  assert.deepEqual(FX.order, F.order);
+  for (const n of D.nodes) assert.deepEqual(FX.nodes[n.id], F.nodes[n.id], n.id);
+  for (const f of D.fields) { assert.equal(FX.lanes[f.id].x, F.lanes[f.id].x); assert.equal(FX.lanes[f.id].w, F.lanes[f.id].w); }
+  for (const n of DX.nodes) {
+    const p = FX.nodes[n.id], L = FX.lanes[n.field];
+    assert.ok(inside(p, L), `${n.id}: 레인 밖`);
+    if (n.ext) assert.ok(p.y >= L.ext.y && p.y + p.h <= L.ext.y + L.ext.h, `${n.id}: 임용 칸 밖`); else if (L.ext) assert.ok(p.y + p.h <= L.ext.y, `${n.id}: 임용 칸 안`);
+  }
+  const ps = DX.nodes.map(n => [n.id, FX.nodes[n.id]]);
+  for (let i = 0; i < ps.length; i++) for (let j = i + 1; j < ps.length; j++) assert.ok(!overlap(ps[i][1], ps[j][1]), `${ps[i][0]} 와 ${ps[j][0]} 가 겹친다`);
+  for (const e of DX.edges) assert.ok(FX.nodes[e.from].y + FX.nodes[e.from].h < FX.nodes[e.to].y, `${e.from} → ${e.to}: 아래로 내려가지 않는다`);
 });
 
 test('분야별 배치: 같은 묶음의 분야는 붙어 있고, 레인 순서는 묶음 안에서 왼쪽 → 오른쪽으로 놓인다', () => {
@@ -154,7 +163,7 @@ test('한 줄 안 자리(placeRow): 순서를 지키고, 겹치지 않고, 범�
   assert.ok(p.get('a') >= 0 && p.get('c') + 80 <= 400);
 });
 
-test('분야별 배치는 같은 데이터면 언제나 같은 자리(새로고침해도 주소 #v 가 맞는다)', () => {
+test('분야별 배치는 같은 데이터면 언제나 같은 자리(새로고침해도 주소 #c 가 맞는다)', () => {
   const G = FG.fieldLayout(D, size);
   assert.deepEqual(G.order, F.order);
   for (const n of D.nodes) assert.deepEqual(G.nodes[n.id], F.nodes[n.id], n.id);

@@ -1,18 +1,33 @@
-/* 공식 지도 — 그래프 계산(순수 함수). 화면(map.js)과 테스트(tests/formulas-*.test.cjs)가 같이 쓴다.
-   데이터: physics/data/formulas.json (nodes · edges · units · bigUnits · subjects · fieldGroups · fields)
-   배치 두 가지
-     layout()      단원별: 과목 = 세로 줄(물리학 Ⅰ 왼쪽, Ⅱ 오른쪽) → 대단원 = 가로 띠(같은 번호끼리 같은 높이) → 단원 = 상자(나란히)
-                   → 상자 안에서 유도 깊이대로 줄(맨 위 = 출발점, 아래로 갈수록 유도·응용)
-     fieldLayout() 분야별: 분야 = 세로 레인(묶음끼리 붙여서, 선 길이가 가장 짧은 순서) → 레인 안 위에서 아래로 출발점 띠 · 유도 · 응용 */
+/* 공식 지도 — 그래프 계산(순수 함수). 화면(map.js · paint.js), 첫 화면 입구, 테스트(tests/formulas-*.test.cjs)가 같이 쓴다.
+   데이터: compose(data/formulas.json, data/formulas-exam.json 또는 null)
+     임용 키가 꺼져 있으면 2022 개정 공식만, 켜면 임용 물리와 「2022 밖」(scope: out) 공식까지 합친다. 합쳐진 공식에는 ext: true 가 붙는다.
+   배치
+     layout()      단원별: 과목 = 세로 줄 → 영역 = 가로 띠(같은 번호끼리 같은 높이) → 성취기준 = 상자(폭을 넘으면 다음 줄) → 상자 안에서 유도 깊이대로
+     fieldLayout() 분야별: 분야 = 세로 레인. 위에서 아래로 출발점 띠 · 유도 · 응용, 그 아래 ext 공식(임용 칸). 임용 키를 켜도 고교 공식의 자리는 바뀌지 않는다
+     sheetLayout() 공식표: 화면 폭에 맞춰 차례로 늘어놓는다(위아래로만 넘긴다)
+     chainLayout() 한 공식의 뿌리(출발점까지)와 바로 이어지는 공식만 모은다 */
 (function (root) {
   'use strict';
 
   const G = {
-    cardGapX: 26, rowGapY: 66, maxRowW: 1180,
-    unitPadTop: 84, unitPadX: 34, unitPadBottom: 40, unitGap: 70, emptyUnit: {w: 900, h: 320},
-    bigPadTop: 150, bigPadX: 40, bigPadBottom: 44, bigGap: 150,
-    subjTop: 170, subjGap: 260,
+    cardGapX: 24, rowGapY: 58, maxRowW: 840, rowH: 130,
+    unitPadTop: 86, unitPadX: 30, unitPadBottom: 36, unitGap: 44, shelfW: 2760,
+    bigPadTop: 150, bigPadX: 40, bigPadBottom: 40, bigGap: 130,
+    subjTop: 170, subjGap: 220,
   };
+
+  /** 임용 키: 꺼짐(exam 없음) = 2022 개정 공식만 / 켜짐 = 임용 물리 + 2022 밖 공식까지 */
+  function compose(data, exam) {
+    if (!exam) {
+      const nodes = data.nodes.filter(n => n.scope !== 'out'), ok = new Set(nodes.map(n => n.id));
+      return Object.assign({}, data, {nodes, edges: data.edges.filter(e => ok.has(e.from) && ok.has(e.to))});
+    }
+    return Object.assign({}, data, {
+      subjects: data.subjects.concat(exam.subjects), bigUnits: data.bigUnits.concat(exam.bigUnits), units: data.units.concat(exam.units),
+      nodes: data.nodes.map(n => n.scope === 'out' ? Object.assign({ext: true}, n) : n).concat(exam.nodes.map(n => Object.assign({ext: true, level: 'exam'}, n))),
+      edges: data.edges.concat(exam.edges),
+    });
+  }
 
   /** 찾아보기 표: id → 노드, 들어오는·나가는 간선 */
   function index(data) {
@@ -94,95 +109,98 @@
   }
 
   /**
-   * 배치. size(id) → {w, h} (카드 크기, 화면에서 잰 값).
-   * 돌려주는 것: nodes{id:{x,y,w,h}}, units{code:{x,y,w,h,empty}}, bigs{id:{x,y,w,h}}, subjects{id:{x,y,w,h}}, bounds{x,y,w,h}
+   * 단원별 배치. size(id) → {w, h}.
+   * 돌려주는 것: nodes{id:{x,y,w,h}}, units{code:{x,y,w,h}}(공식이 있는 단원만), bigs{id}, subjects{id}, bounds
    */
   function layout(data, size, opt) {
     const o = Object.assign({}, G, opt || {});
     const ix = index(data), rows = unitRows(data);
     const pos = {}, units = {}, bigs = {}, subjects = {};
     const order = new Map(data.nodes.map((n, i) => [n.id, i]));
+    const byUnit = new Map(data.units.map(u => [u.code, []]));
+    for (const n of data.nodes) byUnit.get(n.unit).push(n);
 
-    // 1) 단원 상자 안 배치 (상자 왼쪽 위 = 0,0)
+    // 1) 단원 상자 안 (왼쪽 위 = 0,0)
     const unitBox = {};
     for (const u of data.units) {
-      const ns = data.nodes.filter(n => n.unit === u.code);
-      if (!ns.length) { unitBox[u.code] = {w: o.emptyUnit.w, h: o.emptyUnit.h, empty: true, local: {}}; continue; }
+      const ns = byUnit.get(u.code);
+      if (!ns.length) continue;
       const byRow = new Map();
       for (const n of ns) { const k = rows.get(n.id); if (!byRow.has(k)) byRow.set(k, []); byRow.get(k).push(n.id); }
-      const keys = [...byRow.keys()].sort((a, b) => a - b);
-      const local = {};
+      const local = {}, lines = [];
       let y = o.unitPadTop, maxW = 0;
-      const lines = [];
-      for (const k of keys) {
-        let ids = byRow.get(k);
-        // 같은 단원 안의 부모 가운데 x 로 정렬(교차 줄이기). 부모가 없으면 데이터 순서
-        const key = id => {
+      for (const k of [...byRow.keys()].sort((a, b) => a - b)) {
+        // 같은 단원 안의 부모 가운데 x 로 정렬(교차 줄이기). 부모가 없으면 데이터 순서로 뒤에
+        const key = new Map(byRow.get(k).map(id => {
           const xs = ix.inE.get(id).map(e => local[e.from]).filter(Boolean).map(p => p.x + p.w / 2);
-          return xs.length ? xs.reduce((a, b) => a + b, 0) / xs.length : null;
-        };
-        if (k > 0) {
-          const withKey = ids.map(id => ({id, k: key(id), i: order.get(id)}));
-          const known = withKey.filter(a => a.k !== null).sort((a, b) => a.k - b.k);
-          const unknown = withKey.filter(a => a.k === null).sort((a, b) => a.i - b.i);
-          ids = known.map(a => a.id).concat(unknown.map(a => a.id));
-        }
-        // 너무 길면 줄을 나눈다
+          return [id, xs.length ? xs.reduce((a, b) => a + b, 0) / xs.length : Infinity];
+        }));
+        const ids = byRow.get(k).slice().sort((a, b) => (key.get(a) === key.get(b) ? 0 : key.get(a) - key.get(b)) || order.get(a) - order.get(b));
         let cur = [], curW = 0;
-        const flush = () => { if (cur.length) { lines.push({ids: cur, w: curW, y}); const h = Math.max(...cur.map(id => size(id).h)); cur.forEach(id => { local[id] = {x: 0, y, w: size(id).w, h: size(id).h}; }); y += h + o.rowGapY; maxW = Math.max(maxW, curW); cur = []; curW = 0; } };
+        const flush = () => {
+          if (!cur.length) return;
+          const h = Math.max(...cur.map(id => size(id).h));
+          let x = 0;
+          for (const id of cur) { const s = size(id); local[id] = {x, y: y + (h - s.h) / 2, w: s.w, h: s.h}; x += s.w + o.cardGapX; }
+          lines.push({ids: cur, w: curW}); y += h + o.rowGapY; maxW = Math.max(maxW, curW); cur = []; curW = 0;
+        };
         for (const id of ids) {
-          const w = size(id).w, add = (cur.length ? o.cardGapX : 0) + w;
-          if (cur.length && curW + add > o.maxRowW) flush();
+          const w = size(id).w;
+          if (cur.length && curW + o.cardGapX + w > o.maxRowW) flush();
           curW += (cur.length ? o.cardGapX : 0) + w; cur.push(id);
         }
         flush();
       }
-      const W = Math.max(maxW + 2 * o.unitPadX, 300);
-      for (const ln of lines) {
-        let x = (W - ln.w) / 2;
-        for (const id of ln.ids) { local[id].x = x; x += local[id].w + o.cardGapX; }
-      }
-      unitBox[u.code] = {w: W, h: y - o.rowGapY + o.unitPadBottom, empty: false, local};
+      const W = Math.max(maxW + 2 * o.unitPadX, 460);
+      for (const ln of lines) for (const id of ln.ids) local[id].x += (W - ln.w) / 2;
+      unitBox[u.code] = {w: W, h: y - o.rowGapY + o.unitPadBottom, local};
     }
 
-    // 2) 대단원 띠: 단원 상자를 나란히
+    // 2) 영역: 단원 상자를 왼쪽부터 놓고 폭(shelfW)을 넘으면 다음 줄
     const bigBox = {};
     for (const b of data.bigUnits) {
-      const us = data.units.filter(u => u.big === b.id);
-      let x = o.bigPadX, h = 0;
-      const at = {};
-      for (const u of us) { at[u.code] = x; x += unitBox[u.code].w + o.unitGap; h = Math.max(h, unitBox[u.code].h); }
-      bigBox[b.id] = {w: x - o.unitGap + o.bigPadX, h: o.bigPadTop + h + o.bigPadBottom, at, us};
+      const us = data.units.filter(u => u.big === b.id && unitBox[u.code]), shelves = [];
+      let cur = null;
+      for (const u of us) {
+        const w = unitBox[u.code].w;
+        if (!cur || cur.w + o.unitGap + w > o.shelfW) shelves.push(cur = {us: [], w: -o.unitGap, h: 0});
+        cur.us.push(u); cur.w += o.unitGap + w; cur.h = Math.max(cur.h, unitBox[u.code].h);
+      }
+      bigBox[b.id] = {shelves, w: Math.max(0, ...shelves.map(s => s.w)) + 2 * o.bigPadX,
+        h: o.bigPadTop + shelves.reduce((a, s) => a + s.h + o.unitGap, -o.unitGap) + o.bigPadBottom};
     }
 
-    // 3) 과목 = 세로 줄, 같은 번호의 대단원은 같은 높이에서 시작
+    // 3) 과목 = 세로 줄, 같은 번호의 영역은 같은 높이에서 시작. 상자는 줄 폭과 높이에 맞춰 늘린다
     const bySubj = data.subjects.map(s => data.bigUnits.filter(b => b.subject === s.id));
-    const nRows = Math.max(...bySubj.map(a => a.length));
     const rowY = [], rowH = [];
     let yy = o.subjTop;
-    for (let r = 0; r < nRows; r++) {
-      rowY[r] = yy;
-      rowH[r] = Math.max(...bySubj.map(a => a[r] ? bigBox[a[r].id].h : 0));
-      yy += rowH[r] + o.bigGap;
+    for (let r = 0; r < Math.max(...bySubj.map(a => a.length)); r++) {
+      rowY[r] = yy; rowH[r] = Math.max(...bySubj.map(a => a[r] ? bigBox[a[r].id].h : 0)); yy += rowH[r] + o.bigGap;
     }
     let sx = 0;
     data.subjects.forEach((s, si) => {
       const bs = bySubj[si], colW = Math.max(...bs.map(b => bigBox[b.id].w));
       bs.forEach((b, r) => {
-        const bb = bigBox[b.id], bx = sx, by = rowY[r];
-        bigs[b.id] = {x: bx, y: by, w: colW, h: rowH[r]};
-        const shift = (colW - bb.w) / 2;
-        for (const u of bb.us) {
-          const ub = unitBox[u.code], ux = bx + shift + bb.at[u.code], uy = by + o.bigPadTop;
-          units[u.code] = {x: ux, y: uy, w: ub.w, h: rowH[r] - o.bigPadTop - o.bigPadBottom, empty: ub.empty};
-          for (const id in ub.local) { const p = ub.local[id]; pos[id] = {x: ux + p.x, y: uy + p.y, w: p.w, h: p.h}; }
+        const bb = bigBox[b.id], inner = colW - 2 * o.bigPadX;
+        bigs[b.id] = {x: sx, y: rowY[r], w: colW, h: bb.h};
+        let y = rowY[r] + o.bigPadTop;
+        for (const sh of bb.shelves) {
+          const grow = (inner - sh.w) / sh.us.length;
+          let x = sx + o.bigPadX;
+          for (const u of sh.us) {
+            const ub = unitBox[u.code], w = ub.w + grow;
+            units[u.code] = {x, y, w, h: sh.h};
+            for (const id in ub.local) { const p = ub.local[id]; pos[id] = {x: x + grow / 2 + p.x, y: y + p.y, w: p.w, h: p.h}; }
+            x += w + o.unitGap;
+          }
+          y += sh.h + o.unitGap;
         }
       });
-      subjects[s.id] = {x: sx, y: 0, w: colW, h: yy - o.bigGap};
+      const last = bs[bs.length - 1];
+      subjects[s.id] = {x: sx, y: 0, w: colW, h: bigs[last.id].y + bigs[last.id].h};
       sx += colW + o.subjGap;
     });
-    const bounds = {x: 0, y: 0, w: sx - o.subjGap, h: yy - o.bigGap};
-    return {nodes: pos, units, bigs, subjects, bounds};
+    return {nodes: pos, units, bigs, subjects, bounds: {x: 0, y: 0, w: sx - o.subjGap, h: Math.max(...Object.values(subjects).map(q => q.h))}};
   }
 
   // ───────── 분야별 보기 ─────────
@@ -192,10 +210,10 @@
   //  · 레인 폭은 지도 가로세로 비가 aspect 쯤 되도록, 레인 순서는 분야 사이 선 길이의 합이 가장 짧도록(묶음끼리는 붙여서) 고른다.
   //  · 한 줄 안에서는 부모·자식의 가운데로 끌어당겨(무게중심 + PAVA) 선이 곧게 내려가게 한다.
   const GF = {
-    cardGapX: 26, lineGap: 70, basisGap: 46, secPad: 22,
-    lanePadX: 26, laneHead: 150, lanePadBottom: 48, laneGap: 54,
+    cardGapX: 26, lineGap: 54, secGap: 34, extGap: 60, secPad: 24, laneMin: 400,
+    lanePadX: 26, laneHead: 140, lanePadBottom: 40, laneGap: 54,
     labelTop: 190, groupPadX: 36, groupPadTop: 44, groupPadBottom: 40, groupGap: 150,
-    aspect: 1.9, minPerLine: 1, maxPerLine: 6, basisLines: 3, extraLines: 30, sweeps: 4, flow: 400,
+    aspect: 2.3, minPerLine: 1, maxPerLine: 6, basisLines: 5, extraLines: 30, sweeps: 4, flow: 400,
   };
 
   /** 응용 깊이: 응용 공식끼리 이어진 사슬에서 몇 번째인지(1부터) */
@@ -317,16 +335,17 @@
   /**
    * 분야별 배치. size(id) → {w, h}.
    * 돌려주는 것: nodes{id:{x,y,w,h}}, lanes{분야 id:{x,y,w,h,group,basis,derived,applied}}, groups{묶음 id:{x,y,w,h}},
-   *            order[분야 id], line{id: 줄 번호}, B(출발점 띠의 줄 수), lines(전체 줄 수), pitch, bounds
+   *            order[분야 id], line{id: 줄 번호}, B(출발점 띠의 줄 수), lines(고교 줄 수), bounds
+   * ext 공식(임용 · 2022 밖)이 있으면 고교 공식을 먼저 똑같이 놓고, 레인마다 그 아래에 이어 붙인다(lanes[].ext).
    */
-  function fieldLayout(data, size, opt) {
+  function fieldLayout(all, size, opt) {
     const o = Object.assign({}, GF, opt || {});
+    const extIds = new Set(all.nodes.filter(n => n.ext).map(n => n.id));
+    const data = extIds.size ? Object.assign({}, all, {nodes: all.nodes.filter(n => !n.ext), edges: all.edges.filter(e => !extIds.has(e.from) && !extIds.has(e.to))}) : all;
     const ix = index(data), dep = depths(data), ad = appliedDepths(data, ix);
     const fields = data.fields, fi = new Map(fields.map((f, i) => [f.id, i]));
     const ord0 = new Map(data.nodes.map((n, i) => [n.id, i]));
     const sz = new Map(data.nodes.map(n => [n.id, size(n.id)]));
-    const hMax = Math.max(...data.nodes.map(n => sz.get(n.id).h));
-    const pitch = hMax + o.lineGap;
     const members = fields.map(f => data.nodes.filter(n => n.field === f.id).map(n => n.id));
     const tier = {basis: 0, derived: 1, applied: 2};
     // 놓는 차례 = 부모가 언제나 먼저: 출발점 → 유도(깊이 순) → 응용(응용 깊이 순)
@@ -362,7 +381,7 @@
       const ws = ids.map(id => sz.get(id).w).sort((a, b) => b - a), arr = [];
       let s = 0;
       for (let k = 1; k <= Math.min(ws.length, o.maxPerLine); k++) { s += ws[k - 1] + (k > 1 ? o.cardGapX : 0); arr.push(s); }
-      return arr.length ? arr : [300];
+      return arr.length ? arr.map(w => Math.max(w, o.laneMin)) : [o.laneMin];
     });
     // 레인 하나는 한 줄에 적어도 minPerLine 장, 출발점은 basisLines 줄 안에 들어가게
     const kMin = members.map((ids, f) => {
@@ -377,7 +396,26 @@
       ki.forEach((k, f) => { W += cand[f][k] + 2 * o.lanePadX; });
       return W + (fields.length - nG) * o.laneGap + (nG - 1) * o.groupGap + nG * 2 * o.groupPadX;
     };
-    const heightOf = r => o.labelTop + o.groupPadTop + o.laneHead + r.lines * pitch - o.lineGap + o.basisGap + o.lanePadBottom + o.groupPadBottom;
+    const top = o.labelTop + o.groupPadTop, box = new Map();
+    /** 세로 자리: 줄마다 「같은 레인의 윗줄 아래」이면서 「부모보다 아래」인 가장 높은 곳까지 당겨 올린다.
+        list = [{f(번호), k, ids, sec}], cur = 레인마다 지금까지 찬 높이. box 에 {y, h} 를 적고 줄마다 r.y, r.h 를 돌려준다 */
+    function settle(list, cur, graph, sizeOf) {
+      const last = [];
+      for (const r of list.slice().sort((a, b) => a.k - b.k || a.f - b.f)) {
+        r.h = 0; for (const id of r.ids) r.h = Math.max(r.h, sizeOf(id).h);
+        let y = cur[r.f] + (last[r.f] !== undefined && last[r.f] !== r.sec ? o.secGap : 0);
+        for (const id of r.ids) for (const e of graph.inE.get(id)) { const b = box.get(e.from); if (b) y = Math.max(y, b.y + b.h + o.lineGap); }
+        r.y = y; last[r.f] = r.sec; cur[r.f] = y + r.h + o.lineGap;
+        for (const id of r.ids) { const h = sizeOf(id).h; box.set(id, {y: y + (r.h - h) / 2, h}); }
+      }
+      return cur;
+    }
+    const linesOf = line => {
+      const m = new Map();
+      for (const n of data.nodes) { const k = line.get(n.id), key = n.field + '|' + k; if (!m.has(key)) m.set(key, {f: fi.get(n.field), k, ids: [], sec: n.role}); m.get(key).ids.push(n.id); }
+      return [...m.values()];
+    };
+    const heightOf = r => { box.clear(); return Math.max(...settle(linesOf(r.line), fields.map(() => top + o.laneHead + o.secPad), ix, id => sz.get(id))) - o.lineGap + o.lanePadBottom + o.groupPadBottom; };
     let res = pack(capOf());
     let best = null;
     for (let Lc = res.lines; Lc <= res.lines + o.extraLines; Lc++) {
@@ -403,32 +441,23 @@
     const laneW = cap.map(c => c + 2 * o.lanePadX);
     const order = o.order ? o.order.map(id => fi.get(id)) : laneOrder(data, laneW, o.laneGap, o.groupGap + 2 * o.groupPadX, o.flow);
     const lanes = {}, groups = {};
-    const top = o.labelTop + o.groupPadTop, lineY = k => top + o.laneHead + k * pitch + (k >= res.B ? o.basisGap : 0);
-    const laneH = o.laneHead + res.lines * pitch - o.lineGap + o.basisGap + o.lanePadBottom;
     let x = 0, prevG = null;
     for (const f of order) {
       const F = fields[f];
       if (prevG !== F.group) {
         if (prevG !== null) { groups[prevG].w = x - groups[prevG].x + o.groupPadX; x += o.groupPadX + o.groupGap; }
-        groups[F.group] = {x, y: o.labelTop, w: 0, h: o.groupPadTop + laneH + o.groupPadBottom};
+        groups[F.group] = {x, y: o.labelTop, w: 0, h: 0};
         x += o.groupPadX; prevG = F.group;
       } else x += o.laneGap;
-      lanes[F.id] = {x, y: top, w: laneW[f], h: laneH, group: F.group};
+      lanes[F.id] = {x, y: top, w: laneW[f], h: 0, group: F.group};
       x += laneW[f];
     }
     groups[prevG].w = x - groups[prevG].x + o.groupPadX;
 
     // 4) 한 줄 안 순서와 자리: 부모(내려가며)·자식(올라가며) 가운데로 끌어당기기를 되풀이
-    const rows = [];          // {f, k, ids}
-    const byLine = new Map();
-    for (const n of data.nodes) {
-      const key = n.field + '|' + res.line.get(n.id);
-      if (!byLine.has(key)) { const r = {f: n.field, k: res.line.get(n.id), ids: []}; byLine.set(key, r); rows.push(r); }
-      byLine.get(key).ids.push(n.id);
-    }
-    rows.sort((a, b) => a.k - b.k || fi.get(a.f) - fi.get(b.f));
+    const rows = linesOf(res.line).sort((a, b) => a.k - b.k || a.f - b.f);
     const X = new Map(), wOf = id => sz.get(id).w, cxOf = id => X.get(id) + wOf(id) / 2;
-    const span = r => { const L = lanes[r.f]; return [L.x + o.lanePadX, L.x + L.w - o.lanePadX]; };
+    const span = r => { const L = lanes[fields[r.f].id]; return [L.x + o.lanePadX, L.x + L.w - o.lanePadX]; };
     for (const r of rows) {      // 처음: 데이터 순서로 가운데 정렬
       const [x0, x1] = span(r);
       let tw = -o.cardGapX;
@@ -455,26 +484,145 @@
     for (let s = 0; s < o.sweeps; s++) { sweep(rows, true, false); sweep(rev, false, true); }
     sweep(rows, true, true);
 
-    // 5) 좌표와 레인 안 칸(출발점·유도·응용)
-    const pos = {};
-    for (const n of data.nodes) {
-      const s = sz.get(n.id), k = res.line.get(n.id);
-      pos[n.id] = {x: X.get(n.id), y: lineY(k) + (hMax - s.h) / 2, w: s.w, h: s.h};
-    }
-    const yTop = lineY(0) - o.secPad, yBasisEnd = lineY(res.B - 1) + hMax + o.secPad, yEnd = top + laneH;
-    for (const F of fields) {
-      const L = lanes[F.id], ks = {basis: [], derived: [], applied: []};
-      for (const id of members[fi.get(F.id)]) ks[ix.byId.get(id).role].push(res.line.get(id));
-      L.basis = {y: yTop, h: yBasisEnd - yTop};
-      const aTop = ks.applied.length ? lineY(Math.min(...ks.applied)) - o.lineGap / 2 : null;
-      L.derived = ks.derived.length ? {y: yBasisEnd, h: (aTop !== null ? aTop : yEnd) - yBasisEnd} : null;
-      L.applied = aTop !== null ? {y: aTop, h: yEnd - aTop} : null;
-      L.counts = {basis: ks.basis.length, derived: ks.derived.length, applied: ks.applied.length};
-    }
-    const bounds = {x: 0, y: 0, w: groups[prevG].x + groups[prevG].w, h: top + laneH + o.groupPadBottom};
-    const line = {};
+    // 5) 세로 자리와 레인 안 칸(출발점·유도·응용). 레인은 제 공식이 끝나는 데서 끝난다
+    box.clear();
+    const cur = settle(rows, fields.map(() => top + o.laneHead + o.secPad), ix, id => sz.get(id)), pos = {}, line = {};
     for (const [id, k] of res.line) line[id] = k;
-    return {nodes: pos, lanes, groups, order: order.map(i => fields[i].id), line, B: res.B, lines: res.lines, pitch, bounds};
+    for (const n of data.nodes) { const s = sz.get(n.id); pos[n.id] = {x: X.get(n.id), y: box.get(n.id).y, w: s.w, h: s.h}; }
+    fields.forEach((F, f) => {
+      const L = lanes[F.id], of = sec => rows.filter(r => r.f === f && r.sec === sec), at = {};
+      for (const sec of ['basis', 'derived', 'applied']) { const q = of(sec); if (q.length) at[sec] = {y0: Math.min(...q.map(r => r.y)), y1: Math.max(...q.map(r => r.y + r.h))}; }
+      const end = cur[f] - o.lineGap + o.lanePadBottom, bEnd = at.basis ? at.basis.y1 + o.secPad : top + o.laneHead, aTop = at.applied ? at.applied.y0 - o.lineGap / 2 : null;
+      L.h = end - L.y;
+      L.basis = {y: top + o.laneHead, h: bEnd - top - o.laneHead};
+      L.derived = at.derived ? {y: bEnd, h: (aTop !== null ? aTop : end) - bEnd} : null;
+      L.applied = aTop !== null ? {y: aTop, h: end - aTop} : null;
+      L.counts = {}; for (const sec of ['basis', 'derived', 'applied']) L.counts[sec] = of(sec).reduce((a, r) => a + r.ids.length, 0);
+    });
+    if (extIds.size) placeExt();
+    const bottom = Math.max(...fields.map(F => lanes[F.id].y + lanes[F.id].h)) + o.groupPadBottom;
+    for (const g of Object.values(groups)) g.h = bottom - g.y;
+    const bounds = {x: 0, y: 0, w: groups[prevG].x + groups[prevG].w, h: bottom};
+
+    /** 임용 칸: 레인마다 고교 공식이 끝난 다음 줄부터, 부모보다 아래 줄 가운데 자리가 남는 첫 줄에. 고교 공식의 자리는 건드리지 않는다 */
+    function placeExt() {
+      const ixA = index(all), depA = depths(all), ordA = new Map(all.nodes.map((n, i) => [n.id, i]));
+      const ext = all.nodes.filter(n => n.ext).sort((a, b) => depA.get(a.id) - depA.get(b.id) || ordA.get(a.id) - ordA.get(b.id));
+      const start = fields.map((f, i) => Math.max(res.B, ...members[i].map(id => res.line.get(id) + 1))), used = fields.map(() => []), rowsE = new Map();
+      for (const n of ext) {
+        const f = fi.get(n.field), w = size(n.id).w, u = used[f];
+        let k = start[f];
+        for (const e of ixA.inE.get(n.id)) k = Math.max(k, line[e.from] + 1);
+        while (u[k] && u[k] + o.cardGapX + w > cap[f]) k++;
+        u[k] = (u[k] ? u[k] + o.cardGapX : 0) + w; line[n.id] = k;
+        const key = n.field + '|' + k;
+        if (!rowsE.has(key)) rowsE.set(key, {f, k, ids: [], sec: 'ext'});
+        rowsE.get(key).ids.push(n.id);
+      }
+      const W2 = id => size(id).w, X2 = new Map(X), c = id => X2.get(id) + W2(id) / 2;
+      const list = [...rowsE.values()].sort((a, b) => a.k - b.k);
+      for (const r of list) { const [x0, x1] = span(r); let xx = (x0 + x1 - r.ids.reduce((a, id) => a + W2(id) + o.cardGapX, -o.cardGapX)) / 2; for (const id of r.ids) { X2.set(id, xx); xx += W2(id) + o.cardGapX; } }
+      const pull = (rs, up, down) => {
+        for (const r of rs) {
+          const t = new Map(r.ids.map(id => {
+            const q = (up ? ixA.inE.get(id).map(e => e.from) : []).concat(down ? ixA.outE.get(id).map(e => e.to) : []);
+            return [id, q.length ? q.reduce((a, j) => a + c(j), 0) / q.length : c(id)];
+          }));
+          r.ids.sort((a, b) => t.get(a) - t.get(b) || ordA.get(a) - ordA.get(b));
+          const [x0, x1] = span(r);
+          for (const [id, v] of placeRow(r.ids, W2, id => t.get(id), x0, x1, o.cardGapX)) X2.set(id, v);
+        }
+      };
+      const back = list.slice().reverse();
+      for (let s = 0; s < o.sweeps; s++) { pull(list, true, false); pull(back, false, true); }
+      pull(list, true, true);
+      const curE = settle(list, cur.map(y => y + o.extGap), ixA, size);
+      for (const n of ext) { const s = size(n.id); pos[n.id] = {x: X2.get(n.id), y: box.get(n.id).y, w: s.w, h: s.h}; }
+      fields.forEach((F, f) => {
+        const L = lanes[F.id], q = list.filter(r => r.f === f);
+        L.counts.ext = q.reduce((a, r) => a + r.ids.length, 0);
+        if (!q.length) return;
+        const y = cur[f] - o.lineGap + o.lanePadBottom, end = curE[f] - o.lineGap + o.lanePadBottom;
+        L.ext = {y, h: end - y}; L.h = end - L.y;
+      });
+    }
+    return {nodes: pos, lanes, groups, order: order.map(i => fields[i].id), line, B: res.B, lines: res.lines, bounds};
+  }
+
+  // ───────── 공식표 · 뿌리 모아 보기 ─────────
+  /** 차례: 출발점 → 유도 → 응용 → 임용 */
+  const tierOf = n => n.ext ? 3 : n.role === 'basis' ? 0 : n.role === 'derived' ? 1 : 2;
+
+  /**
+   * 공식표: 분야(fieldOrder 차례)마다 제목 한 줄 + 카드들. 폭 w 안에서 줄을 바꾸고 줄마다 카드를 늘려 양 끝을 맞춘다.
+   * 돌려주는 것: nodes, heads[{id, x, y, w, h}], bounds
+   */
+  function sheetLayout(data, size, w, fieldOrder, opt) {
+    const o = Object.assign({pad: 16, gap: 12, head: 62, secGap: 26, grow: 1.35}, opt || {});
+    const pos = {}, heads = [], ord = new Map(data.nodes.map((n, i) => [n.id, i])), dep = depths(data), W = Math.max(200, w - 2 * o.pad);
+    let y = o.pad;
+    for (const f of fieldOrder) {
+      const ns = data.nodes.filter(n => n.field === f).sort((a, b) => tierOf(a) - tierOf(b) || (tierOf(a) ? dep.get(a.id) - dep.get(b.id) : 0) || ord.get(a.id) - ord.get(b.id));
+      if (!ns.length) continue;
+      const hd = {id: f, x: o.pad, y, w: W, h: 0};
+      heads.push(hd); y += o.head;
+      let row = [], rw = 0, prev = 1.12;
+      const flush = last => {
+        if (!row.length) return;
+        const free = W - rw, h = Math.max(...row.map(n => size(n.id).h)), fill = 1 + free / (rw - o.gap * (row.length - 1)), scale = last ? Math.min(prev, fill) : fill;
+        prev = Math.min(o.grow, scale);
+        let x = o.pad;
+        for (const n of row) { const s = Math.min(W, size(n.id).w * scale); pos[n.id] = {x, y, w: s, h}; x += s + o.gap; }
+        y += h + o.gap; row = []; rw = 0;
+      };
+      for (const n of ns) {
+        const s = Math.min(W, size(n.id).w);
+        if (row.length && rw + o.gap + s > W) flush(false);
+        rw += (row.length ? o.gap : 0) + s; row.push(n);
+      }
+      flush(true);
+      y += o.secGap; hd.h = y - hd.y;
+    }
+    return {nodes: pos, heads, bounds: {x: 0, y: 0, w, h: y}};
+  }
+
+  /** 뿌리 모아 보기: id 의 조상 전부(위) → id → 바로 이어지는 공식(아래 한 줄). 부모는 쓰이는 곳 바로 위로 */
+  function chainLayout(data, size, id, opt) {
+    const o = Object.assign({maxRowW: 1500, gapX: 24, gapY: 64}, opt || {});
+    const ix = index(data), anc = ancestors(ix, id), lv = new Map([[id, 0]]);
+    const inside = new Set(anc); inside.add(id);
+    const get = q => {
+      if (lv.has(q)) return lv.get(q);
+      lv.set(q, 1);
+      let v = 1;
+      for (const e of ix.outE.get(q)) if (inside.has(e.to)) v = Math.max(v, get(e.to) + 1);
+      lv.set(q, v); return v;
+    };
+    for (const q of anc) get(q);
+    const kids = [...new Set(ix.outE.get(id).map(e => e.to))];
+    const rows = [], top = Math.max(...lv.values());
+    for (let l = top; l >= 0; l--) rows.push([...lv.keys()].filter(q => lv.get(q) === l));
+    if (kids.length) rows.push(kids);
+    const X = new Map(), wOf = q => size(q).w, c = q => X.get(q) + wOf(q) / 2, lines = [];
+    const has = q => X.has(q);
+    rows.forEach(r => {          // 넓은 줄은 나눈다
+      let cur = [], cw = 0;
+      for (const q of r) { if (cur.length && cw + o.gapX + wOf(q) > o.maxRowW) { lines.push(cur); cur = []; cw = 0; } cw += (cur.length ? o.gapX : 0) + wOf(q); cur.push(q); }
+      if (cur.length) lines.push(cur);
+    });
+    const W = Math.max(...lines.map(r => r.reduce((a, q) => a + wOf(q) + o.gapX, -o.gapX)));
+    for (const r of lines) { let x = (W - r.reduce((a, q) => a + wOf(q) + o.gapX, -o.gapX)) / 2; for (const q of r) { X.set(q, x); x += wOf(q) + o.gapX; } }
+    const near = q => ix.inE.get(q).map(e => e.from).concat(ix.outE.get(q).map(e => e.to)).filter(z => has(z) && (inside.has(z) || inside.has(q)));
+    for (let s = 0; s < 8; s++) for (const r of s % 2 ? lines : lines.slice().reverse()) {
+      const t = new Map(r.map(q => { const z = near(q); return [q, z.length ? z.reduce((a, j) => a + c(j), 0) / z.length : c(q)]; }));
+      r.sort((a, b) => t.get(a) - t.get(b));
+      for (const [q, v] of placeRow(r, wOf, q => t.get(q), 0, W, o.gapX)) X.set(q, v);
+    }
+    const pos = {};
+    let y = 0;
+    for (const r of lines) { const h = Math.max(...r.map(q => size(q).h)); for (const q of r) { const s = size(q); pos[q] = {x: X.get(q), y: y + (h - s.h) / 2, w: s.w, h: s.h}; } y += h + o.gapY; }
+    const shown = e => pos[e.from] && pos[e.to] && (inside.has(e.to) || e.from === id);
+    return {nodes: pos, edges: data.edges.filter(shown), kids, bounds: {x: 0, y: 0, w: W, h: y - o.gapY}};
   }
 
   /** 간선 곡선: 부모 아래 가운데 → 자식 위 가운데. 자식이 위나 옆에 있으면 옆으로 돌아 들어간다 */
@@ -526,7 +674,14 @@
     return out;
   }
 
-  const api = {G, GF, index, findCycle, ancestors, descendants, depths, unitRows, layout, edgePath, search, allTex, norm,
-    appliedDepths, fieldWeights, orderCost, laneOrder, placeRow, fieldLayout};
+  /** 카드 그림(glyphs)이 지금 데이터로 만든 것인지 알아보는 지문: 이름 + 수식의 해시 */
+  function texKey(n) {
+    let h = 5381;
+    for (const c of n.name + '|' + n.tex) h = (h * 33 ^ c.codePointAt(0)) >>> 0;
+    return h.toString(36);
+  }
+
+  const api = {texKey, G, GF, index, findCycle, ancestors, descendants, depths, unitRows, layout, edgePath, search, allTex, norm,
+    appliedDepths, fieldWeights, orderCost, laneOrder, placeRow, fieldLayout, compose, tierOf, sheetLayout, chainLayout};
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.FormulaGraph = api;
 })(typeof self !== 'undefined' ? self : this);

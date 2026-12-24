@@ -1,17 +1,23 @@
 {
  "meta": {
-  "title": "물리 공식 지도 데이터",
-  "about": "물리학 Ⅰ·Ⅱ 공식(노드)과 유도 관계(간선). physics/formulas/ 페이지가 이 파일 하나로 지도와 유도 과정을 그린다. 지도는 두 가지로 본다: 단원별(교과서 차례) · 분야별(같은 분야끼리 모아 출발점 → 유도 → 응용). 만드는 법은 physics/kit/GUIDE.md 맨 끝 「공식 지도」.",
+  "title": "물리 공식 지도 데이터 (2022 개정)",
+  "about": "2022 개정 교육과정(교육부 고시 제2022-33호 [별책 9]) 물리학 · 역학과 에너지 · 전자기와 양자의 공식(노드)과 유도 관계(간선). 단원(units) 하나 = 성취기준 하나. 임용 물리는 formulas-exam.json 에 따로 있고 화면의 「임용」 키를 켜면 합쳐진다. 만드는 법은 physics/kit/GUIDE.md 맨 끝 「공식 지도」.",
   "roles": {
    "basis": "출발점: 정의·법칙처럼 유도하지 않고 정하거나 실험으로 확인하는 것",
    "derived": "유도: 다른 공식에서 이끌어 낸 핵심 공식",
    "applied": "응용: 특정 상황에 맞춰 쓴 공식"
   },
   "fields": {
-   "node": "id(<단원>.<이름>), unit, field(fields 의 id), name, role, tex(LaTeX), basis{type,what,check} | steps[{tex?, say, uses?[노드 id]}], calc?(참고: 미적분), forms?(같은 식의 다른 꼴), note?, concepts[개념 ID], keys?(찾기 낱말)",
+   "node": "id(바뀌지 않는 이름. 앞부분은 처음 넣을 때의 단원), unit(units 의 code), field, name, role, scope?(deep|out), why?(그렇게 둔 까닭), tex(LaTeX), basis{type,what,check} | steps[{tex?, say, uses?[노드 id]}], calc?, forms?, note?, concepts[개념 실험 ID], keys?(찾기 낱말), exam?(기출 소재 학년도)",
    "edge": "from → to, kind(kinds 의 키). 유도 단계의 uses 를 모두 합친 것과 그 노드로 들어오는 간선의 from 이 같아야 한다(테스트로 확인).",
    "field": "분야별 보기의 세로 줄 하나. id, group(fieldGroups 의 id), name, about(무엇이 들어 있나). 물리학 Ⅰ·Ⅱ 를 가리지 않고 같은 분야의 공식을 모은다.",
    "fieldGroup": "분야 묶음(색). id, name, color(1~3, 단원별 보기의 대단원 색과 같은 뜻)."
+  },
+  "source": "교육부 고시 제2022-33호 [별책 9] 과학과 교육과정",
+  "scope": {
+   "(없음)": "성취기준에서 다루는 공식",
+   "deep": "심화: 성취기준의 주제지만 정성적으로만 다루거나 계산을 요구하지 않는 식. 유도를 잇거나 이해를 돕기 위해 둔다",
+   "out": "2022 밖: 2022 성취기준에 없거나 해설에서 다루지 않는다고 밝힌 식. 임용 키를 켤 때만 보인다"
   }
  },
  "kinds": {
@@ -25,123 +31,484 @@
  },
  "subjects": [
   {
-   "id": "P1",
-   "name": "물리학 Ⅰ"
+   "id": "P",
+   "name": "물리학",
+   "short": "물리학",
+   "kind": "일반 선택"
   },
   {
-   "id": "P2",
-   "name": "물리학 Ⅱ"
+   "id": "M",
+   "name": "역학과 에너지",
+   "short": "역학",
+   "kind": "진로 선택"
+  },
+  {
+   "id": "E",
+   "name": "전자기와 양자",
+   "short": "전자기",
+   "kind": "진로 선택"
   }
  ],
  "bigUnits": [
   {
-   "id": "P1-1",
-   "subject": "P1",
+   "id": "P1",
+   "subject": "P",
    "roman": "Ⅰ",
-   "name": "역학과 에너지",
+   "name": "힘과 에너지",
    "color": 1
   },
   {
-   "id": "P1-2",
-   "subject": "P1",
+   "id": "P2",
+   "subject": "P",
    "roman": "Ⅱ",
-   "name": "물질과 전자기장",
+   "name": "전기와 자기",
    "color": 2
   },
   {
-   "id": "P1-3",
-   "subject": "P1",
+   "id": "P3",
+   "subject": "P",
    "roman": "Ⅲ",
-   "name": "파동과 정보 통신",
+   "name": "빛과 물질",
    "color": 3
   },
   {
-   "id": "P2-1",
-   "subject": "P2",
+   "id": "M1",
+   "subject": "M",
    "roman": "Ⅰ",
-   "name": "역학적 상호 작용",
+   "name": "시공간과 운동",
    "color": 1
   },
   {
-   "id": "P2-2",
-   "subject": "P2",
+   "id": "M2",
+   "subject": "M",
    "roman": "Ⅱ",
-   "name": "전자기장",
+   "name": "열과 에너지",
+   "color": 1
+  },
+  {
+   "id": "M3",
+   "subject": "M",
+   "roman": "Ⅲ",
+   "name": "탄성파와 소리",
+   "color": 3
+  },
+  {
+   "id": "E1",
+   "subject": "E",
+   "roman": "Ⅰ",
+   "name": "전자기적 상호작용",
    "color": 2
   },
   {
-   "id": "P2-3",
-   "subject": "P2",
+   "id": "E2",
+   "subject": "E",
+   "roman": "Ⅱ",
+   "name": "빛과 정보 통신",
+   "color": 3
+  },
+  {
+   "id": "E3",
+   "subject": "E",
    "roman": "Ⅲ",
-   "name": "파동과 물질의 성질",
+   "name": "양자와 미시세계",
    "color": 3
   }
  ],
  "units": [
   {
-   "code": "I1",
-   "big": "P1-1",
-   "name": "힘과 운동"
+   "code": "P11",
+   "big": "P1",
+   "name": "평형과 안정성",
+   "std": [
+    "12물리01-01"
+   ]
   },
   {
-   "code": "I2",
-   "big": "P1-1",
-   "name": "에너지와 열"
+   "code": "P12",
+   "big": "P1",
+   "name": "뉴턴 운동 법칙과 등가속도 운동",
+   "std": [
+    "12물리01-02"
+   ]
   },
   {
-   "code": "I3",
-   "big": "P1-1",
-   "name": "시공간과 우주"
+   "code": "P13",
+   "big": "P1",
+   "name": "작용 반작용과 운동량 보존",
+   "std": [
+    "12물리01-03"
+   ]
   },
   {
-   "code": "II1",
-   "big": "P1-2",
-   "name": "물질의 구조와 성질"
+   "code": "P14",
+   "big": "P1",
+   "name": "일과 역학적 에너지 보존",
+   "std": [
+    "12물리01-04"
+   ]
   },
   {
-   "code": "II2",
-   "big": "P1-2",
-   "name": "물질의 자기적 성질과 전자기장"
+   "code": "P15",
+   "big": "P1",
+   "name": "열과 에너지 보존",
+   "std": [
+    "12물리01-05",
+    "12물리01-06"
+   ]
   },
   {
-   "code": "III1",
-   "big": "P1-3",
-   "name": "파동의 성질과 활용"
+   "code": "P21",
+   "big": "P2",
+   "name": "전하와 전기장 · 전위차",
+   "std": [
+    "12물리02-01"
+   ]
   },
   {
-   "code": "III2",
-   "big": "P1-3",
-   "name": "빛과 물질의 이중성"
+   "code": "P22",
+   "big": "P2",
+   "name": "저항의 연결과 소비 전력",
+   "std": [
+    "12물리02-02"
+   ]
   },
   {
-   "code": "A1",
-   "big": "P2-1",
-   "name": "힘과 운동"
+   "code": "P23",
+   "big": "P2",
+   "name": "축전기의 에너지 저장",
+   "std": [
+    "12물리02-03"
+   ]
   },
   {
-   "code": "A2",
-   "big": "P2-1",
-   "name": "일과 에너지·열"
+   "code": "P25",
+   "big": "P2",
+   "name": "자성체와 전류의 자기 작용",
+   "std": [
+    "12물리02-04",
+    "12물리02-05"
+   ]
   },
   {
-   "code": "B1",
-   "big": "P2-2",
-   "name": "전기장과 정전기 유도"
+   "code": "P26",
+   "big": "P2",
+   "name": "전자기 유도와 에너지 전달",
+   "std": [
+    "12물리02-06"
+   ]
   },
   {
-   "code": "B2",
-   "big": "P2-2",
-   "name": "저항·트랜지스터·자기장·전자기 유도"
+   "code": "P31",
+   "big": "P3",
+   "name": "빛의 중첩과 간섭",
+   "std": [
+    "12물리03-01"
+   ]
   },
   {
-   "code": "C1",
-   "big": "P2-3",
-   "name": "전자기파와 파동의 성질"
+   "code": "P32",
+   "big": "P3",
+   "name": "빛의 굴절과 볼록렌즈",
+   "std": [
+    "12물리03-02"
+   ]
   },
   {
-   "code": "C2",
-   "big": "P2-3",
-   "name": "빛과 물질의 이중성"
+   "code": "P33",
+   "big": "P3",
+   "name": "빛과 물질의 이중성",
+   "std": [
+    "12물리03-03"
+   ]
+  },
+  {
+   "code": "P34",
+   "big": "P3",
+   "name": "에너지 준위와 스펙트럼",
+   "std": [
+    "12물리03-04"
+   ]
+  },
+  {
+   "code": "P35",
+   "big": "P3",
+   "name": "에너지띠와 반도체",
+   "std": [
+    "12물리03-05"
+   ]
+  },
+  {
+   "code": "P36",
+   "big": "P3",
+   "name": "광속 불변과 특수 상대성",
+   "std": [
+    "12물리03-06"
+   ]
+  },
+  {
+   "code": "M11",
+   "big": "M1",
+   "name": "힘의 합성과 운동의 예측",
+   "std": [
+    "12역학01-01"
+   ]
+  },
+  {
+   "code": "M12",
+   "big": "M1",
+   "name": "포물선 운동",
+   "std": [
+    "12역학01-02"
+   ]
+  },
+  {
+   "code": "M13",
+   "big": "M1",
+   "name": "원운동",
+   "std": [
+    "12역학01-03"
+   ]
+  },
+  {
+   "code": "M14",
+   "big": "M1",
+   "name": "케플러 법칙과 중력",
+   "std": [
+    "12역학01-04"
+   ]
+  },
+  {
+   "code": "M15",
+   "big": "M1",
+   "name": "탈출 속도와 우주선",
+   "std": [
+    "12역학01-05"
+   ]
+  },
+  {
+   "code": "M16",
+   "big": "M1",
+   "name": "등가 원리와 블랙홀",
+   "std": [
+    "12역학01-06"
+   ]
+  },
+  {
+   "code": "M21",
+   "big": "M2",
+   "name": "열의 이동과 열팽창",
+   "std": [
+    "12역학02-01"
+   ]
+  },
+  {
+   "code": "M22",
+   "big": "M2",
+   "name": "상태 변화와 이상 기체",
+   "std": [
+    "12역학02-02"
+   ]
+  },
+  {
+   "code": "M23",
+   "big": "M2",
+   "name": "내부 에너지와 열역학 제1법칙",
+   "std": [
+    "12역학02-03"
+   ]
+  },
+  {
+   "code": "M24",
+   "big": "M2",
+   "name": "열기관과 열효율",
+   "std": [
+    "12역학02-04"
+   ]
+  },
+  {
+   "code": "M25",
+   "big": "M2",
+   "name": "엔트로피와 비가역 현상",
+   "std": [
+    "12역학02-05"
+   ]
+  },
+  {
+   "code": "M31",
+   "big": "M3",
+   "name": "단진동",
+   "std": [
+    "12역학03-01"
+   ]
+  },
+  {
+   "code": "M32",
+   "big": "M3",
+   "name": "탄성파의 진행 · 투과 · 반사",
+   "std": [
+    "12역학03-02"
+   ]
+  },
+  {
+   "code": "M33",
+   "big": "M3",
+   "name": "도플러 효과",
+   "std": [
+    "12역학03-03"
+   ]
+  },
+  {
+   "code": "M34",
+   "big": "M3",
+   "name": "음파의 간섭과 소음 제어",
+   "std": [
+    "12역학03-04"
+   ]
+  },
+  {
+   "code": "M35",
+   "big": "M3",
+   "name": "정상파와 악기",
+   "std": [
+    "12역학03-05"
+   ]
+  },
+  {
+   "code": "E11",
+   "big": "E1",
+   "name": "전기장과 등전위면",
+   "std": [
+    "12전자01-01"
+   ]
+  },
+  {
+   "code": "E12",
+   "big": "E1",
+   "name": "정전기 유도와 유전분극",
+   "std": [
+    "12전자01-02"
+   ]
+  },
+  {
+   "code": "E13",
+   "big": "E1",
+   "name": "전류가 만드는 자기장",
+   "std": [
+    "12전자01-03"
+   ]
+  },
+  {
+   "code": "E14",
+   "big": "E1",
+   "name": "로런츠 힘",
+   "std": [
+    "12전자01-04"
+   ]
+  },
+  {
+   "code": "E15",
+   "big": "E1",
+   "name": "전자기 유도와 인덕터",
+   "std": [
+    "12전자01-05"
+   ]
+  },
+  {
+   "code": "E16",
+   "big": "E1",
+   "name": "저항 · 축전기 · 인덕터",
+   "std": [
+    "12전자01-06"
+   ]
+  },
+  {
+   "code": "E17",
+   "big": "E1",
+   "name": "다이오드와 트랜지스터 회로",
+   "std": [
+    "12전자01-07"
+   ]
+  },
+  {
+   "code": "E21",
+   "big": "E2",
+   "name": "빛의 간섭과 회절",
+   "std": [
+    "12전자02-01"
+   ]
+  },
+  {
+   "code": "E22",
+   "big": "E2",
+   "name": "렌즈 · 거울과 광학 기기",
+   "std": [
+    "12전자02-02"
+   ]
+  },
+  {
+   "code": "E23",
+   "big": "E2",
+   "name": "편광",
+   "std": [
+    "12전자02-03"
+   ]
+  },
+  {
+   "code": "E24",
+   "big": "E2",
+   "name": "광전효과",
+   "std": [
+    "12전자02-04"
+   ]
+  },
+  {
+   "code": "E25",
+   "big": "E2",
+   "name": "레이저",
+   "std": [
+    "12전자02-05"
+   ]
+  },
+  {
+   "code": "E31",
+   "big": "E3",
+   "name": "확률 파동과 이중 슬릿",
+   "std": [
+    "12전자03-01"
+   ]
+  },
+  {
+   "code": "E32",
+   "big": "E3",
+   "name": "중첩과 측정",
+   "std": [
+    "12전자03-02"
+   ],
+   "note": "이 성취기준은 사회에 미치는 영향을 중심으로 다루어 공식이 없다."
+  },
+  {
+   "code": "E33",
+   "big": "E3",
+   "name": "터널 효과",
+   "std": [
+    "12전자03-03"
+   ]
+  },
+  {
+   "code": "E34",
+   "big": "E3",
+   "name": "불확정성 원리와 원자모형",
+   "std": [
+    "12전자03-04"
+   ]
+  },
+  {
+   "code": "E35",
+   "big": "E3",
+   "name": "별의 핵융합과 스펙트럼",
+   "std": [
+    "12전자03-05"
+   ]
   }
  ],
  "fieldGroups": [
@@ -196,7 +563,7 @@
    "id": "energy",
    "group": "G1",
    "name": "일과 에너지",
-   "about": "일과 운동 에너지, 퍼텐셜 에너지, 역학적 에너지 보존, 일률"
+   "about": "일과 운동 에너지, 위치 에너지, 역학적 에너지 보존, 일률"
   },
   {
    "id": "thermo",
@@ -208,7 +575,7 @@
    "id": "relativity",
    "group": "G1",
    "name": "상대성과 핵에너지",
-   "about": "특수 상대성 이론, 시간 지연·길이 수축, 질량–에너지 동등성, 핵반응"
+   "about": "특수 상대성 이론, 시간 팽창·길이 수축, 질량–에너지 동등성, 핵반응"
   },
   {
    "id": "electric",
@@ -244,7 +611,7 @@
  "nodes": [
   {
    "id": "I1.speed",
-   "unit": "I1",
+   "unit": "P12",
    "field": "motion",
    "name": "평균 속력",
    "role": "basis",
@@ -264,7 +631,7 @@
   },
   {
    "id": "I1.vavg",
-   "unit": "I1",
+   "unit": "P12",
    "field": "motion",
    "name": "평균 속도",
    "role": "basis",
@@ -291,7 +658,7 @@
   },
   {
    "id": "I1.accel",
-   "unit": "I1",
+   "unit": "P12",
    "field": "motion",
    "name": "가속도",
    "role": "basis",
@@ -318,7 +685,7 @@
   },
   {
    "id": "I1.uniform",
-   "unit": "I1",
+   "unit": "P12",
    "field": "motion",
    "name": "등속 직선 운동",
    "role": "derived",
@@ -349,7 +716,7 @@
   },
   {
    "id": "I1.vt",
-   "unit": "I1",
+   "unit": "P12",
    "field": "motion",
    "name": "등가속도: 속도 식",
    "role": "derived",
@@ -380,7 +747,7 @@
   },
   {
    "id": "I1.vbar",
-   "unit": "I1",
+   "unit": "P12",
    "field": "motion",
    "name": "평균속도법",
    "role": "derived",
@@ -415,7 +782,7 @@
   },
   {
    "id": "I1.st",
-   "unit": "I1",
+   "unit": "P12",
    "field": "motion",
    "name": "등가속도: 거리 식",
    "role": "derived",
@@ -450,7 +817,7 @@
   },
   {
    "id": "I1.v2",
-   "unit": "I1",
+   "unit": "P12",
    "field": "motion",
    "name": "등가속도: 시간 없는 식",
    "role": "derived",
@@ -484,7 +851,7 @@
   },
   {
    "id": "I1.dsat2",
-   "unit": "I1",
+   "unit": "P12",
    "field": "motion",
    "name": "같은 시간 간격의 거리 차",
    "role": "applied",
@@ -519,10 +886,11 @@
   },
   {
    "id": "I1.relv",
-   "unit": "I1",
+   "unit": "P12",
    "field": "motion",
    "name": "상대 속도",
    "role": "derived",
+   "scope": "deep",
    "tex": "v_{AB} = v_A - v_B",
    "steps": [
     {
@@ -552,10 +920,11 @@
   },
   {
    "id": "I1.meet",
-   "unit": "I1",
+   "unit": "P12",
    "field": "motion",
    "name": "두 물체의 만남",
    "role": "applied",
+   "scope": "deep",
    "tex": "\\Delta x_{AB} = (v_A - v_B)\\,t",
    "steps": [
     {
@@ -586,7 +955,7 @@
   },
   {
    "id": "I1.newton1",
-   "unit": "I1",
+   "unit": "P12",
    "field": "force",
    "name": "관성 법칙 (뉴턴 제1법칙)",
    "role": "basis",
@@ -606,7 +975,7 @@
   },
   {
    "id": "I1.newton2",
-   "unit": "I1",
+   "unit": "P12",
    "field": "force",
    "name": "가속도 법칙 (뉴턴 제2법칙)",
    "role": "basis",
@@ -632,7 +1001,7 @@
   },
   {
    "id": "I1.newton3",
-   "unit": "I1",
+   "unit": "P13",
    "field": "force",
    "name": "작용 반작용 법칙 (뉴턴 제3법칙)",
    "role": "basis",
@@ -653,7 +1022,7 @@
   },
   {
    "id": "I1.weight",
-   "unit": "I1",
+   "unit": "P12",
    "field": "force",
    "name": "중력 (무게)",
    "role": "derived",
@@ -685,7 +1054,7 @@
   },
   {
    "id": "I1.equil",
-   "unit": "I1",
+   "unit": "P11",
    "field": "force",
    "name": "힘의 평형",
    "role": "derived",
@@ -720,7 +1089,7 @@
   },
   {
    "id": "I1.hooke",
-   "unit": "I1",
+   "unit": "P14",
    "field": "force",
    "name": "탄성력 (훅 법칙)",
    "role": "basis",
@@ -742,7 +1111,7 @@
   },
   {
    "id": "I1.sysacc",
-   "unit": "I1",
+   "unit": "P12",
    "field": "force",
    "name": "한 덩어리로 보기: 연결된 물체의 가속도",
    "role": "derived",
@@ -779,7 +1148,7 @@
   },
   {
    "id": "I1.share",
-   "unit": "I1",
+   "unit": "P12",
    "field": "force",
    "name": "힘의 분배",
    "role": "applied",
@@ -815,7 +1184,7 @@
   },
   {
    "id": "I1.normal",
-   "unit": "I1",
+   "unit": "P12",
    "field": "force",
    "name": "가속하는 엘리베이터의 수직 항력",
    "role": "applied",
@@ -851,7 +1220,7 @@
   },
   {
    "id": "I1.atwood",
-   "unit": "I1",
+   "unit": "P12",
    "field": "force",
    "name": "도르래에 매단 두 물체의 가속도",
    "role": "derived",
@@ -882,7 +1251,7 @@
   },
   {
    "id": "I1.atwoodT",
-   "unit": "I1",
+   "unit": "P12",
    "field": "force",
    "name": "도르래 실의 장력",
    "role": "applied",
@@ -918,7 +1287,7 @@
   },
   {
    "id": "I1.table",
-   "unit": "I1",
+   "unit": "P12",
    "field": "force",
    "name": "수평면 물체와 매달린 물체",
    "role": "applied",
@@ -950,7 +1319,7 @@
   },
   {
    "id": "I1.incline",
-   "unit": "I1",
+   "unit": "P12",
    "field": "force",
    "name": "마찰 없는 빗면의 가속도",
    "role": "derived",
@@ -988,10 +1357,11 @@
   },
   {
    "id": "I1.cut",
-   "unit": "I1",
+   "unit": "P12",
    "field": "force",
    "name": "실이 끊어질 때 가속도의 변화",
    "role": "applied",
+   "scope": "deep",
    "tex": "M_X\\left|\\Delta a_X\\right| = M_Y\\left|\\Delta a_Y\\right| = T",
    "steps": [
     {
@@ -1024,7 +1394,7 @@
   },
   {
    "id": "I1.momentum",
-   "unit": "I1",
+   "unit": "P13",
    "field": "momentum",
    "name": "운동량",
    "role": "basis",
@@ -1043,7 +1413,7 @@
   },
   {
    "id": "I1.impulse",
-   "unit": "I1",
+   "unit": "P13",
    "field": "momentum",
    "name": "충격량과 운동량 변화",
    "role": "derived",
@@ -1084,7 +1454,7 @@
   },
   {
    "id": "I1.avgF",
-   "unit": "I1",
+   "unit": "P13",
    "field": "momentum",
    "name": "평균 힘과 충격 완화",
    "role": "applied",
@@ -1114,7 +1484,7 @@
   },
   {
    "id": "I1.pcons",
-   "unit": "I1",
+   "unit": "P13",
    "field": "momentum",
    "name": "운동량 보존 법칙",
    "role": "derived",
@@ -1153,7 +1523,7 @@
   },
   {
    "id": "I1.stick",
-   "unit": "I1",
+   "unit": "P13",
    "field": "momentum",
    "name": "한 덩어리가 되는 충돌",
    "role": "applied",
@@ -1182,7 +1552,7 @@
   },
   {
    "id": "I1.split",
-   "unit": "I1",
+   "unit": "P13",
    "field": "momentum",
    "name": "정지 상태에서의 분리",
    "role": "applied",
@@ -1210,10 +1580,11 @@
   },
   {
    "id": "I1.elastic",
-   "unit": "I1",
+   "unit": "P13",
    "field": "momentum",
    "name": "탄성 충돌",
    "role": "derived",
+   "scope": "deep",
    "tex": "\\tfrac{1}{2}m_1 v_1^2 + \\tfrac{1}{2}m_2 v_2^2 = \\tfrac{1}{2}m_1 v_1'^2 + \\tfrac{1}{2}m_2 v_2'^2",
    "steps": [
     {
@@ -1237,10 +1608,11 @@
   },
   {
    "id": "I1.elasticV",
-   "unit": "I1",
+   "unit": "P13",
    "field": "momentum",
-   "name": "정지한 물체와의 탄성 충돌 (교과 심화)",
+   "name": "정지한 물체와의 탄성 충돌",
    "role": "applied",
+   "scope": "deep",
    "tex": "v_1' = \\frac{m_1 - m_2}{m_1 + m_2}\\,v_1,\\quad v_2' = \\frac{2m_1}{m_1 + m_2}\\,v_1",
    "steps": [
     {
@@ -1276,7 +1648,7 @@
   },
   {
    "id": "I2.work",
-   "unit": "I2",
+   "unit": "P14",
    "field": "energy",
    "name": "일",
    "role": "basis",
@@ -1306,7 +1678,7 @@
   },
   {
    "id": "I2.wke",
-   "unit": "I2",
+   "unit": "P14",
    "field": "energy",
    "name": "일–운동 에너지 정리",
    "role": "derived",
@@ -1349,7 +1721,7 @@
   },
   {
    "id": "I2.ek",
-   "unit": "I2",
+   "unit": "P14",
    "field": "energy",
    "name": "운동 에너지",
    "role": "derived",
@@ -1376,10 +1748,11 @@
   },
   {
    "id": "I2.ekp",
-   "unit": "I2",
+   "unit": "P14",
    "field": "energy",
    "name": "운동 에너지와 운동량",
    "role": "derived",
+   "scope": "deep",
    "tex": "E_k = \\frac{p^2}{2m}",
    "steps": [
     {
@@ -1414,9 +1787,9 @@
   },
   {
    "id": "I2.epg",
-   "unit": "I2",
+   "unit": "P14",
    "field": "energy",
-   "name": "중력 퍼텐셜 에너지",
+   "name": "중력에 의한 위치 에너지",
    "role": "derived",
    "tex": "E_p = mgh",
    "steps": [
@@ -1437,7 +1810,7 @@
     },
     {
      "tex": "E_p = mgh",
-     "say": "이 일이 높은 위치에 저장된다고 보고 중력 퍼텐셜 에너지라 한다. 기준면(h = 0)은 마음대로 잡아도 된다."
+     "say": "이 일이 높은 위치에 저장된다고 보고 중력에 의한 위치 에너지라 한다. 기준면(h = 0)은 마음대로 잡아도 된다."
     }
    ],
    "concepts": [
@@ -1445,14 +1818,15 @@
    ],
    "keys": [
     "위치 에너지",
-    "퍼텐셜"
+    "퍼텐셜",
+    "퍼텐셜 에너지"
    ]
   },
   {
    "id": "I2.eps",
-   "unit": "I2",
+   "unit": "P14",
    "field": "energy",
-   "name": "탄성 퍼텐셜 에너지",
+   "name": "탄성력에 의한 위치 에너지",
    "role": "derived",
    "tex": "E_p = \\frac{1}{2}kx^2",
    "steps": [
@@ -1487,14 +1861,15 @@
    ],
    "keys": [
     "탄성",
-    "용수철"
+    "용수철",
+    "퍼텐셜 에너지"
    ]
   },
   {
    "id": "I2.wcons",
-   "unit": "I2",
+   "unit": "P14",
    "field": "energy",
-   "name": "보존력이 한 일과 퍼텐셜 에너지",
+   "name": "보존력이 한 일과 위치 에너지",
    "role": "derived",
    "tex": "W_{\\text{보존력}} = -\\Delta E_p",
    "steps": [
@@ -1507,10 +1882,10 @@
     },
     {
      "tex": "W_{\\text{중력}} = -(E_{p2} - E_{p1}) = -\\Delta E_p",
-     "say": "보존력이 양(+)의 일을 하면 그만큼 퍼텐셜 에너지가 줄어든다."
+     "say": "보존력이 양(+)의 일을 하면 그만큼 위치 에너지가 줄어든다."
     },
     {
-     "say": "탄성력도 같다. 마찰력은 경로에 따라 일이 달라서 퍼텐셜 에너지를 정할 수 없다.",
+     "say": "탄성력도 같다. 마찰력은 경로에 따라 일이 달라서 위치 에너지를 정할 수 없다.",
      "uses": [
       "I2.eps"
      ]
@@ -1521,12 +1896,13 @@
     "A2-01"
    ],
    "keys": [
-    "보존력"
+    "보존력",
+    "퍼텐셜 에너지"
    ]
   },
   {
    "id": "I2.mcons",
-   "unit": "I2",
+   "unit": "P14",
    "field": "energy",
    "name": "역학적 에너지 보존",
    "role": "derived",
@@ -1552,7 +1928,7 @@
     },
     {
      "tex": "E_k + E_p = \\text{일정}",
-     "say": "운동 에너지와 퍼텐셜 에너지는 서로 바뀔 뿐 합은 그대로다."
+     "say": "운동 에너지와 위치 에너지는 서로 바뀔 뿐 합은 그대로다."
     }
    ],
    "concepts": [
@@ -1565,7 +1941,7 @@
   },
   {
    "id": "I2.mconsG",
-   "unit": "I2",
+   "unit": "P14",
    "field": "energy",
    "name": "중력장에서의 역학적 에너지 보존",
    "role": "applied",
@@ -1580,7 +1956,7 @@
     },
     {
      "tex": "\\frac{1}{2}mv_1^2 + mgh_1 = \\frac{1}{2}mv_2^2 + mgh_2",
-     "say": "운동 에너지와 중력 퍼텐셜 에너지 식을 넣는다. 지점별로 높이·속력 표를 만들면 편하다.",
+     "say": "운동 에너지와 중력에 의한 위치 에너지 식을 넣는다. 지점별로 높이·속력 표를 만들면 편하다.",
      "uses": [
       "I2.ek",
       "I2.epg"
@@ -1598,7 +1974,7 @@
   },
   {
    "id": "I2.fall",
-   "unit": "I2",
+   "unit": "P14",
    "field": "energy",
    "name": "높이와 속력",
    "role": "applied",
@@ -1606,7 +1982,7 @@
    "steps": [
     {
      "tex": "\\frac{1}{2}mv^2 - \\frac{1}{2}mv_0^2 = mg(h_1 - h_2)",
-     "say": "높이 h = h₁ − h₂ 만큼 내려오면 줄어든 퍼텐셜 에너지가 운동 에너지로 바뀐다.",
+     "say": "높이 h = h₁ − h₂ 만큼 내려오면 줄어든 위치 에너지가 운동 에너지로 바뀐다.",
      "uses": [
       "I2.mconsG"
      ]
@@ -1632,7 +2008,7 @@
   },
   {
    "id": "I2.springE",
-   "unit": "I2",
+   "unit": "P14",
    "field": "energy",
    "name": "용수철 진동의 역학적 에너지",
    "role": "applied",
@@ -1649,7 +2025,7 @@
     },
     {
      "tex": "x = \\pm A:\\ v = 0",
-     "say": "진동의 양 끝에서는 멈추므로 에너지가 모두 탄성 퍼텐셜 에너지 ½kA² 이다."
+     "say": "진동의 양 끝에서는 멈추므로 에너지가 모두 탄성력에 의한 위치 에너지 ½kA² 이다."
     },
     {
      "tex": "x = 0:\\ v = V\\,(\\text{최대})",
@@ -1666,7 +2042,7 @@
   },
   {
    "id": "I2.springEq",
-   "unit": "I2",
+   "unit": "P11",
    "field": "force",
    "name": "연직 용수철의 평형",
    "role": "applied",
@@ -1695,7 +2071,7 @@
   },
   {
    "id": "I2.wnc",
-   "unit": "I2",
+   "unit": "P15",
    "field": "energy",
    "name": "외력이 한 일과 역학적 에너지",
    "role": "derived",
@@ -1732,7 +2108,7 @@
   },
   {
    "id": "I2.friction",
-   "unit": "I2",
+   "unit": "P15",
    "field": "energy",
    "name": "마찰에 의한 역학적 에너지 손실",
    "role": "applied",
@@ -1770,10 +2146,11 @@
   },
   {
    "id": "I2.steady",
-   "unit": "I2",
+   "unit": "P15",
    "field": "energy",
    "name": "등속으로 내려올 때의 손실",
    "role": "applied",
+   "scope": "deep",
    "tex": "W_{\\text{손실}} = mg\\Delta h",
    "steps": [
     {
@@ -1782,7 +2159,7 @@
     },
     {
      "tex": "\\left|\\Delta E_{\\text{역학}}\\right| = \\left|\\Delta E_p\\right| = mg\\Delta h",
-     "say": "그러므로 줄어든 역학적 에너지 = 줄어든 퍼텐셜 에너지 = 손실된 에너지.",
+     "say": "그러므로 줄어든 역학적 에너지 = 줄어든 위치 에너지 = 손실된 에너지.",
      "uses": [
       "I2.friction",
       "I2.epg"
@@ -1800,10 +2177,11 @@
   },
   {
    "id": "I2.dEk",
-   "unit": "I2",
+   "unit": "P14",
    "field": "energy",
    "name": "운동 에너지 변화를 평균 속도로",
    "role": "applied",
+   "scope": "deep",
    "tex": "\\Delta E_k = m\\bar{v}\\,\\Delta v",
    "steps": [
     {
@@ -1834,10 +2212,11 @@
   },
   {
    "id": "I2.splitE",
-   "unit": "I2",
+   "unit": "P13",
    "field": "momentum",
    "name": "분리된 두 물체의 운동 에너지 비",
    "role": "applied",
+   "scope": "deep",
    "tex": "\\frac{E_{kA}}{E_{kB}} = \\frac{m_B}{m_A}",
    "steps": [
     {
@@ -1865,15 +2244,16 @@
   },
   {
    "id": "I2.springSplit",
-   "unit": "I2",
+   "unit": "P13",
    "field": "momentum",
    "name": "용수철로 밀어 낸 두 물체",
    "role": "applied",
+   "scope": "deep",
    "tex": "\\frac{1}{2}kx^2 = E_{kA} + E_{kB}",
    "steps": [
     {
      "tex": "\\frac{1}{2}kx^2 = E_{kA} + E_{kB}",
-     "say": "압축된 용수철의 탄성 퍼텐셜 에너지가 두 물체의 운동 에너지로 바뀐다.",
+     "say": "압축된 용수철의 탄성력에 의한 위치 에너지가 두 물체의 운동 에너지로 바뀐다.",
      "uses": [
       "I2.mcons",
       "I2.eps"
@@ -1897,7 +2277,7 @@
   },
   {
    "id": "I2.kelvin",
-   "unit": "I2",
+   "unit": "M22",
    "field": "thermo",
    "name": "절대 온도",
    "role": "basis",
@@ -1917,7 +2297,7 @@
   },
   {
    "id": "I2.pressure",
-   "unit": "I2",
+   "unit": "M22",
    "field": "thermo",
    "name": "압력",
    "role": "basis",
@@ -1937,7 +2317,7 @@
   },
   {
    "id": "I2.idealgas",
-   "unit": "I2",
+   "unit": "M22",
    "field": "thermo",
    "name": "이상 기체 상태 방정식",
    "role": "basis",
@@ -1958,7 +2338,7 @@
   },
   {
    "id": "I2.U",
-   "unit": "I2",
+   "unit": "M23",
    "field": "thermo",
    "name": "이상 기체의 내부 에너지",
    "role": "basis",
@@ -1966,7 +2346,7 @@
    "basis": {
     "type": "모형",
     "what": "이상 기체는 분자끼리 힘을 주고받지 않는다고 보므로 내부 에너지는 분자 운동 에너지의 합이다. 절대 온도는 분자 평균 운동 에너지에 비례한다.",
-    "check": "기체를 가열하거나 단열 압축하면 온도가 오른다(분자 운동이 활발해진다). 물리학 Ⅱ 기체 분자 운동론에서 식으로 이어진다."
+    "check": "기체를 가열하거나 단열 압축하면 온도가 오른다(분자 운동이 활발해진다). 임용 물리의 기체 운동론에서 식으로 이어진다."
    },
    "concepts": [
     "I2-08"
@@ -1978,7 +2358,7 @@
   },
   {
    "id": "I2.UT",
-   "unit": "I2",
+   "unit": "M23",
    "field": "thermo",
    "name": "내부 에너지와 온도",
    "role": "derived",
@@ -2014,7 +2394,7 @@
   },
   {
    "id": "I2.gaswork",
-   "unit": "I2",
+   "unit": "M23",
    "field": "thermo",
    "name": "기체가 한 일",
    "role": "derived",
@@ -2056,7 +2436,7 @@
   },
   {
    "id": "I2.first",
-   "unit": "I2",
+   "unit": "M23",
    "field": "thermo",
    "name": "열역학 제1법칙",
    "role": "basis",
@@ -2078,7 +2458,7 @@
   },
   {
    "id": "I2.isobaric",
-   "unit": "I2",
+   "unit": "M23",
    "field": "thermo",
    "name": "등압 과정",
    "role": "applied",
@@ -2110,7 +2490,7 @@
   },
   {
    "id": "I2.isochoric",
-   "unit": "I2",
+   "unit": "M23",
    "field": "thermo",
    "name": "등적 과정",
    "role": "applied",
@@ -2141,7 +2521,7 @@
   },
   {
    "id": "I2.isothermal",
-   "unit": "I2",
+   "unit": "M23",
    "field": "thermo",
    "name": "등온 과정",
    "role": "applied",
@@ -2171,7 +2551,7 @@
   },
   {
    "id": "I2.adiabatic",
-   "unit": "I2",
+   "unit": "M23",
    "field": "thermo",
    "name": "단열 과정",
    "role": "applied",
@@ -2202,7 +2582,7 @@
   },
   {
    "id": "I2.second",
-   "unit": "I2",
+   "unit": "P15",
    "field": "thermo",
    "name": "열역학 제2법칙",
    "role": "basis",
@@ -2223,7 +2603,7 @@
   },
   {
    "id": "I2.engineW",
-   "unit": "I2",
+   "unit": "M24",
    "field": "thermo",
    "name": "열기관이 한 일",
    "role": "derived",
@@ -2255,7 +2635,7 @@
   },
   {
    "id": "I2.eff",
-   "unit": "I2",
+   "unit": "M24",
    "field": "thermo",
    "name": "열효율",
    "role": "derived",
@@ -2289,10 +2669,12 @@
   },
   {
    "id": "I2.carnot",
-   "unit": "I2",
+   "unit": "M24",
    "field": "thermo",
    "name": "카르노 기관의 열효율",
    "role": "applied",
+   "scope": "deep",
+   "why": "열기관의 정량 계산은 지양한다. 카르노 기관은 성취기준에 없다.",
    "tex": "e_{\\text{카르노}} = 1 - \\frac{T_2}{T_1}",
    "steps": [
     {
@@ -2320,10 +2702,11 @@
   },
   {
    "id": "I3.galilean",
-   "unit": "I3",
+   "unit": "P36",
    "field": "relativity",
    "name": "고전 역학의 상대 속도",
    "role": "derived",
+   "scope": "deep",
    "tex": "v_{AB} = v_B - v_A\\quad (v_A,\\,v_B \\ll c)",
    "steps": [
     {
@@ -2351,7 +2734,7 @@
   },
   {
    "id": "I3.postulates",
-   "unit": "I3",
+   "unit": "P36",
    "field": "relativity",
    "name": "특수 상대성 이론의 두 가정",
    "role": "basis",
@@ -2372,10 +2755,12 @@
   },
   {
    "id": "I3.simul",
-   "unit": "I3",
+   "unit": "P36",
    "field": "relativity",
    "name": "동시성의 상대성",
    "role": "derived",
+   "scope": "out",
+   "why": "해설: 동시성의 상대성은 다루지 않는다.",
    "tex": "\\text{A 관성계에서 동시} \\;\\not\\Rightarrow\\; \\text{B 관성계에서 동시}",
    "steps": [
     {
@@ -2400,7 +2785,7 @@
   },
   {
    "id": "I3.lighttime",
-   "unit": "I3",
+   "unit": "P36",
    "field": "relativity",
    "name": "빛의 경로 길이로 시간 재기",
    "role": "derived",
@@ -2431,10 +2816,12 @@
   },
   {
    "id": "I3.dilation",
-   "unit": "I3",
+   "unit": "P36",
    "field": "relativity",
-   "name": "시간 지연 (시간 팽창)",
+   "name": "시간 팽창",
    "role": "derived",
+   "scope": "deep",
+   "why": "해설: 시간 팽창이 나타나는 까닭만 다루고 정량 계산은 하지 않는다.",
    "tex": "t = \\gamma t_0,\\quad \\gamma = \\frac{1}{\\sqrt{1 - v^2/c^2}} \\geq 1",
    "steps": [
     {
@@ -2468,15 +2855,18 @@
     "시간 팽창",
     "고유 시간",
     "로런츠 인자",
-    "감마"
+    "감마",
+    "시간 지연"
    ]
   },
   {
    "id": "I3.contraction",
-   "unit": "I3",
+   "unit": "P36",
    "field": "relativity",
    "name": "길이 수축",
    "role": "derived",
+   "scope": "deep",
+   "why": "해설: 길이 수축이 나타나는 까닭만 다루고 정량 계산은 하지 않는다.",
    "tex": "L = \\frac{L_0}{\\gamma} = L_0\\sqrt{1 - \\frac{v^2}{c^2}}",
    "steps": [
     {
@@ -2510,7 +2900,7 @@
   },
   {
    "id": "I3.massE",
-   "unit": "I3",
+   "unit": "E35",
    "field": "relativity",
    "name": "질량–에너지 동등성",
    "role": "basis",
@@ -2532,10 +2922,12 @@
   },
   {
    "id": "I3.relmass",
-   "unit": "I3",
+   "unit": "P36",
    "field": "relativity",
    "name": "상대론적 질량",
    "role": "derived",
+   "scope": "out",
+   "why": "2022 개정에 상대론적 질량은 없다.",
    "tex": "m = \\gamma m_0 = \\frac{m_0}{\\sqrt{1 - v^2/c^2}}",
    "steps": [
     {
@@ -2551,7 +2943,7 @@
     },
     {
      "tex": "m = \\gamma m_0",
-     "say": "그 비율이 시간 지연과 같은 γ 다. 고교에서는 결과로 쓴다. v → c 이면 m → ∞ 라서 질량 있는 물체는 c 에 이를 수 없다.",
+     "say": "그 비율이 시간 팽창과 같은 γ 다. 고교에서는 결과로 쓴다. v → c 이면 m → ∞ 라서 질량 있는 물체는 c 에 이를 수 없다.",
      "uses": [
       "I3.dilation"
      ]
@@ -2567,10 +2959,12 @@
   },
   {
    "id": "I3.rest",
-   "unit": "I3",
+   "unit": "P36",
    "field": "relativity",
    "name": "정지 에너지",
    "role": "derived",
+   "scope": "out",
+   "why": "2022 개정에 정지 에너지 유도는 없다.",
    "tex": "E_0 = m_0 c^2",
    "steps": [
     {
@@ -2595,7 +2989,7 @@
   },
   {
    "id": "I3.defect",
-   "unit": "I3",
+   "unit": "E35",
    "field": "relativity",
    "name": "질량 결손과 핵에너지",
    "role": "derived",
@@ -2625,7 +3019,7 @@
   },
   {
    "id": "I3.nuclide",
-   "unit": "I3",
+   "unit": "E35",
    "field": "relativity",
    "name": "원자핵의 표기",
    "role": "basis",
@@ -2646,7 +3040,7 @@
   },
   {
    "id": "I3.nucCons",
-   "unit": "I3",
+   "unit": "E35",
    "field": "relativity",
    "name": "핵반응의 보존량",
    "role": "basis",
@@ -2667,10 +3061,12 @@
   },
   {
    "id": "I3.fission",
-   "unit": "I3",
+   "unit": "E35",
    "field": "relativity",
    "name": "우라늄 핵분열",
    "role": "applied",
+   "scope": "out",
+   "why": "2022 물리 과목에는 핵분열이 없다(통합과학2 의 핵발전에서 다룬다).",
    "tex": "{}^{235}_{92}\\text{U} + {}^{1}_{0}\\text{n} \\rightarrow {}^{141}_{56}\\text{Ba} + {}^{92}_{36}\\text{Kr} + 3\\,{}^{1}_{0}\\text{n}",
    "steps": [
     {
@@ -2702,7 +3098,7 @@
   },
   {
    "id": "I3.fusion",
-   "unit": "I3",
+   "unit": "E35",
    "field": "relativity",
    "name": "중수소–삼중수소 핵융합",
    "role": "applied",
@@ -2732,7 +3128,7 @@
   },
   {
    "id": "I3.sun",
-   "unit": "I3",
+   "unit": "E35",
    "field": "relativity",
    "name": "태양의 수소 핵융합",
    "role": "applied",
@@ -2762,10 +3158,12 @@
   },
   {
    "id": "I3.betaPlus",
-   "unit": "I3",
+   "unit": "E35",
    "field": "relativity",
    "name": "양전자 방출과 쌍소멸 (PET)",
    "role": "applied",
+   "scope": "out",
+   "why": "2022 물리 과목에 쌍소멸 · PET 는 없다.",
    "tex": "{}^{18}_{9}\\text{F} \\rightarrow {}^{18}_{8}\\text{O} + {}^{0}_{+1}\\text{e}",
    "steps": [
     {
@@ -2793,7 +3191,7 @@
   },
   {
    "id": "II1.charge",
-   "unit": "II1",
+   "unit": "P21",
    "field": "electric",
    "name": "기본 전하량",
    "role": "basis",
@@ -2816,7 +3214,7 @@
   },
   {
    "id": "II1.coulomb",
-   "unit": "II1",
+   "unit": "P21",
    "field": "electric",
    "name": "쿨롱 법칙",
    "role": "basis",
@@ -2840,10 +3238,11 @@
   },
   {
    "id": "II1.three",
-   "unit": "II1",
+   "unit": "P21",
    "field": "electric",
    "name": "세 전하가 받는 전기력의 합",
    "role": "applied",
+   "scope": "deep",
    "tex": "\\vec{F}_A + \\vec{F}_B + \\vec{F}_C = 0",
    "steps": [
     {
@@ -2875,7 +3274,7 @@
   },
   {
    "id": "II1.zero",
-   "unit": "II1",
+   "unit": "E11",
    "field": "electric",
    "name": "전기력(전기장)이 0 인 점",
    "role": "applied",
@@ -2908,7 +3307,7 @@
   },
   {
    "id": "II1.bohr",
-   "unit": "II1",
+   "unit": "P34",
    "field": "quantum",
    "name": "보어의 원자 모형 (두 가정)",
    "role": "basis",
@@ -2931,15 +3330,16 @@
   },
   {
    "id": "II1.radius",
-   "unit": "II1",
+   "unit": "E34",
    "field": "quantum",
    "name": "궤도 반지름과 전기력",
    "role": "derived",
+   "scope": "deep",
    "tex": "r_n \\propto n^2,\\quad F \\propto \\frac{1}{r_n^2} \\propto \\frac{1}{n^4}",
    "steps": [
     {
      "tex": "r_n = a_0 n^2",
-     "say": "보어 모형으로 계산하면 n 번째 궤도 반지름은 n² 에 비례한다(물리학 Ⅱ 에서 유도).",
+     "say": "보어 모형으로 계산하면 n 번째 궤도 반지름은 n² 에 비례한다.",
      "uses": [
       "C2.radius"
      ]
@@ -2961,7 +3361,7 @@
   },
   {
    "id": "II1.levels",
-   "unit": "II1",
+   "unit": "P34",
    "field": "quantum",
    "name": "수소 원자의 에너지 준위",
    "role": "derived",
@@ -2977,14 +3377,14 @@
     },
     {
      "tex": "E = \\frac{1}{2}mv^2 - k\\frac{e^2}{r} = -k\\frac{e^2}{2r}",
-     "say": "운동 에너지와 전기 퍼텐셜 에너지를 더한다. 첫 식에서 ½mv² = ke²/2r 이다.",
+     "say": "운동 에너지와 전기적 위치 에너지를 더한다. 첫 식에서 ½mv² = ke²/2r 이다.",
      "uses": [
       "B1.pointU"
      ]
     },
     {
      "tex": "E_n = -\\frac{ke^2}{2a_0}\\cdot\\frac{1}{n^2} = -\\frac{13.6}{n^2}\\,\\text{eV}",
-     "say": "궤도 반지름 r_n = a₀n² 를 넣는다. 에너지가 음수인 것은 전자가 원자핵에 묶여 있기 때문이다. 물리학 Ⅰ 에서는 이 결과를 쓴다.",
+     "say": "궤도 반지름 r_n = a₀n² 를 넣는다. 에너지가 음수인 것은 전자가 원자핵에 묶여 있기 때문이다.",
      "uses": [
       "C2.radius"
      ]
@@ -3003,7 +3403,7 @@
   },
   {
    "id": "II1.transition",
-   "unit": "II1",
+   "unit": "P34",
    "field": "quantum",
    "name": "전자 전이와 빛",
    "role": "derived",
@@ -3041,10 +3441,11 @@
   },
   {
    "id": "II1.ritz",
-   "unit": "II1",
+   "unit": "P34",
    "field": "quantum",
    "name": "진동수 더하기",
    "role": "applied",
+   "scope": "deep",
    "tex": "f_{31} = f_{32} + f_{21}",
    "steps": [
     {
@@ -3072,7 +3473,7 @@
   },
   {
    "id": "II1.series",
-   "unit": "II1",
+   "unit": "P34",
    "field": "quantum",
    "name": "수소 스펙트럼의 계열",
    "role": "applied",
@@ -3108,7 +3509,7 @@
   },
   {
    "id": "II1.band",
-   "unit": "II1",
+   "unit": "P35",
    "field": "quantum",
    "name": "고체의 에너지띠",
    "role": "basis",
@@ -3133,7 +3534,7 @@
   },
   {
    "id": "II1.absorb",
-   "unit": "II1",
+   "unit": "P35",
    "field": "quantum",
    "name": "빛을 흡수하는 조건 (띠 간격)",
    "role": "derived",
@@ -3170,7 +3571,7 @@
   },
   {
    "id": "II1.led",
-   "unit": "II1",
+   "unit": "P35",
    "field": "quantum",
    "name": "발광 다이오드(LED)의 빛",
    "role": "applied",
@@ -3203,7 +3604,7 @@
   },
   {
    "id": "II1.resist",
-   "unit": "II1",
+   "unit": "P22",
    "field": "circuit",
    "name": "저항과 비저항",
    "role": "basis",
@@ -3224,10 +3625,11 @@
   },
   {
    "id": "II1.conduct",
-   "unit": "II1",
+   "unit": "P35",
    "field": "circuit",
    "name": "전기 전도도",
    "role": "derived",
+   "scope": "deep",
    "tex": "\\sigma = \\frac{1}{\\rho} = \\frac{l}{RA}",
    "steps": [
     {
@@ -3254,7 +3656,7 @@
   },
   {
    "id": "II2.Bwire",
-   "unit": "II2",
+   "unit": "P25",
    "field": "magnetic",
    "name": "직선 전류의 자기장",
    "role": "basis",
@@ -3277,10 +3679,11 @@
   },
   {
    "id": "II2.Bloop",
-   "unit": "II2",
+   "unit": "P25",
    "field": "magnetic",
    "name": "원형 전류 중심의 자기장",
    "role": "basis",
+   "scope": "deep",
    "tex": "B = k'\\frac{I}{r},\\quad k' = 2\\pi\\times 10^{-7}\\,\\text{T}\\cdot\\text{m/A}",
    "basis": {
     "type": "실험 법칙",
@@ -3297,7 +3700,7 @@
   },
   {
    "id": "II2.Bsol",
-   "unit": "II2",
+   "unit": "P25",
    "field": "magnetic",
    "name": "솔레노이드 내부의 자기장",
    "role": "basis",
@@ -3322,7 +3725,7 @@
   },
   {
    "id": "II2.Bsum",
-   "unit": "II2",
+   "unit": "E13",
    "field": "magnetic",
    "name": "자기장의 중첩",
    "role": "derived",
@@ -3354,7 +3757,7 @@
   },
   {
    "id": "II2.Bzero",
-   "unit": "II2",
+   "unit": "E13",
    "field": "magnetic",
    "name": "자기장이 0 인 점",
    "role": "applied",
@@ -3384,7 +3787,7 @@
   },
   {
    "id": "II2.flux",
-   "unit": "II2",
+   "unit": "P26",
    "field": "magnetic",
    "name": "자기 선속",
    "role": "basis",
@@ -3408,7 +3811,7 @@
   },
   {
    "id": "II2.faraday",
-   "unit": "II2",
+   "unit": "P26",
    "field": "magnetic",
    "name": "패러데이 전자기 유도 법칙",
    "role": "basis",
@@ -3430,7 +3833,7 @@
   },
   {
    "id": "II2.lenz",
-   "unit": "II2",
+   "unit": "E15",
    "field": "magnetic",
    "name": "렌츠 법칙과 에너지 보존",
    "role": "derived",
@@ -3463,7 +3866,7 @@
   },
   {
    "id": "II2.induced",
-   "unit": "II2",
+   "unit": "E15",
    "field": "magnetic",
    "name": "유도 전류",
    "role": "derived",
@@ -3493,7 +3896,7 @@
   },
   {
    "id": "II2.BLv",
-   "unit": "II2",
+   "unit": "E15",
    "field": "magnetic",
    "name": "움직이는 도체 막대의 기전력",
    "role": "derived",
@@ -3532,10 +3935,11 @@
   },
   {
    "id": "II2.border",
-   "unit": "II2",
+   "unit": "E15",
    "field": "magnetic",
    "name": "자기장 경계를 지나는 고리",
    "role": "applied",
+   "scope": "deep",
    "tex": "\\varepsilon_{\\text{경계}} = (B_2 \\mp B_1)\\,Lv",
    "steps": [
     {
@@ -3563,7 +3967,7 @@
   },
   {
    "id": "III1.period",
-   "unit": "III1",
+   "unit": "M32",
    "field": "wave",
    "name": "주기와 진동수",
    "role": "basis",
@@ -3586,7 +3990,7 @@
   },
   {
    "id": "III1.wave",
-   "unit": "III1",
+   "unit": "M32",
    "field": "wave",
    "name": "파동의 속력",
    "role": "derived",
@@ -3620,7 +4024,7 @@
   },
   {
    "id": "III1.medium",
-   "unit": "III1",
+   "unit": "M32",
    "field": "wave",
    "name": "매질이 바뀔 때",
    "role": "derived",
@@ -3647,7 +4051,7 @@
   },
   {
    "id": "III1.index",
-   "unit": "III1",
+   "unit": "P32",
    "field": "wave",
    "name": "굴절률",
    "role": "basis",
@@ -3666,7 +4070,7 @@
   },
   {
    "id": "III1.snell",
-   "unit": "III1",
+   "unit": "P32",
    "field": "wave",
    "name": "스넬 법칙 (굴절 법칙)",
    "role": "derived",
@@ -3712,10 +4116,11 @@
   },
   {
    "id": "III1.layers",
-   "unit": "III1",
+   "unit": "P32",
    "field": "wave",
    "name": "여러 층을 지나는 빛",
    "role": "applied",
+   "scope": "deep",
    "tex": "n_1\\sin\\theta_1 = n_2\\sin\\theta_2 = n_3\\sin\\theta_3",
    "steps": [
     {
@@ -3743,10 +4148,11 @@
   },
   {
    "id": "III1.critical",
-   "unit": "III1",
+   "unit": "P32",
    "field": "wave",
    "name": "전반사와 임계각",
    "role": "derived",
+   "scope": "deep",
    "tex": "\\sin\\theta_c = \\frac{n_2}{n_1}\\quad (n_1 > n_2)",
    "steps": [
     {
@@ -3775,7 +4181,7 @@
   },
   {
    "id": "III1.em",
-   "unit": "III1",
+   "unit": "P31",
    "field": "wave",
    "name": "전자기파의 속력",
    "role": "derived",
@@ -3809,7 +4215,7 @@
   },
   {
    "id": "III1.superpos",
-   "unit": "III1",
+   "unit": "P31",
    "field": "wave",
    "name": "중첩 원리",
    "role": "basis",
@@ -3828,7 +4234,7 @@
   },
   {
    "id": "III1.standing",
-   "unit": "III1",
+   "unit": "M35",
    "field": "wave",
    "name": "정상파",
    "role": "derived",
@@ -3863,7 +4269,7 @@
   },
   {
    "id": "III1.interf",
-   "unit": "III1",
+   "unit": "P31",
    "field": "wave",
    "name": "간섭 조건 (경로차)",
    "role": "derived",
@@ -3900,7 +4306,7 @@
   },
   {
    "id": "III2.photon",
-   "unit": "III2",
+   "unit": "P33",
    "field": "quantum",
    "name": "광자의 에너지 (광양자설)",
    "role": "basis",
@@ -3928,7 +4334,7 @@
   },
   {
    "id": "III2.workfn",
-   "unit": "III2",
+   "unit": "E24",
    "field": "quantum",
    "name": "일함수와 문턱 진동수",
    "role": "derived",
@@ -3961,7 +4367,7 @@
   },
   {
    "id": "III2.einstein",
-   "unit": "III2",
+   "unit": "E24",
    "field": "quantum",
    "name": "광전 방정식",
    "role": "derived",
@@ -3999,7 +4405,7 @@
   },
   {
    "id": "III2.stop",
-   "unit": "III2",
+   "unit": "E24",
    "field": "quantum",
    "name": "정지 전압",
    "role": "derived",
@@ -4035,7 +4441,7 @@
   },
   {
    "id": "III2.debroglie",
-   "unit": "III2",
+   "unit": "P33",
    "field": "quantum",
    "name": "물질파 (드브로이 파장)",
    "role": "basis",
@@ -4062,7 +4468,7 @@
   },
   {
    "id": "III2.lamEk",
-   "unit": "III2",
+   "unit": "P33",
    "field": "quantum",
    "name": "운동 에너지와 물질파 파장",
    "role": "derived",
@@ -4097,10 +4503,11 @@
   },
   {
    "id": "III2.convert",
-   "unit": "III2",
+   "unit": "P33",
    "field": "quantum",
    "name": "물질파 변환 공식",
    "role": "applied",
+   "scope": "deep",
    "tex": "p = \\frac{h}{\\lambda},\\quad E_k = \\frac{p^2}{2m} = \\frac{1}{2}pv",
    "steps": [
     {
@@ -4132,7 +4539,7 @@
   },
   {
    "id": "III2.emicro",
-   "unit": "III2",
+   "unit": "P33",
    "field": "quantum",
    "name": "가속 전압과 전자의 파장 (전자 현미경)",
    "role": "applied",
@@ -4170,7 +4577,7 @@
   },
   {
    "id": "A1.vector",
-   "unit": "A1",
+   "unit": "M11",
    "field": "motion",
    "name": "벡터의 합성과 분해",
    "role": "basis",
@@ -4196,7 +4603,7 @@
   },
   {
    "id": "A1.tilt",
-   "unit": "A1",
+   "unit": "M11",
    "field": "force",
    "name": "수평 힘으로 붙잡은 빗면 위 물체",
    "role": "applied",
@@ -4230,7 +4637,7 @@
   },
   {
    "id": "A1.torque",
-   "unit": "A1",
+   "unit": "P11",
    "field": "force",
    "name": "돌림힘",
    "role": "basis",
@@ -4251,7 +4658,7 @@
   },
   {
    "id": "A1.rigid",
-   "unit": "A1",
+   "unit": "P11",
    "field": "force",
    "name": "강체의 평형 조건",
    "role": "derived",
@@ -4287,7 +4694,7 @@
   },
   {
    "id": "A1.lever",
-   "unit": "A1",
+   "unit": "P11",
    "field": "force",
    "name": "막대의 돌림힘 평형",
    "role": "applied",
@@ -4314,7 +4721,7 @@
   },
   {
    "id": "A1.cm",
-   "unit": "A1",
+   "unit": "P11",
    "field": "force",
    "name": "무게중심",
    "role": "derived",
@@ -4346,7 +4753,7 @@
   },
   {
    "id": "A1.tip",
-   "unit": "A1",
+   "unit": "P11",
    "field": "force",
    "name": "넘어지지 않는 조건",
    "role": "applied",
@@ -4379,10 +4786,12 @@
   },
   {
    "id": "A1.limit",
-   "unit": "A1",
+   "unit": "P11",
    "field": "force",
    "name": "한계 조건",
    "role": "applied",
+   "scope": "deep",
+   "why": "해설: 돌림힘의 기준점이 둘 이상인 복잡한 상황은 다루지 않는다.",
    "tex": "N_1 \\ge 0,\\quad N_2 \\ge 0",
    "steps": [
     {
@@ -4411,7 +4820,7 @@
   },
   {
    "id": "A1.kin",
-   "unit": "A1",
+   "unit": "M12",
    "field": "motion",
    "name": "위치·변위·속도·가속도 벡터",
    "role": "derived",
@@ -4449,7 +4858,7 @@
   },
   {
    "id": "A1.plane",
-   "unit": "A1",
+   "unit": "M12",
    "field": "motion",
    "name": "평면 위 등가속도 운동",
    "role": "derived",
@@ -4481,10 +4890,11 @@
   },
   {
    "id": "A1.path",
-   "unit": "A1",
+   "unit": "M12",
    "field": "motion",
    "name": "한 방향만 가속될 때의 궤적",
    "role": "applied",
+   "scope": "deep",
    "tex": "x = \\frac{v_{0x}}{v_{0y}}\\,y + \\frac{a}{2v_{0y}^2}\\,y^2",
    "steps": [
     {
@@ -4517,7 +4927,7 @@
   },
   {
    "id": "A1.drop",
-   "unit": "A1",
+   "unit": "M12",
    "field": "motion",
    "name": "자유 낙하",
    "role": "applied",
@@ -4546,7 +4956,7 @@
   },
   {
    "id": "A1.up",
-   "unit": "A1",
+   "unit": "M12",
    "field": "motion",
    "name": "연직 위로 던진 운동",
    "role": "applied",
@@ -4581,7 +4991,7 @@
   },
   {
    "id": "A1.proj",
-   "unit": "A1",
+   "unit": "M12",
    "field": "motion",
    "name": "포물선 운동",
    "role": "derived",
@@ -4619,7 +5029,7 @@
   },
   {
    "id": "A1.traj",
-   "unit": "A1",
+   "unit": "M12",
    "field": "motion",
    "name": "포물선 궤적의 식",
    "role": "applied",
@@ -4646,7 +5056,7 @@
   },
   {
    "id": "A1.range",
-   "unit": "A1",
+   "unit": "M12",
    "field": "motion",
    "name": "수평 도달 거리와 최고 높이",
    "role": "applied",
@@ -4682,7 +5092,7 @@
   },
   {
    "id": "A1.horiz",
-   "unit": "A1",
+   "unit": "M12",
    "field": "motion",
    "name": "수평으로 던진 운동",
    "role": "applied",
@@ -4710,10 +5120,11 @@
   },
   {
    "id": "A1.relmove",
-   "unit": "A1",
+   "unit": "M12",
    "field": "motion",
    "name": "같은 가속도의 두 물체: 상대 운동",
    "role": "applied",
+   "scope": "deep",
    "tex": "\\vec{a}_A = \\vec{a}_B \\;\\Rightarrow\\; \\vec{v}_{AB} = \\text{일정},\\quad t = \\frac{d}{|\\vec{v}_{AB}|}",
    "steps": [
     {
@@ -4748,10 +5159,11 @@
   },
   {
    "id": "A1.slope",
-   "unit": "A1",
+   "unit": "M12",
    "field": "motion",
    "name": "빗면 좌표계로 본 포물선 운동",
    "role": "applied",
+   "scope": "deep",
    "tex": "a_{\\text{빗면}} = g\\sin\\alpha,\\quad a_{\\text{수직}} = g\\cos\\alpha,\\quad T = \\frac{2v_{\\text{수직}}}{g\\cos\\alpha}",
    "steps": [
     {
@@ -4778,7 +5190,7 @@
   },
   {
    "id": "A1.omega",
-   "unit": "A1",
+   "unit": "M13",
    "field": "circular",
    "name": "각속도",
    "role": "basis",
@@ -4798,7 +5210,7 @@
   },
   {
    "id": "A1.circ",
-   "unit": "A1",
+   "unit": "M13",
    "field": "circular",
    "name": "등속 원운동의 주기와 속력",
    "role": "derived",
@@ -4837,7 +5249,7 @@
   },
   {
    "id": "A1.cacc",
-   "unit": "A1",
+   "unit": "M13",
    "field": "circular",
    "name": "구심 가속도",
    "role": "derived",
@@ -4875,7 +5287,7 @@
   },
   {
    "id": "A1.cforce",
-   "unit": "A1",
+   "unit": "M13",
    "field": "circular",
    "name": "구심력",
    "role": "derived",
@@ -4905,7 +5317,7 @@
   },
   {
    "id": "A1.conical",
-   "unit": "A1",
+   "unit": "M13",
    "field": "circular",
    "name": "원뿔 진자",
    "role": "applied",
@@ -4940,7 +5352,7 @@
   },
   {
    "id": "A1.bank",
-   "unit": "A1",
+   "unit": "M13",
    "field": "circular",
    "name": "기울어진 길을 도는 물체",
    "role": "applied",
@@ -4969,10 +5381,11 @@
   },
   {
    "id": "A1.hang",
-   "unit": "A1",
+   "unit": "M13",
    "field": "circular",
    "name": "구멍을 지나 매달린 추와 원운동",
    "role": "applied",
+   "scope": "deep",
    "tex": "Mg = mr\\left(\\frac{2\\pi}{T}\\right)^2",
    "steps": [
     {
@@ -5001,7 +5414,7 @@
   },
   {
    "id": "A1.kepler",
-   "unit": "A1",
+   "unit": "M14",
    "field": "gravity",
    "name": "케플러 법칙",
    "role": "basis",
@@ -5026,7 +5439,7 @@
   },
   {
    "id": "A1.grav",
-   "unit": "A1",
+   "unit": "M14",
    "field": "gravity",
    "name": "만유인력 법칙",
    "role": "derived",
@@ -5065,7 +5478,7 @@
   },
   {
    "id": "A1.g",
-   "unit": "A1",
+   "unit": "M14",
    "field": "gravity",
    "name": "중력 가속도",
    "role": "derived",
@@ -5097,7 +5510,7 @@
   },
   {
    "id": "A1.sat",
-   "unit": "A1",
+   "unit": "M14",
    "field": "gravity",
    "name": "인공위성의 속력과 주기",
    "role": "derived",
@@ -5133,14 +5546,14 @@
   },
   {
    "id": "A1.gravU",
-   "unit": "A1",
+   "unit": "M15",
    "field": "gravity",
-   "name": "중력 퍼텐셜 에너지 (만유인력)",
+   "name": "만유인력에 의한 위치 에너지",
    "role": "derived",
    "tex": "U = -\\frac{GMm}{r}",
    "steps": [
     {
-     "say": "무한히 먼 곳을 기준(U = 0)으로 잡는다. 물체를 멀리 옮길 때 만유인력에 맞서 해야 하는 일이 퍼텐셜 에너지의 증가다.",
+     "say": "무한히 먼 곳을 기준(U = 0)으로 잡는다. 물체를 멀리 옮길 때 만유인력에 맞서 해야 하는 일이 위치 에너지의 증가다.",
      "uses": [
       "I2.wcons"
      ]
@@ -5164,12 +5577,13 @@
    ],
    "keys": [
     "퍼텐셜 에너지",
-    "중력 위치 에너지"
+    "중력 위치 에너지",
+    "퍼텐셜 에너지"
    ]
   },
   {
    "id": "A1.orbitE",
-   "unit": "A1",
+   "unit": "M15",
    "field": "gravity",
    "name": "위성의 역학적 에너지",
    "role": "applied",
@@ -5200,9 +5614,9 @@
   },
   {
    "id": "A1.escape",
-   "unit": "A1",
+   "unit": "M15",
    "field": "gravity",
-   "name": "탈출 속력",
+   "name": "탈출 속도",
    "role": "applied",
    "tex": "v_{\\text{탈출}} = \\sqrt{\\frac{2GM}{R}}",
    "steps": [
@@ -5225,12 +5639,12 @@
     "A1-16"
    ],
    "keys": [
-    "탈출 속력"
+    "탈출 속도"
    ]
   },
   {
    "id": "A1.shmF",
-   "unit": "A1",
+   "unit": "M31",
    "field": "circular",
    "name": "단진자의 복원력",
    "role": "derived",
@@ -5263,9 +5677,9 @@
   },
   {
    "id": "A1.shmT",
-   "unit": "A1",
+   "unit": "M31",
    "field": "circular",
-   "name": "단진동의 주기 (교과 심화)",
+   "name": "용수철 진자의 주기",
    "role": "derived",
    "tex": "T = 2\\pi\\sqrt{\\frac{m}{k}}",
    "steps": [
@@ -5302,7 +5716,7 @@
   },
   {
    "id": "A1.pend",
-   "unit": "A1",
+   "unit": "M31",
    "field": "circular",
    "name": "단진자의 주기",
    "role": "derived",
@@ -5333,10 +5747,11 @@
   },
   {
    "id": "A1.pendV",
-   "unit": "A1",
+   "unit": "M31",
    "field": "circular",
    "name": "진자의 최대 속력",
    "role": "applied",
+   "scope": "deep",
    "tex": "v_{\\max} = \\sqrt{2gl(1 - \\cos\\theta)}",
    "steps": [
     {
@@ -5345,7 +5760,7 @@
     },
     {
      "tex": "\\frac{1}{2}mv_{\\max}^2 = mgl(1 - \\cos\\theta)",
-     "say": "역학적 에너지 보존: 높이에서 잃은 퍼텐셜 에너지 = 최저점의 운동 에너지.",
+     "say": "역학적 에너지 보존: 높이에서 잃은 위치 에너지 = 최저점의 운동 에너지.",
      "uses": [
       "I2.mconsG"
      ]
@@ -5366,7 +5781,7 @@
   },
   {
    "id": "A1.fict",
-   "unit": "A1",
+   "unit": "M16",
    "field": "force",
    "name": "관성력",
    "role": "derived",
@@ -5400,10 +5815,11 @@
   },
   {
    "id": "A1.geff",
-   "unit": "A1",
+   "unit": "M16",
    "field": "circular",
    "name": "가속하는 곳의 유효 중력",
    "role": "applied",
+   "scope": "deep",
    "tex": "\\vec{g}_{eff} = \\vec{g} - \\vec{a},\\quad T = 2\\pi\\sqrt{\\frac{l}{g_{eff}}}",
    "steps": [
     {
@@ -5431,7 +5847,7 @@
   },
   {
    "id": "A1.tiltAcc",
-   "unit": "A1",
+   "unit": "M16",
    "field": "force",
    "name": "가속하는 차 안의 매달린 추",
    "role": "applied",
@@ -5464,7 +5880,7 @@
   },
   {
    "id": "A1.equiv",
-   "unit": "A1",
+   "unit": "M16",
    "field": "gravity",
    "name": "등가 원리",
    "role": "basis",
@@ -5485,10 +5901,12 @@
   },
   {
    "id": "A1.bh",
-   "unit": "A1",
+   "unit": "M16",
    "field": "gravity",
    "name": "블랙홀",
    "role": "applied",
+   "scope": "deep",
+   "why": "해설: 탈출 속도의 의미로 블랙홀을 기초적으로만 설명한다.",
    "tex": "v_{\\text{탈출}} = \\sqrt{\\frac{2GM}{R}} > c",
    "steps": [
     {
@@ -5499,7 +5917,7 @@
     },
     {
      "tex": "\\sqrt{\\frac{2GM}{R}} > c \\;\\Rightarrow\\; R < \\frac{2GM}{c^2}",
-     "say": "탈출 속력이 빛의 속력보다 크면 빛조차 빠져나오지 못한다. 이 반지름(사건의 지평선)은 일반 상대성 이론의 결과와도 같다.",
+     "say": "탈출 속도이 빛의 속력보다 크면 빛조차 빠져나오지 못한다. 이 반지름(사건의 지평선)은 일반 상대성 이론의 결과와도 같다.",
      "uses": [
       "A1.escape"
      ]
@@ -5515,10 +5933,11 @@
   },
   {
    "id": "A2.power",
-   "unit": "A2",
+   "unit": "P14",
    "field": "energy",
    "name": "일률",
    "role": "derived",
+   "scope": "deep",
    "tex": "P = \\frac{W}{t} = Fv",
    "steps": [
     {
@@ -5544,7 +5963,7 @@
   },
   {
    "id": "A2.slide",
-   "unit": "A2",
+   "unit": "M11",
    "field": "force",
    "name": "빗면을 등속으로 미끄러질 때의 마찰력",
    "role": "applied",
@@ -5574,7 +5993,7 @@
   },
   {
    "id": "A2.projE",
-   "unit": "A2",
+   "unit": "M12",
    "field": "energy",
    "name": "포물선 운동의 역학적 에너지",
    "role": "applied",
@@ -5609,10 +6028,11 @@
   },
   {
    "id": "A2.wg",
-   "unit": "A2",
+   "unit": "M12",
    "field": "energy",
    "name": "중력이 한 일과 연직 속도",
    "role": "applied",
+   "scope": "deep",
    "tex": "W_g = \\frac{1}{2}m\\left(v_y^2 - v_{y0}^2\\right)",
    "steps": [
     {
@@ -5643,10 +6063,11 @@
   },
   {
    "id": "A2.lowT",
-   "unit": "A2",
+   "unit": "M13",
    "field": "circular",
    "name": "진자 최저점의 장력",
    "role": "applied",
+   "scope": "deep",
    "tex": "T - mg = \\frac{mv^2}{l}",
    "steps": [
     {
@@ -5671,7 +6092,7 @@
   },
   {
    "id": "A2.heat",
-   "unit": "A2",
+   "unit": "M22",
    "field": "thermo",
    "name": "비열과 열용량",
    "role": "basis",
@@ -5693,7 +6114,7 @@
   },
   {
    "id": "A2.mix",
-   "unit": "A2",
+   "unit": "M22",
    "field": "thermo",
    "name": "열평형",
    "role": "applied",
@@ -5727,10 +6148,11 @@
   },
   {
    "id": "A2.joule",
-   "unit": "A2",
+   "unit": "P15",
    "field": "thermo",
    "name": "열의 일당량",
    "role": "basis",
+   "scope": "deep",
    "tex": "W = JQ,\\quad J = 4.2\\times 10^3\\ \\text{J/kcal}",
    "basis": {
     "type": "실험 법칙",
@@ -5748,15 +6170,16 @@
   },
   {
    "id": "A2.jouleExp",
-   "unit": "A2",
+   "unit": "P15",
    "field": "thermo",
    "name": "줄의 실험 장부",
    "role": "applied",
+   "scope": "deep",
    "tex": "NMgh = Jcm\\Delta T",
    "steps": [
     {
      "tex": "W = N\\cdot Mgh",
-     "say": "질량 M 인 추가 높이 h 를 N 번 내려오며 잃은 퍼텐셜 에너지가 날개를 돌린 일이다.",
+     "say": "질량 M 인 추가 높이 h 를 N 번 내려오며 잃은 위치 에너지가 날개를 돌린 일이다.",
      "uses": [
       "I2.epg"
      ]
@@ -5783,7 +6206,7 @@
   },
   {
    "id": "B1.efield",
-   "unit": "B1",
+   "unit": "P21",
    "field": "electric",
    "name": "전기장",
    "role": "basis",
@@ -5804,7 +6227,7 @@
   },
   {
    "id": "B1.pointE",
-   "unit": "B1",
+   "unit": "E11",
    "field": "electric",
    "name": "점전하의 전기장",
    "role": "derived",
@@ -5834,7 +6257,7 @@
   },
   {
    "id": "B1.Esum",
-   "unit": "B1",
+   "unit": "E11",
    "field": "electric",
    "name": "전기장의 중첩",
    "role": "derived",
@@ -5869,7 +6292,7 @@
   },
   {
    "id": "B1.volt",
-   "unit": "B1",
+   "unit": "P21",
    "field": "electric",
    "name": "전위차",
    "role": "basis",
@@ -5890,7 +6313,7 @@
   },
   {
    "id": "B1.uniform",
-   "unit": "B1",
+   "unit": "E11",
    "field": "electric",
    "name": "균일한 전기장과 전위차",
    "role": "derived",
@@ -5929,7 +6352,7 @@
   },
   {
    "id": "B1.accel",
-   "unit": "B1",
+   "unit": "P21",
    "field": "electric",
    "name": "전압으로 가속한 입자의 속력",
    "role": "derived",
@@ -5964,14 +6387,15 @@
   },
   {
    "id": "B1.pointU",
-   "unit": "B1",
+   "unit": "E11",
    "field": "electric",
-   "name": "점전하의 전기 퍼텐셜 에너지 (교과 심화)",
+   "name": "점전하의 전기적 위치 에너지",
    "role": "derived",
+   "scope": "deep",
    "tex": "U = k\\frac{q_1 q_2}{r}",
    "steps": [
     {
-     "say": "쿨롱 힘도 만유인력처럼 거리의 제곱에 반비례하므로, 같은 방법(F–r 그래프의 넓이)으로 퍼텐셜 에너지를 구한다.",
+     "say": "쿨롱 힘도 만유인력처럼 거리의 제곱에 반비례하므로, 같은 방법(F–r 그래프의 넓이)으로 위치 에너지를 구한다.",
      "uses": [
       "A1.gravU"
      ]
@@ -5999,15 +6423,17 @@
     "C2-05"
    ],
    "keys": [
-    "전기 퍼텐셜 에너지"
+    "전기 퍼텐셜 에너지",
+    "퍼텐셜 에너지"
    ]
   },
   {
    "id": "B1.beam",
-   "unit": "B1",
+   "unit": "E11",
    "field": "electric",
    "name": "균일한 전기장 속 대전 입자의 운동",
    "role": "applied",
+   "scope": "deep",
    "tex": "a = \\frac{qE}{m},\\quad y = \\frac{1}{2}\\frac{qE}{m}\\left(\\frac{x}{v_0}\\right)^2",
    "steps": [
     {
@@ -6036,10 +6462,11 @@
   },
   {
    "id": "B1.hangQ",
-   "unit": "B1",
+   "unit": "E11",
    "field": "electric",
    "name": "전기장 속에 매달린 대전 구",
    "role": "applied",
+   "scope": "deep",
    "tex": "qE = mg\\tan\\theta",
    "steps": [
     {
@@ -6064,7 +6491,7 @@
   },
   {
    "id": "B1.kappa",
-   "unit": "B1",
+   "unit": "E12",
    "field": "electric",
    "name": "유전 상수",
    "role": "basis",
@@ -6085,10 +6512,12 @@
   },
   {
    "id": "B1.cap",
-   "unit": "B1",
+   "unit": "P23",
    "field": "electric",
    "name": "전기 용량",
    "role": "basis",
+   "scope": "deep",
+   "why": "해설: 축전기의 전기 용량 · 연결 · 유전체는 물리학에서 다루지 않는다. 저장 원리를 이해하려고 둔 정의.",
    "tex": "C = \\frac{Q}{V}",
    "basis": {
     "type": "정의",
@@ -6106,10 +6535,12 @@
   },
   {
    "id": "B1.plate",
-   "unit": "B1",
+   "unit": "E12",
    "field": "electric",
    "name": "평행판 축전기의 전기 용량",
    "role": "derived",
+   "scope": "deep",
+   "why": "축전기의 전기 용량은 정량으로 다루지 않는다.",
    "tex": "C = \\varepsilon\\frac{A}{d} = \\kappa\\varepsilon_0\\frac{A}{d}",
    "steps": [
     {
@@ -6136,10 +6567,12 @@
   },
   {
    "id": "B1.capU",
-   "unit": "B1",
+   "unit": "P23",
    "field": "electric",
    "name": "축전기에 저장된 에너지",
    "role": "derived",
+   "scope": "deep",
+   "why": "해설: 전기 에너지가 저장되는 원리를 다루되 전기 용량 계산은 하지 않는다.",
    "tex": "U = \\frac{1}{2}QV = \\frac{1}{2}CV^2 = \\frac{Q^2}{2C}",
    "steps": [
     {
@@ -6171,10 +6604,12 @@
   },
   {
    "id": "B1.capComb",
-   "unit": "B1",
+   "unit": "E16",
    "field": "electric",
    "name": "축전기의 연결",
    "role": "derived",
+   "scope": "out",
+   "why": "해설: 축전기의 연결은 포함하지 않는다.",
    "tex": "C_{\\text{병렬}} = C_1 + C_2,\\quad \\frac{1}{C_{\\text{직렬}}} = \\frac{1}{C_1} + \\frac{1}{C_2}",
    "steps": [
     {
@@ -6205,10 +6640,12 @@
   },
   {
    "id": "B1.share",
-   "unit": "B1",
+   "unit": "E16",
    "field": "electric",
    "name": "축전기의 전하 재분배",
    "role": "applied",
+   "scope": "out",
+   "why": "해설: 축전기의 연결은 포함하지 않는다.",
    "tex": "V' = \\frac{C_1 V_0}{C_1 + C_2}",
    "steps": [
     {
@@ -6236,7 +6673,7 @@
   },
   {
    "id": "B2.current",
-   "unit": "B2",
+   "unit": "P22",
    "field": "circuit",
    "name": "전류",
    "role": "basis",
@@ -6256,7 +6693,7 @@
   },
   {
    "id": "B2.ohm",
-   "unit": "B2",
+   "unit": "P22",
    "field": "circuit",
    "name": "옴의 법칙",
    "role": "basis",
@@ -6277,10 +6714,11 @@
   },
   {
    "id": "B2.kirch",
-   "unit": "B2",
+   "unit": "P22",
    "field": "circuit",
    "name": "키르히호프 법칙",
    "role": "derived",
+   "scope": "deep",
    "tex": "\\sum I_{\\text{들어옴}} = \\sum I_{\\text{나감}},\\quad \\sum\\Delta V = 0",
    "steps": [
     {
@@ -6310,7 +6748,7 @@
   },
   {
    "id": "B2.Rcomb",
-   "unit": "B2",
+   "unit": "P22",
    "field": "circuit",
    "name": "저항의 직렬·병렬 연결",
    "role": "derived",
@@ -6343,10 +6781,12 @@
   },
   {
    "id": "B2.bridge",
-   "unit": "B2",
+   "unit": "P22",
    "field": "circuit",
    "name": "휘트스톤 브리지의 평형",
    "role": "applied",
+   "scope": "out",
+   "why": "2022 성취기준에 없다.",
    "tex": "R_1 R_4 = R_2 R_3",
    "steps": [
     {
@@ -6371,7 +6811,7 @@
   },
   {
    "id": "B2.power",
-   "unit": "B2",
+   "unit": "P22",
    "field": "circuit",
    "name": "전력과 전기 에너지",
    "role": "derived",
@@ -6411,7 +6851,7 @@
   },
   {
    "id": "B2.tr",
-   "unit": "B2",
+   "unit": "E17",
    "field": "circuit",
    "name": "트랜지스터의 전류",
    "role": "derived",
@@ -6440,7 +6880,7 @@
   },
   {
    "id": "B2.amp",
-   "unit": "B2",
+   "unit": "E17",
    "field": "circuit",
    "name": "트랜지스터의 증폭",
    "role": "applied",
@@ -6472,10 +6912,11 @@
   },
   {
    "id": "B2.bias",
-   "unit": "B2",
+   "unit": "E17",
    "field": "circuit",
    "name": "바이어스 전압과 증폭 회로",
    "role": "applied",
+   "scope": "deep",
    "tex": "V_B = \\frac{R_2}{R_1 + R_2}V_{CC}",
    "steps": [
     {
@@ -6510,7 +6951,7 @@
   },
   {
    "id": "B2.compass",
-   "unit": "B2",
+   "unit": "E13",
    "field": "magnetic",
    "name": "나침반으로 재는 전류의 자기장",
    "role": "applied",
@@ -6540,7 +6981,7 @@
   },
   {
    "id": "B2.force",
-   "unit": "B2",
+   "unit": "P25",
    "field": "magnetic",
    "name": "자기장 속 전류가 받는 힘",
    "role": "basis",
@@ -6563,10 +7004,11 @@
   },
   {
    "id": "B2.rail",
-   "unit": "B2",
+   "unit": "E15",
    "field": "magnetic",
    "name": "레일 위 막대가 받는 힘과 종단 속도",
    "role": "applied",
+   "scope": "deep",
    "tex": "F = BIL = \\frac{B^2L^2v}{R}",
    "steps": [
     {
@@ -6600,10 +7042,12 @@
   },
   {
    "id": "B2.rod",
-   "unit": "B2",
+   "unit": "E15",
    "field": "magnetic",
    "name": "회전하는 막대의 기전력",
    "role": "applied",
+   "scope": "out",
+   "why": "2022 성취기준에 없다.",
    "tex": "\\varepsilon = \\frac{1}{2}B\\omega R^2",
    "steps": [
     {
@@ -6634,10 +7078,11 @@
   },
   {
    "id": "B2.gen",
-   "unit": "B2",
+   "unit": "E15",
    "field": "magnetic",
    "name": "발전기의 기전력",
    "role": "derived",
+   "scope": "deep",
    "tex": "\\varepsilon = NBA\\omega\\sin\\omega t,\\quad \\varepsilon_{\\max} = NBA\\omega",
    "steps": [
     {
@@ -6679,10 +7124,12 @@
   },
   {
    "id": "B2.mutual",
-   "unit": "B2",
+   "unit": "P26",
    "field": "magnetic",
    "name": "상호 유도",
    "role": "derived",
+   "scope": "deep",
+   "why": "해설: 법칙 자체보다 무선 충전 같은 에너지 · 신호 전달 기술에 초점을 둔다.",
    "tex": "\\varepsilon_2 = -M\\frac{\\Delta I_1}{\\Delta t}",
    "steps": [
     {
@@ -6709,7 +7156,7 @@
   },
   {
    "id": "B2.self",
-   "unit": "B2",
+   "unit": "E15",
    "field": "magnetic",
    "name": "자체 유도",
    "role": "derived",
@@ -6740,7 +7187,7 @@
   },
   {
    "id": "B2.trans",
-   "unit": "B2",
+   "unit": "E15",
    "field": "magnetic",
    "name": "변압기",
    "role": "derived",
@@ -6775,10 +7222,11 @@
   },
   {
    "id": "B2.loss",
-   "unit": "B2",
+   "unit": "E15",
    "field": "magnetic",
    "name": "송전선의 전력 손실",
    "role": "applied",
+   "scope": "deep",
    "tex": "P_{\\text{손실}} = \\left(\\frac{P}{V}\\right)^2 R",
    "steps": [
     {
@@ -6810,10 +7258,12 @@
   },
   {
    "id": "B2.rms",
-   "unit": "B2",
+   "unit": "E15",
    "field": "magnetic",
    "name": "교류의 실효값",
    "role": "derived",
+   "scope": "out",
+   "why": "2022 성취기준에 교류의 실효값은 없다.",
    "tex": "V_{\\text{실효}} = \\frac{V_0}{\\sqrt{2}}",
    "steps": [
     {
@@ -6851,10 +7301,12 @@
   },
   {
    "id": "B2.react",
-   "unit": "B2",
+   "unit": "E16",
    "field": "magnetic",
    "name": "코일과 축전기의 저항 역할 (리액턴스)",
    "role": "derived",
+   "scope": "deep",
+   "why": "해설: 저항 · 축전기 · 인덕터를 에너지 관점에서 정성적으로만 다룬다.",
    "tex": "X_L = 2\\pi fL,\\quad X_C = \\frac{1}{2\\pi fC}",
    "steps": [
     {
@@ -6895,10 +7347,12 @@
   },
   {
    "id": "B2.res",
-   "unit": "B2",
+   "unit": "E16",
    "field": "magnetic",
    "name": "RLC 회로의 공명 진동수",
    "role": "derived",
+   "scope": "deep",
+   "why": "해설: 저항 · 축전기 · 인덕터를 에너지 관점에서 정성적으로만 다룬다.",
    "tex": "f_0 = \\frac{1}{2\\pi\\sqrt{LC}}",
    "steps": [
     {
@@ -6926,10 +7380,11 @@
   },
   {
    "id": "C1.tune",
-   "unit": "C1",
+   "unit": "E16",
    "field": "wave",
    "name": "라디오의 동조",
    "role": "applied",
+   "scope": "deep",
    "tex": "f_{\\text{전파}} = \\frac{1}{2\\pi\\sqrt{LC}}",
    "steps": [
     {
@@ -6962,7 +7417,7 @@
   },
   {
    "id": "C1.dopS",
-   "unit": "C1",
+   "unit": "M33",
    "field": "wave",
    "name": "도플러 효과: 음원이 움직일 때",
    "role": "derived",
@@ -6993,7 +7448,7 @@
   },
   {
    "id": "C1.dopRatio",
-   "unit": "C1",
+   "unit": "M33",
    "field": "wave",
    "name": "다가올 때와 멀어질 때의 비",
    "role": "applied",
@@ -7023,7 +7478,7 @@
   },
   {
    "id": "C1.dopO",
-   "unit": "C1",
+   "unit": "M33",
    "field": "wave",
    "name": "도플러 효과: 관찰자가 움직일 때",
    "role": "derived",
@@ -7054,7 +7509,7 @@
   },
   {
    "id": "C1.dop",
-   "unit": "C1",
+   "unit": "M33",
    "field": "wave",
    "name": "도플러 효과 일반식",
    "role": "derived",
@@ -7083,7 +7538,7 @@
   },
   {
    "id": "C1.slit",
-   "unit": "C1",
+   "unit": "P31",
    "field": "wave",
    "name": "이중 슬릿 간섭 조건",
    "role": "derived",
@@ -7117,7 +7572,7 @@
   },
   {
    "id": "C1.fringe",
-   "unit": "C1",
+   "unit": "P31",
    "field": "wave",
    "name": "간섭무늬 간격",
    "role": "applied",
@@ -7149,10 +7604,12 @@
   },
   {
    "id": "C1.single",
-   "unit": "C1",
+   "unit": "E21",
    "field": "wave",
    "name": "단일 슬릿 회절",
    "role": "derived",
+   "scope": "deep",
+   "why": "해설: 회절과 분해능은 정성적으로만 다룬다.",
    "tex": "a\\sin\\theta = m\\lambda\\ (\\text{어두운 무늬},\\ m = 1, 2, \\cdots)",
    "steps": [
     {
@@ -7180,10 +7637,12 @@
   },
   {
    "id": "C1.singleW",
-   "unit": "C1",
+   "unit": "E21",
    "field": "wave",
    "name": "중앙 밝은 무늬의 폭",
    "role": "applied",
+   "scope": "deep",
+   "why": "해설: 회절과 분해능은 정성적으로만 다룬다.",
    "tex": "w_{\\text{중앙}} = \\frac{2L\\lambda}{a}",
    "steps": [
     {
@@ -7212,7 +7671,7 @@
   },
   {
    "id": "C1.rays",
-   "unit": "C1",
+   "unit": "P32",
    "field": "wave",
    "name": "얇은 볼록 렌즈의 광선 규칙",
    "role": "derived",
@@ -7239,10 +7698,12 @@
   },
   {
    "id": "C1.lens",
-   "unit": "C1",
+   "unit": "P32",
    "field": "wave",
    "name": "렌즈 방정식",
    "role": "derived",
+   "scope": "deep",
+   "why": "해설: 결상 공식 · 렌즈 제작자 공식 · 복합 렌즈는 다루지 않는다(광선 추적으로 설명).",
    "tex": "\\frac{1}{a} + \\frac{1}{b} = \\frac{1}{f}",
    "steps": [
     {
@@ -7271,10 +7732,12 @@
   },
   {
    "id": "C1.mag",
-   "unit": "C1",
+   "unit": "P32",
    "field": "wave",
    "name": "배율과 상의 위치",
    "role": "applied",
+   "scope": "deep",
+   "why": "해설: 결상 공식을 쓰는 계산은 다루지 않는다.",
    "tex": "m = \\left|\\frac{b}{a}\\right| = \\frac{f}{|a - f|},\\quad b = \\frac{af}{a - f}",
    "steps": [
     {
@@ -7302,10 +7765,12 @@
   },
   {
    "id": "C1.twoPos",
-   "unit": "C1",
+   "unit": "P32",
    "field": "wave",
    "name": "두 위치에서 맺히는 상",
    "role": "applied",
+   "scope": "out",
+   "why": "해설: 결상 공식을 쓰는 계산은 다루지 않는다.",
    "tex": "f = \\frac{D^2 - s^2}{4D},\\quad m_1 m_2 = 1",
    "steps": [
     {
@@ -7333,7 +7798,7 @@
   },
   {
    "id": "C2.vs",
-   "unit": "C2",
+   "unit": "E24",
    "field": "quantum",
    "name": "정지 전압–진동수 그래프",
    "role": "applied",
@@ -7367,10 +7832,11 @@
   },
   {
    "id": "C2.orbitWave",
-   "unit": "C2",
+   "unit": "E34",
    "field": "quantum",
    "name": "보어 궤도와 물질파",
    "role": "derived",
+   "scope": "deep",
    "tex": "2\\pi r_n = n\\lambda_n",
    "steps": [
     {
@@ -7401,10 +7867,11 @@
   },
   {
    "id": "C2.radius",
-   "unit": "C2",
+   "unit": "E34",
    "field": "quantum",
    "name": "보어 궤도 반지름",
    "role": "derived",
+   "scope": "deep",
    "tex": "r_n = a_0 n^2",
    "steps": [
     {
@@ -7444,10 +7911,11 @@
   },
   {
    "id": "C2.photonP",
-   "unit": "C2",
+   "unit": "E24",
    "field": "quantum",
    "name": "광자의 운동량",
    "role": "derived",
+   "scope": "deep",
    "tex": "p_{\\text{광자}} = \\frac{h}{\\lambda}",
    "steps": [
     {
@@ -7473,7 +7941,7 @@
   },
   {
    "id": "C2.uncert",
-   "unit": "C2",
+   "unit": "E34",
    "field": "quantum",
    "name": "불확정성 원리",
    "role": "basis",
@@ -7494,10 +7962,12 @@
   },
   {
    "id": "C2.microscope",
-   "unit": "C2",
+   "unit": "E34",
    "field": "quantum",
    "name": "빛으로 위치를 재는 사고 실험",
    "role": "applied",
+   "scope": "deep",
+   "why": "성취기준은 불확정성 원리를 확률로 원자모형을 설명하는 데 쓴다. 사고 실험은 이해를 돕는 예.",
    "tex": "\\Delta x \\approx \\lambda,\\quad \\Delta p \\approx \\frac{h}{\\lambda}",
    "steps": [
     {
@@ -7524,6 +7994,795 @@
    ],
    "keys": [
     "감마선 현미경"
+   ]
+  },
+  {
+   "id": "M21.conduct",
+   "unit": "M21",
+   "field": "thermo",
+   "name": "열전도",
+   "role": "basis",
+   "scope": "deep",
+   "why": "성취기준은 단열의 활용 사례를 조사하는 것이라 계산은 하지 않는다.",
+   "tex": "\\frac{Q}{t} = kA\\frac{\\Delta T}{d}",
+   "basis": {
+    "type": "실험 법칙",
+    "what": "물질을 지나 1초 동안 전도되는 열은 넓이 A 와 온도 차 ΔT 에 비례하고 두께 d 에 반비례한다. 비례 상수 k(열전도율)는 물질마다 다르다.",
+    "check": "단열재 종류와 두께를 바꾸며 안쪽 물이 식는 빠르기를 잰다. k 가 작은 스타이로폼 · 공기층이 단열재로 쓰인다."
+   },
+   "concepts": [],
+   "keys": [
+    "단열",
+    "열전도율",
+    "푸리에"
+   ]
+  },
+  {
+   "id": "M21.expand",
+   "unit": "M21",
+   "field": "thermo",
+   "name": "열팽창",
+   "role": "basis",
+   "scope": "deep",
+   "why": "성취기준은 열팽창의 활용 사례를 조사하는 것이라 계산은 하지 않는다.",
+   "tex": "\\Delta L = \\alpha L_0\\,\\Delta T",
+   "basis": {
+    "type": "실험 법칙",
+    "what": "고체의 길이는 온도 변화와 처음 길이에 비례해 늘어난다. α 는 선팽창 계수.",
+    "check": "쇠막대를 데우며 길이 변화를 잰다. 철로 이음매 틈, 바이메탈, 다리의 신축 이음이 이 때문이다."
+   },
+   "concepts": [],
+   "keys": [
+    "선팽창",
+    "바이메탈"
+   ]
+  },
+  {
+   "id": "M21.radiate",
+   "unit": "M21",
+   "field": "thermo",
+   "name": "열복사",
+   "role": "basis",
+   "scope": "deep",
+   "why": "성취기준은 복사의 활용 사례를 조사하는 것이라 계산은 하지 않는다.",
+   "tex": "\\frac{Q}{t} = \\sigma A T^4",
+   "basis": {
+    "type": "실험 법칙",
+    "what": "물체가 1초 동안 복사로 내보내는 에너지는 겉넓이와 절대 온도의 네제곱에 비례한다(검은 물체의 경우).",
+    "check": "전구 필라멘트의 온도와 소비 전력을 함께 재면 T⁴ 에 비례한다. 매질 없이도 태양의 열이 지구에 온다."
+   },
+   "concepts": [],
+   "keys": [
+    "복사",
+    "슈테판 볼츠만"
+   ]
+  },
+  {
+   "id": "M22.latent",
+   "unit": "M22",
+   "field": "thermo",
+   "name": "잠열 (숨은열)",
+   "role": "basis",
+   "tex": "Q = mL",
+   "basis": {
+    "type": "정의",
+    "what": "온도 변화 없이 물질 1 kg 의 상태를 바꾸는 데 드는 열을 잠열 L 로 정한다. 녹을 때는 융해열, 끓을 때는 기화열.",
+    "check": "얼음물을 데우면 얼음이 다 녹을 때까지 0 ℃ 에 머문다. 이때 들어간 열을 녹은 질량으로 나눈다."
+   },
+   "concepts": [],
+   "keys": [
+    "융해열",
+    "기화열",
+    "상태 변화",
+    "숨은열"
+   ]
+  },
+  {
+   "id": "M22.boyle",
+   "unit": "M22",
+   "field": "thermo",
+   "name": "보일 법칙",
+   "role": "derived",
+   "tex": "P_1 V_1 = P_2 V_2",
+   "steps": [
+    {
+     "tex": "PV = nRT",
+     "say": "이상 기체 상태 방정식에서 시작한다.",
+     "uses": [
+      "I2.idealgas"
+     ]
+    },
+    {
+     "tex": "PV = \\text{일정}",
+     "say": "온도와 기체의 양이 그대로면 오른쪽이 일정하다. 압력을 2배로 하면 부피는 반이 된다."
+    }
+   ],
+   "concepts": [],
+   "keys": [
+    "등온",
+    "압력 부피"
+   ]
+  },
+  {
+   "id": "M22.charles",
+   "unit": "M22",
+   "field": "thermo",
+   "name": "샤를 법칙",
+   "role": "derived",
+   "tex": "\\frac{V_1}{T_1} = \\frac{V_2}{T_2}",
+   "steps": [
+    {
+     "tex": "\\frac{V}{T} = \\frac{nR}{P}",
+     "say": "이상 기체 상태 방정식을 V/T 로 정리한다.",
+     "uses": [
+      "I2.idealgas"
+     ]
+    },
+    {
+     "tex": "\\frac{V_1}{T_1} = \\frac{V_2}{T_2}",
+     "say": "압력이 일정하면 부피는 절대 온도에 비례한다. 섭씨가 아니라 절대 온도를 넣는다.",
+     "uses": [
+      "I2.kelvin"
+     ]
+    }
+   ],
+   "concepts": [],
+   "keys": [
+    "등압",
+    "부피 온도"
+   ]
+  },
+  {
+   "id": "M25.entropy",
+   "unit": "M25",
+   "field": "thermo",
+   "name": "엔트로피 변화",
+   "role": "basis",
+   "tex": "\\Delta S = \\frac{Q}{T}",
+   "basis": {
+    "type": "정의",
+    "what": "온도가 T 로 일정한 물체가 열 Q 를 받을 때 엔트로피가 Q/T 만큼 늘어난다고 정한다(열을 잃으면 음수). 단위 J/K. 절대 온도를 쓴다.",
+    "check": "0 ℃ 얼음 1 kg 이 녹으면 334 kJ ÷ 273 K ≈ 1.2 kJ/K 늘어난다. 무질서해지는 변화일수록 값이 커진다."
+   },
+   "concepts": [],
+   "keys": [
+    "무질서도",
+    "비가역"
+   ]
+  },
+  {
+   "id": "M25.flow",
+   "unit": "M25",
+   "field": "thermo",
+   "name": "열이 이동할 때의 엔트로피",
+   "role": "applied",
+   "tex": "\\Delta S = \\frac{Q}{T_{\\text{저}}} - \\frac{Q}{T_{\\text{고}}} > 0",
+   "steps": [
+    {
+     "tex": "\\Delta S_{\\text{고}} = -\\frac{Q}{T_{\\text{고}}},\\quad \\Delta S_{\\text{저}} = +\\frac{Q}{T_{\\text{저}}}",
+     "say": "고온 물체는 열 Q 를 잃고 저온 물체는 같은 Q 를 받는다(두 물체의 온도가 거의 변하지 않을 때).",
+     "uses": [
+      "M25.entropy"
+     ]
+    },
+    {
+     "tex": "\\Delta S = Q\\left(\\frac{1}{T_{\\text{저}}} - \\frac{1}{T_{\\text{고}}}\\right) > 0",
+     "say": "저온 쪽 분모가 작아서 늘어난 양이 더 크다. 전체 엔트로피가 늘어나는 방향, 곧 고온 → 저온이 저절로 일어나는 방향이다.",
+     "uses": [
+      "I2.second"
+     ]
+    }
+   ],
+   "concepts": [],
+   "keys": [
+    "비가역",
+    "열의 이동"
+   ]
+  },
+  {
+   "id": "M31.shmA",
+   "unit": "M31",
+   "field": "circular",
+   "name": "단진동의 가속도와 변위",
+   "role": "derived",
+   "tex": "a = -\\frac{k}{m}x = -\\omega^2 x",
+   "steps": [
+    {
+     "tex": "F = -kx",
+     "say": "용수철 진자의 복원력은 늘 평형점 쪽이고 변위에 비례한다.",
+     "uses": [
+      "I1.hooke"
+     ]
+    },
+    {
+     "tex": "ma = -kx \\;\\Rightarrow\\; a = -\\frac{k}{m}x",
+     "say": "가속도 법칙을 쓴다. 가속도는 변위와 방향이 반대이고 크기가 비례한다.",
+     "uses": [
+      "I1.newton2"
+     ]
+    },
+    {
+     "tex": "\\omega = \\sqrt{\\frac{k}{m}}",
+     "say": "k/m 을 ω² 으로 묶으면 a = −ω²x. 양 끝에서 가속도가 가장 크고 평형점에서 0 이다."
+    }
+   ],
+   "concepts": [],
+   "keys": [
+    "용수철 진자",
+    "복원력",
+    "단진동"
+   ]
+  },
+  {
+   "id": "M32.string",
+   "unit": "M32",
+   "field": "wave",
+   "name": "줄을 따라 가는 파동의 속력",
+   "role": "derived",
+   "scope": "deep",
+   "why": "파동의 속력을 매질의 성질로 계산하는 것은 성취기준에 없다.",
+   "tex": "v = \\sqrt{\\frac{F}{\\mu}}",
+   "steps": [
+    {
+     "tex": "F_{\\text{안쪽}} \\approx 2F\\cdot\\frac{\\theta}{2} = F\\theta",
+     "say": "파동과 함께 v 로 움직이며 보면, 마루의 짧은 토막(중심각 θ)이 반지름 r 인 원호를 따라 지나간다. 장력 F 의 안쪽 성분을 더한다."
+    },
+    {
+     "tex": "F\\theta = (\\mu r\\theta)\\frac{v^2}{r}",
+     "say": "이 힘이 질량 μrθ 인 토막의 구심력이다(μ 는 줄 1 m 의 질량).",
+     "uses": [
+      "A1.cforce"
+     ]
+    },
+    {
+     "tex": "v = \\sqrt{\\frac{F}{\\mu}}",
+     "say": "θ 와 r 이 지워진다. 팽팽할수록, 가벼운 줄일수록 빠르다. 진동수가 아니라 매질이 속력을 정한다."
+    }
+   ],
+   "concepts": [],
+   "keys": [
+    "장력",
+    "선밀도",
+    "현"
+   ]
+  },
+  {
+   "id": "M32.reflect",
+   "unit": "M32",
+   "field": "wave",
+   "name": "반사할 때의 위상",
+   "role": "basis",
+   "tex": "\\text{고정단: } \\Delta\\phi = \\pi,\\quad \\text{자유단: } \\Delta\\phi = 0",
+   "basis": {
+    "type": "실험 법칙",
+    "what": "파동이 매질이 더 무거운(느린) 쪽 경계에서 반사하면 위상이 뒤집히고(반 파장 밀림), 더 가벼운(빠른) 쪽 경계에서는 그대로 반사한다. 투과한 파동의 위상은 바뀌지 않는다.",
+    "check": "한쪽 끝을 고정한 용수철에 펄스를 보내면 뒤집혀 돌아오고, 느슨하게 둔 끝에서는 그대로 돌아온다. 초음파 영상이 경계의 반사를 쓴다."
+   },
+   "concepts": [],
+   "keys": [
+    "고정단",
+    "자유단",
+    "위상 변화",
+    "투과"
+   ]
+  },
+  {
+   "id": "M34.cancel",
+   "unit": "M34",
+   "field": "wave",
+   "name": "소음 제거 (상쇄 간섭)",
+   "role": "applied",
+   "tex": "y = A\\sin\\omega t + A\\sin(\\omega t + \\pi) = 0",
+   "steps": [
+    {
+     "tex": "\\Delta = \\left(m + \\frac{1}{2}\\right)\\lambda",
+     "say": "두 음파의 경로차가 반 파장이면 마루와 골이 만난다. 소음 제거 헤드폰은 경로차 대신 위상을 반대로 만든 소리를 낸다.",
+     "uses": [
+      "III1.interf"
+     ]
+    },
+    {
+     "tex": "y = A\\sin\\omega t - A\\sin\\omega t = 0",
+     "say": "같은 진폭, 반대 위상인 두 파동을 더하면 0 이 된다.",
+     "uses": [
+      "III1.superpos"
+     ]
+    }
+   ],
+   "concepts": [],
+   "keys": [
+    "노이즈 캔슬링",
+    "상쇄 간섭",
+    "방음"
+   ]
+  },
+  {
+   "id": "M35.string",
+   "unit": "M35",
+   "field": "wave",
+   "name": "현의 정상파 (현악기)",
+   "role": "derived",
+   "tex": "f_n = \\frac{nv}{2L}\\quad (n = 1, 2, 3, \\cdots)",
+   "steps": [
+    {
+     "tex": "L = n\\cdot\\frac{\\lambda_n}{2}",
+     "say": "양 끝이 고정되어 마디다. 마디 사이는 반 파장이므로 현 길이에 반 파장이 n 개 들어간다.",
+     "uses": [
+      "III1.standing",
+      "M32.reflect"
+     ]
+    },
+    {
+     "tex": "\\lambda_n = \\frac{2L}{n}",
+     "say": "n = 1 이 기본 진동, 나머지가 배진동이다."
+    },
+    {
+     "tex": "f_n = \\frac{v}{\\lambda_n} = \\frac{nv}{2L}",
+     "say": "v = fλ 를 쓴다. 현을 짧게 잡으면 높은 소리가 난다.",
+     "uses": [
+      "III1.wave"
+     ]
+    }
+   ],
+   "concepts": [],
+   "keys": [
+    "기타",
+    "현악기",
+    "기본 진동",
+    "배진동",
+    "열린 관"
+   ]
+  },
+  {
+   "id": "M35.open",
+   "unit": "M35",
+   "field": "wave",
+   "name": "양쪽이 열린 관 (플루트)",
+   "role": "applied",
+   "tex": "f_n = \\frac{nv}{2L}\\quad (n = 1, 2, 3, \\cdots)",
+   "steps": [
+    {
+     "tex": "L = n\\cdot\\frac{\\lambda_n}{2}",
+     "say": "열린 끝은 공기가 크게 흔들리는 배다. 배와 배 사이도 반 파장이므로 현과 같은 꼴이 된다.",
+     "uses": [
+      "III1.standing"
+     ]
+    },
+    {
+     "tex": "f_n = \\frac{nv}{2L}",
+     "say": "v 는 음속이다. 같은 길이의 현과 식의 모양이 같다.",
+     "uses": [
+      "M35.string"
+     ]
+    }
+   ],
+   "concepts": [],
+   "keys": [
+    "관악기",
+    "개관",
+    "플루트"
+   ]
+  },
+  {
+   "id": "M35.closed",
+   "unit": "M35",
+   "field": "wave",
+   "name": "한쪽이 막힌 관 (클라리넷)",
+   "role": "applied",
+   "tex": "f_n = \\frac{(2n-1)v}{4L}\\quad (n = 1, 2, 3, \\cdots)",
+   "steps": [
+    {
+     "tex": "L = (2n-1)\\cdot\\frac{\\lambda_n}{4}",
+     "say": "막힌 끝은 마디, 열린 끝은 배다. 마디와 배 사이는 ¼ 파장이라 홀수 배만 들어간다.",
+     "uses": [
+      "III1.standing"
+     ]
+    },
+    {
+     "tex": "f_n = \\frac{v}{\\lambda_n} = \\frac{(2n-1)v}{4L}",
+     "say": "같은 길이면 열린 관보다 한 옥타브 낮고, 홀수 배진동만 난다.",
+     "uses": [
+      "III1.wave"
+     ]
+    }
+   ],
+   "concepts": [],
+   "keys": [
+    "관악기",
+    "폐관",
+    "클라리넷",
+    "기주 공명"
+   ]
+  },
+  {
+   "id": "M16.gtime",
+   "unit": "M16",
+   "field": "gravity",
+   "name": "중력 시간 팽창",
+   "role": "applied",
+   "scope": "deep",
+   "why": "성취기준은 중력 시간 지연이 나타남을 이해하고 GPS 보정 사례를 찾는 데까지다.",
+   "tex": "\\frac{\\Delta t_{\\text{높은 곳}} - \\Delta t_{\\text{낮은 곳}}}{\\Delta t} \\approx \\frac{gH}{c^2}",
+   "steps": [
+    {
+     "tex": "m = \\frac{hf}{c^2}",
+     "say": "광자를 에너지 hf 인 물체로 보면 질량 hf/c² 만큼 중력을 받는다(중력 질량 = 관성 질량).",
+     "uses": [
+      "III2.photon",
+      "I3.massE",
+      "A1.equiv"
+     ]
+    },
+    {
+     "tex": "hf' = hf - mgH = hf\\left(1 - \\frac{gH}{c^2}\\right)",
+     "say": "높이 H 만큼 올라온 빛은 위치 에너지만큼 에너지를 잃어 진동수가 줄어든다(h 는 플랑크 상수).",
+     "uses": [
+      "I2.epg"
+     ]
+    },
+    {
+     "tex": "\\frac{\\Delta f}{f} \\approx \\frac{gH}{c^2}",
+     "say": "빛의 진동 한 번을 시계의 한 눈금으로 보면, 낮은 곳의 시계가 그만큼 느리게 간다. GPS 위성은 이 차이를 보정한다."
+    }
+   ],
+   "concepts": [],
+   "keys": [
+    "중력 시간 지연",
+    "GPS",
+    "일반 상대성",
+    "적색편이"
+   ]
+  },
+  {
+   "id": "E11.equip",
+   "unit": "E11",
+   "field": "electric",
+   "name": "등전위면과 전기장",
+   "role": "derived",
+   "tex": "E = -\\frac{\\Delta V}{\\Delta d},\\quad \\vec{E} \\perp \\text{등전위면}",
+   "steps": [
+    {
+     "tex": "W = q\\Delta V = 0",
+     "say": "등전위면을 따라 전하를 옮기면 전위차가 없어 일이 0 이다.",
+     "uses": [
+      "B1.volt"
+     ]
+    },
+    {
+     "tex": "W = qE\\,\\Delta s\\cos\\theta = 0 \\;\\Rightarrow\\; \\theta = 90^\\circ",
+     "say": "전기장이 있는데 일이 0 이려면 전기장은 등전위면에 수직이어야 한다.",
+     "uses": [
+      "B1.efield",
+      "I2.work"
+     ]
+    },
+    {
+     "tex": "E = -\\frac{\\Delta V}{\\Delta d}",
+     "say": "등전위면에 수직으로 Δd 만큼 갈 때 전위 변화의 비율이 전기장이다. 등전위면이 촘촘한 곳이 센 곳, 전위가 낮아지는 쪽이 전기장 방향이다.",
+     "uses": [
+      "B1.uniform"
+     ]
+    }
+   ],
+   "concepts": [],
+   "keys": [
+    "등전위선",
+    "전기력선",
+    "전위 기울기"
+   ]
+  },
+  {
+   "id": "E14.lorentz",
+   "unit": "E14",
+   "field": "magnetic",
+   "name": "로런츠 힘",
+   "role": "derived",
+   "tex": "F = qvB\\sin\\theta",
+   "steps": [
+    {
+     "tex": "I = \\frac{Q}{t} = \\frac{Nq}{L/v}",
+     "say": "길이 L 인 도선 안의 전하 N 개가 속력 v 로 움직이면 시간 L/v 동안 모두 단면을 지난다.",
+     "uses": [
+      "B2.current"
+     ]
+    },
+    {
+     "tex": "F_{\\text{도선}} = BIL\\sin\\theta = NqvB\\sin\\theta",
+     "say": "도선이 받는 힘에 넣으면 L 이 지워진다.",
+     "uses": [
+      "B2.force"
+     ]
+    },
+    {
+     "tex": "F = qvB\\sin\\theta",
+     "say": "전하 하나가 받는 힘이다. 멈춰 있거나 자기장과 나란히 움직이면 힘을 받지 않는다. 늘 속도에 수직이라 일을 하지 않는다."
+    }
+   ],
+   "forms": [
+    "\\vec{F} = q(\\vec{E} + \\vec{v}\\times\\vec{B})"
+   ],
+   "concepts": [],
+   "keys": [
+    "자기력",
+    "전하가 받는 힘",
+    "밴앨런대",
+    "토카막"
+   ]
+  },
+  {
+   "id": "E14.cyclo",
+   "unit": "E14",
+   "field": "magnetic",
+   "name": "자기장 속 전하의 원운동",
+   "role": "applied",
+   "tex": "r = \\frac{mv}{qB},\\quad T = \\frac{2\\pi m}{qB}",
+   "steps": [
+    {
+     "tex": "qvB = \\frac{mv^2}{r}",
+     "say": "로런츠 힘이 늘 속도에 수직이라 구심력이 된다.",
+     "uses": [
+      "E14.lorentz",
+      "A1.cforce"
+     ]
+    },
+    {
+     "tex": "r = \\frac{mv}{qB}",
+     "say": "운동량이 클수록 크게 돈다. 질량 분석기가 이 반지름으로 질량을 가른다."
+    },
+    {
+     "tex": "T = \\frac{2\\pi r}{v} = \\frac{2\\pi m}{qB}",
+     "say": "주기는 속력과 관계없다. 사이클로트론이 일정한 진동수로 가속할 수 있는 까닭이다.",
+     "uses": [
+      "A1.circ"
+     ]
+    }
+   ],
+   "concepts": [],
+   "keys": [
+    "사이클로트론",
+    "질량 분석기",
+    "나선 운동"
+   ]
+  },
+  {
+   "id": "E14.velsel",
+   "unit": "E14",
+   "field": "magnetic",
+   "name": "속도 선택기",
+   "role": "applied",
+   "tex": "v = \\frac{E}{B}",
+   "steps": [
+    {
+     "tex": "qE = qvB",
+     "say": "서로 수직인 전기장과 자기장에서 두 힘이 반대 방향으로 비기면 곧게 나아간다.",
+     "uses": [
+      "B1.efield",
+      "E14.lorentz"
+     ]
+    },
+    {
+     "tex": "v = \\frac{E}{B}",
+     "say": "전하량 · 질량과 관계없이 이 속력인 입자만 통과한다.",
+     "uses": [
+      "I1.equil"
+     ]
+    }
+   ],
+   "concepts": [],
+   "keys": [
+    "속력 선택",
+    "전자기장"
+   ]
+  },
+  {
+   "id": "E21.film",
+   "unit": "E21",
+   "field": "wave",
+   "name": "얇은 막의 간섭 (비누막)",
+   "role": "applied",
+   "tex": "2nd = \\left(m + \\frac{1}{2}\\right)\\lambda\\ (\\text{보강})",
+   "steps": [
+    {
+     "tex": "\\Delta = 2nd",
+     "say": "수직으로 비춘 빛이 막 윗면과 아랫면에서 반사한다. 막 안에서 파장이 λ/n 으로 짧아지므로 왕복 거리 2d 를 광학 거리 2nd 로 센다.",
+     "uses": [
+      "III1.index"
+     ]
+    },
+    {
+     "tex": "\\Delta\\phi_{\\text{윗면}} = \\pi,\\quad \\Delta\\phi_{\\text{아랫면}} = 0",
+     "say": "공기 → 막(느린 쪽)에서 반사할 때만 위상이 뒤집힌다.",
+     "uses": [
+      "M32.reflect"
+     ]
+    },
+    {
+     "tex": "2nd = \\left(m + \\frac{1}{2}\\right)\\lambda",
+     "say": "한 번 뒤집혔으므로 보강과 상쇄 조건이 서로 바뀐다. 아주 얇은 윗부분은 상쇄되어 검게 보인다.",
+     "uses": [
+      "III1.interf"
+     ]
+    }
+   ],
+   "concepts": [],
+   "keys": [
+    "비누막",
+    "박막 간섭",
+    "기름막",
+    "위상 변화"
+   ]
+  },
+  {
+   "id": "E22.mirror",
+   "unit": "E22",
+   "field": "wave",
+   "name": "구면 거울의 초점",
+   "role": "applied",
+   "scope": "deep",
+   "why": "해설: 광학 기기는 정성적 원리 위주로 다룬다.",
+   "tex": "f = \\frac{R}{2}",
+   "steps": [
+    {
+     "tex": "\\theta_{\\text{입사}} = \\theta_{\\text{반사}}",
+     "say": "축에 나란한 빛이 거울 면에서 반사한다. 같은 매질로 되돌아가 속력이 같으므로 입사각과 반사각이 같다. 법선은 구의 중심 C 를 지난다.",
+     "uses": [
+      "III1.medium"
+     ]
+    },
+    {
+     "tex": "CF = FP",
+     "say": "평행선의 엇각으로 삼각형 CFP 는 두 각이 θ 인 이등변삼각형이다. P 는 반사한 점, F 는 반사광이 축과 만나는 점이다."
+    },
+    {
+     "tex": "f \\approx \\frac{R}{2}",
+     "say": "빛이 축 가까이 지나면 FP ≈ 초점 거리이므로 f 는 반지름의 반이다. 축에서 먼 빛은 이 점을 벗어난다(상이 흐려지는 수차)."
+    }
+   ],
+   "concepts": [],
+   "keys": [
+    "오목 거울",
+    "반사 망원경",
+    "수차"
+   ]
+  },
+  {
+   "id": "E23.malus",
+   "unit": "E23",
+   "field": "wave",
+   "name": "편광판을 지난 빛의 세기",
+   "role": "derived",
+   "scope": "deep",
+   "why": "해설: 편광판을 지나는 빛의 투과량 변화는 정성적으로 다룬다.",
+   "tex": "I = I_0\\cos^2\\theta",
+   "steps": [
+    {
+     "tex": "E = E_0\\cos\\theta",
+     "say": "편광판은 투과축 방향의 전기장 성분만 통과시킨다. 편광 방향과 투과축이 이루는 각이 θ 다.",
+     "uses": [
+      "A1.vector"
+     ]
+    },
+    {
+     "tex": "I \\propto E^2",
+     "say": "빛의 세기는 진폭의 제곱에 비례한다."
+    },
+    {
+     "tex": "I = I_0\\cos^2\\theta",
+     "say": "θ = 90° 면 완전히 막힌다. 편광되지 않은 빛은 첫 편광판에서 반으로 준다."
+    }
+   ],
+   "concepts": [],
+   "keys": [
+    "말뤼스 법칙",
+    "LCD",
+    "편광 선글라스"
+   ]
+  },
+  {
+   "id": "E25.laser",
+   "unit": "E25",
+   "field": "quantum",
+   "name": "레이저의 유도 방출",
+   "role": "applied",
+   "tex": "hf = E_2 - E_1\\ \\rightarrow\\ \\text{같은 광자 2개}",
+   "steps": [
+    {
+     "tex": "hf = E_2 - E_1",
+     "say": "들뜬 원자에 에너지 차와 꼭 맞는 광자가 지나가면 원자가 끌려 내려오며 광자를 낸다.",
+     "uses": [
+      "II1.transition"
+     ]
+    },
+    {
+     "tex": "1 \\rightarrow 2 \\rightarrow 4 \\rightarrow \\cdots",
+     "say": "새 광자는 진동수 · 위상 · 방향이 처음 광자와 같다. 들뜬 원자가 더 많으면(밀도 반전) 빛이 늘어난다. 그래서 단색이고 곧게 나아간다.",
+     "uses": [
+      "III1.superpos"
+     ]
+    }
+   ],
+   "concepts": [],
+   "keys": [
+    "밀도 반전",
+    "유도 방출",
+    "광통신"
+   ]
+  },
+  {
+   "id": "E31.prob",
+   "unit": "E31",
+   "field": "quantum",
+   "name": "파동의 세기와 발견될 확률",
+   "role": "basis",
+   "tex": "P \\propto |\\psi|^2",
+   "basis": {
+    "type": "원리",
+    "what": "빛의 세기가 진폭의 제곱에 비례하듯, 입자가 어떤 곳에서 발견될 확률은 그곳 확률 파동(파동 함수 ψ) 진폭의 제곱에 비례한다고 본다.",
+    "check": "전자를 하나씩 이중 슬릿에 보내면 한 번에 점 하나만 찍히지만, 수만 개가 쌓이면 간섭무늬가 된다."
+   },
+   "concepts": [],
+   "keys": [
+    "확률 파동",
+    "보른 해석",
+    "파동 함수",
+    "빛의 세기"
+   ]
+  },
+  {
+   "id": "E31.eslit",
+   "unit": "E31",
+   "field": "quantum",
+   "name": "전자의 이중 슬릿 무늬 간격",
+   "role": "applied",
+   "scope": "deep",
+   "why": "해설: 단일 전자 이중 슬릿은 정성적으로 다룬다.",
+   "tex": "\\Delta x = \\frac{L\\lambda}{d} = \\frac{Lh}{d\\,mv}",
+   "steps": [
+    {
+     "tex": "\\lambda = \\frac{h}{mv}",
+     "say": "전자의 파장은 드브로이 관계로 정해진다.",
+     "uses": [
+      "III2.debroglie"
+     ]
+    },
+    {
+     "tex": "\\Delta x = \\frac{L\\lambda}{d} = \\frac{Lh}{d\\,mv}",
+     "say": "빛의 간섭무늬 간격 식을 그대로 쓴다. 전자가 빠를수록 무늬가 촘촘해진다.",
+     "uses": [
+      "C1.fringe"
+     ]
+    },
+    {
+     "say": "전자 하나의 도착점은 알 수 없고 확률 파동이 큰 곳에 많이 찍힌다. 어느 슬릿을 지났는지 재면 무늬가 사라진다.",
+     "uses": [
+      "E31.prob"
+     ]
+    }
+   ],
+   "concepts": [],
+   "keys": [
+    "단일 전자",
+    "간섭무늬",
+    "이중성"
+   ]
+  },
+  {
+   "id": "E33.tunnel",
+   "unit": "E33",
+   "field": "quantum",
+   "name": "터널 효과",
+   "role": "basis",
+   "tex": "E < U_0 \\ \\text{이어도}\\ P_{\\text{통과}} > 0",
+   "basis": {
+    "type": "원리",
+    "what": "고전 역학에서는 에너지가 장벽보다 낮으면 절대 넘지 못한다. 확률 파동은 장벽 안에서 줄어들 뿐 0 이 되지 않아, 얇은 장벽이면 건너편에서 발견될 확률이 남는다.",
+    "check": "주사 터널링 현미경(STM)의 탐침과 시료 사이 빈틈으로 전류가 흐른다. 틈이 0.1 nm 만 넓어져도 전류가 크게 줄어든다."
+   },
+   "concepts": [],
+   "keys": [
+    "STM",
+    "주사 터널링 현미경",
+    "장벽"
    ]
   }
  ],
@@ -9392,6 +10651,221 @@
    "from": "C2.photonP",
    "to": "C2.microscope",
    "kind": "def"
+  },
+  {
+   "from": "I2.idealgas",
+   "to": "M22.boyle",
+   "kind": "special"
+  },
+  {
+   "from": "I2.idealgas",
+   "to": "M22.charles",
+   "kind": "special"
+  },
+  {
+   "from": "I2.kelvin",
+   "to": "M22.charles",
+   "kind": "def"
+  },
+  {
+   "from": "M25.entropy",
+   "to": "M25.flow",
+   "kind": "def"
+  },
+  {
+   "from": "I2.second",
+   "to": "M25.flow",
+   "kind": "law"
+  },
+  {
+   "from": "I1.hooke",
+   "to": "M31.shmA",
+   "kind": "law"
+  },
+  {
+   "from": "I1.newton2",
+   "to": "M31.shmA",
+   "kind": "law"
+  },
+  {
+   "from": "A1.cforce",
+   "to": "M32.string",
+   "kind": "law"
+  },
+  {
+   "from": "III1.interf",
+   "to": "M34.cancel",
+   "kind": "special"
+  },
+  {
+   "from": "III1.superpos",
+   "to": "M34.cancel",
+   "kind": "law"
+  },
+  {
+   "from": "III1.standing",
+   "to": "M35.string",
+   "kind": "graph"
+  },
+  {
+   "from": "M32.reflect",
+   "to": "M35.string",
+   "kind": "law"
+  },
+  {
+   "from": "III1.wave",
+   "to": "M35.string",
+   "kind": "def"
+  },
+  {
+   "from": "III1.standing",
+   "to": "M35.open",
+   "kind": "graph"
+  },
+  {
+   "from": "M35.string",
+   "to": "M35.open",
+   "kind": "special"
+  },
+  {
+   "from": "III1.standing",
+   "to": "M35.closed",
+   "kind": "graph"
+  },
+  {
+   "from": "III1.wave",
+   "to": "M35.closed",
+   "kind": "def"
+  },
+  {
+   "from": "III2.photon",
+   "to": "M16.gtime",
+   "kind": "def"
+  },
+  {
+   "from": "I3.massE",
+   "to": "M16.gtime",
+   "kind": "law"
+  },
+  {
+   "from": "A1.equiv",
+   "to": "M16.gtime",
+   "kind": "law"
+  },
+  {
+   "from": "I2.epg",
+   "to": "M16.gtime",
+   "kind": "conserve"
+  },
+  {
+   "from": "B1.volt",
+   "to": "E11.equip",
+   "kind": "def"
+  },
+  {
+   "from": "B1.efield",
+   "to": "E11.equip",
+   "kind": "def"
+  },
+  {
+   "from": "I2.work",
+   "to": "E11.equip",
+   "kind": "def"
+  },
+  {
+   "from": "B1.uniform",
+   "to": "E11.equip",
+   "kind": "graph"
+  },
+  {
+   "from": "B2.current",
+   "to": "E14.lorentz",
+   "kind": "def"
+  },
+  {
+   "from": "B2.force",
+   "to": "E14.lorentz",
+   "kind": "law"
+  },
+  {
+   "from": "E14.lorentz",
+   "to": "E14.cyclo",
+   "kind": "law"
+  },
+  {
+   "from": "A1.cforce",
+   "to": "E14.cyclo",
+   "kind": "law"
+  },
+  {
+   "from": "A1.circ",
+   "to": "E14.cyclo",
+   "kind": "def"
+  },
+  {
+   "from": "B1.efield",
+   "to": "E14.velsel",
+   "kind": "def"
+  },
+  {
+   "from": "E14.lorentz",
+   "to": "E14.velsel",
+   "kind": "law"
+  },
+  {
+   "from": "I1.equil",
+   "to": "E14.velsel",
+   "kind": "special"
+  },
+  {
+   "from": "III1.index",
+   "to": "E21.film",
+   "kind": "def"
+  },
+  {
+   "from": "M32.reflect",
+   "to": "E21.film",
+   "kind": "law"
+  },
+  {
+   "from": "III1.interf",
+   "to": "E21.film",
+   "kind": "special"
+  },
+  {
+   "from": "A1.vector",
+   "to": "E23.malus",
+   "kind": "law"
+  },
+  {
+   "from": "II1.transition",
+   "to": "E25.laser",
+   "kind": "law"
+  },
+  {
+   "from": "III1.superpos",
+   "to": "E25.laser",
+   "kind": "law"
+  },
+  {
+   "from": "III2.debroglie",
+   "to": "E31.eslit",
+   "kind": "def"
+  },
+  {
+   "from": "C1.fringe",
+   "to": "E31.eslit",
+   "kind": "special"
+  },
+  {
+   "from": "E31.prob",
+   "to": "E31.eslit",
+   "kind": "law"
+  },
+  {
+   "from": "III1.medium",
+   "to": "E22.mirror",
+   "kind": "special"
   }
  ]
 }
