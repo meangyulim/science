@@ -1,42 +1,86 @@
-// 공식 지도 데이터(physics/data/formulas.json) 검사: 간선·순환·출발점·유도 단계·개념 ID
+// 공식 지도 데이터 검사: 2022 개정 단원 · 간선·순환·출발점·유도 단계·개념 ID · 임용 공식 · 그림 파일
+//  physics/data/formulas.json       고교(2022 개정). scope 없음 = 성취기준 안, deep = 심화, out = 2022 밖
+//  physics/data/formulas-exam.json  임용 물리. 화면에서 「임용」 키를 켜면 FG.compose 로 합친다
 const {test} = require('node:test');
 const assert = require('node:assert/strict');
-const D = require('../physics/data/formulas.json');
+const H = require('../physics/data/formulas.json');
+const X = require('../physics/data/formulas-exam.json');
 const C = require('../physics/data/physics_concepts.json');
 const FG = require('../physics/formulas/formulas-graph.js');
 
+const OFF = FG.compose(H, null), D = FG.compose(H, X);        // 키를 끈 화면 · 켠 화면
 const ids = new Set(D.nodes.map(n => n.id));
 const ROLES = new Set(['basis', 'derived', 'applied']);
 const BASIS_TYPES = new Set(['정의', '법칙', '실험 법칙', '원리', '모형', '측정값']);
 
-test('과목 · 대단원 · 단원이 개념 목록(physics_concepts.json)과 맞는다', () => {
-  const subj = new Set(D.subjects.map(s => s.id)), big = new Map(D.bigUnits.map(b => [b.id, b]));
-  for (const b of D.bigUnits) assert.ok(subj.has(b.subject), `${b.id}: 없는 과목 ${b.subject}`);
-  const fromConcepts = new Map();
-  for (const c of C.concepts) fromConcepts.set(c.unit_code, c);
-  assert.equal(D.units.length, fromConcepts.size, '단원 수');
-  for (const u of D.units) {
-    const c = fromConcepts.get(u.code);
-    assert.ok(c, `${u.code}: 개념 목록에 없는 단원`);
-    assert.equal(u.name, c.unit, `${u.code} 단원 이름`);
-    const b = big.get(u.big);
-    assert.ok(b, `${u.code}: 없는 대단원 ${u.big}`);
-    assert.equal(`${b.roman}. ${b.name}`, c.big_unit, `${u.code} 대단원 이름`);
-    assert.equal(D.subjects.find(s => s.id === b.subject).name.replace(' ', ''), c.subject, `${u.code} 과목`);
+// 교육부 고시 제2022-33호 [별책 9] 과학과 교육과정: 과목 → 영역 → 성취기준 수
+const CURRICULUM = {
+  P: ['물리학', '12물리', [['힘과 에너지', 6], ['전기와 자기', 6], ['빛과 물질', 6]]],
+  M: ['역학과 에너지', '12역학', [['시공간과 운동', 6], ['열과 에너지', 5], ['탄성파와 소리', 5]]],
+  E: ['전자기와 양자', '12전자', [['전자기적 상호작용', 7], ['빛과 정보 통신', 5], ['양자와 미시세계', 5]]],
+};
+test('고교 단원이 2022 개정 교육과정의 과목 · 영역 · 성취기준과 맞는다', () => {
+  assert.deepEqual(H.subjects.map(s => s.id), Object.keys(CURRICULUM));
+  for (const [sid, [name, code, areas]] of Object.entries(CURRICULUM)) {
+    assert.equal(H.subjects.find(s => s.id === sid).name, name);
+    const bigs = H.bigUnits.filter(b => b.subject === sid);
+    assert.deepEqual(bigs.map(b => b.name), areas.map(a => a[0]), `${name} 영역`);
+    bigs.forEach((b, i) => {
+      const got = H.units.filter(u => u.big === b.id).flatMap(u => u.std);
+      const want = Array.from({length: areas[i][1]}, (_, k) => `${code}${String(i + 1).padStart(2, '0')}-${String(k + 1).padStart(2, '0')}`);
+      assert.deepEqual(got.slice().sort(), want, `${name} ${b.name} 성취기준이 빠지거나 겹쳤다`);
+    });
   }
+  for (const u of H.units) if (!H.nodes.some(n => n.unit === u.code)) assert.ok(u.note, `${u.code}: 공식이 없으면 까닭(note)을 적는다`);
 });
 
-test('노드: id 가 겹치지 않고, id 앞부분이 단원 코드이며, 꼭 있어야 할 칸이 있다', () => {
-  assert.equal(ids.size, D.nodes.length, 'id 중복');
+test('노드: id 가 겹치지 않고, 있는 단원에 들며, 꼭 있어야 할 칸이 있다', () => {
+  assert.equal(ids.size, H.nodes.length + X.nodes.length, 'id 중복');
   const units = new Set(D.units.map(u => u.code));
   for (const n of D.nodes) {
     assert.match(n.id, /^[A-Z0-9]+\.[A-Za-z0-9]+$/, n.id);
-    assert.equal(n.id.split('.')[0], n.unit, `${n.id}: id 와 unit 이 다르다`);
     assert.ok(units.has(n.unit), `${n.id}: 없는 단원`);
     assert.ok(ROLES.has(n.role), `${n.id}: role`);
     assert.ok(n.name && n.name.trim(), `${n.id}: 이름`);
     assert.ok(n.tex && n.tex.trim(), `${n.id}: 수식`);
-    assert.ok(Array.isArray(n.concepts), `${n.id}: concepts`);
+    assert.ok(Array.isArray(n.concepts || []), `${n.id}: concepts`);
+    assert.ok(!('scope' in n) || ['deep', 'out'].includes(n.scope), `${n.id}: scope`);
+  }
+});
+
+test('2022 밖 공식에는 까닭(why)을 적었다(심화는 적지 않으면 화면이 기본 문장을 쓴다)', () => {
+  for (const n of H.nodes.filter(n => n.scope === 'out')) assert.ok(n.why && n.why.length > 10, `${n.id}: why`);
+  for (const n of H.nodes) assert.ok(!n.why || n.scope, `${n.id}: scope 없이 why 만 있다`);
+  for (const n of X.nodes) assert.ok(!n.scope, `${n.id}: 임용 공식에는 scope 를 두지 않는다`);
+});
+
+test('임용 키: 끄면 2022 개정 안 공식만, 켜면 전부. 끈 화면의 공식은 숨은 공식에 기대지 않는다', () => {
+  const out = new Set(H.nodes.filter(n => n.scope === 'out').map(n => n.id));
+  assert.ok(out.size > 0 && X.nodes.length > 100);
+  assert.deepEqual(OFF.nodes.map(n => n.id), H.nodes.filter(n => !out.has(n.id)).map(n => n.id));
+  assert.equal(D.nodes.length, H.nodes.length + X.nodes.length);
+  const vis = new Set(OFF.nodes.map(n => n.id));
+  for (const n of OFF.nodes) for (const s of n.steps || []) for (const u of s.uses || []) assert.ok(vis.has(u), `${n.id}: 숨은 공식 ${u} 를 쓴다`);
+  for (const e of OFF.edges) assert.ok(vis.has(e.from) && vis.has(e.to));
+  for (const n of D.nodes) assert.equal(!!n.ext, out.has(n.id) || n.level === 'exam', `${n.id}: ext`);
+});
+
+test('임용 공식은 고교 공식에서 이어진다: 고교 → 임용 선이 있고, 임용 → 고교 선은 없다', () => {
+  const lv = new Map(D.nodes.map(n => [n.id, !!n.ext]));
+  assert.ok(D.edges.filter(e => !lv.get(e.from) && lv.get(e.to)).length > 100);
+  for (const e of D.edges) assert.ok(!(lv.get(e.from) && !lv.get(e.to)), `${e.from} → ${e.to}`);
+  for (const n of X.nodes) for (const t of n.exam || []) assert.match(t, /^20(2[0-4])[AB]$/, `${n.id}: 기출 ${t}`);
+});
+
+test('그림 파일(glyphs)이 데이터와 맞는다: 수식·이름을 고쳤으면 node physics/formulas/build-glyphs.cjs 를 다시 돌린다', () => {
+  for (const [name, d] of [['formulas', H], ['formulas-exam', X]]) {
+    const G = require(`../physics/data/${name}.glyphs.json`);
+    assert.deepEqual(Object.keys(G.items).sort(), d.nodes.map(n => n.id).sort(), `${name}: 공식 목록`);
+    for (const n of d.nodes) {
+      const it = G.items[n.id];
+      assert.equal(it.k, FG.texKey(n), `${n.id}: 수식이나 이름이 바뀌었다`);
+      assert.ok(it.w >= 190 && it.w <= 400 && it.h > 40 && it.h <= 130 && it.t.length > 0, `${n.id}: 크기`);
+    }
   }
 });
 
@@ -95,7 +139,7 @@ test('모든 유도는 거슬러 올라가면 출발점(정의·법칙)에 닿�
 
 test('관련 개념 ID 가 physics_concepts.json 에 있다', () => {
   const cids = new Set(C.concepts.map(c => c.id));
-  for (const n of D.nodes) for (const c of n.concepts) assert.ok(cids.has(c), `${n.id}: 없는 개념 ${c}`);
+  for (const n of D.nodes) for (const c of n.concepts || []) assert.ok(cids.has(c), `${n.id}: 없는 개념 ${c}`);
 });
 
 test('「참고」(미적분)와 다른 꼴도 제대로 적었다', () => {

@@ -2,8 +2,8 @@
 // katex 는 개발 의존성이다. 처음 한 번 저장소 맨 위에서 `npm install` 을 돌린다.
 const {test} = require('node:test');
 const assert = require('node:assert/strict');
-const D = require('../physics/data/formulas.json');
 const FG = require('../physics/formulas/formulas-graph.js');
+const D = FG.compose(require('../physics/data/formulas.json'), require('../physics/data/formulas-exam.json'));
 
 let katex = null;
 try { katex = require('katex'); } catch (e) { /* 아래에서 건너뛴다 */ }

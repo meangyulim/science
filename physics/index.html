@@ -192,7 +192,7 @@ body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset
         <div class="h-count" id="count"><b>–<span> / 158</span></b><em>개념 실험</em></div>
         <a class="h-fmap" href="formulas/">
           <svg class="h-fmap-net" id="fmapNet" viewBox="0 0 100 88" preserveAspectRatio="xMidYMid meet" aria-hidden="true"></svg>
-          <span><span class="h-fmap-k">FORMULA MAP</span><span class="h-fmap-t">공식 지도</span><span class="h-fmap-n" id="fmapCount">물리학 Ⅰ·Ⅱ 공식</span><span class="h-fmap-d">출발점에서 유도까지 이어 보기</span></span>
+          <span><span class="h-fmap-k">FORMULA MAP</span><span class="h-fmap-t">공식 지도</span><span class="h-fmap-n" id="fmapCount">2022 개정 물리 공식</span><span class="h-fmap-d">고교 공식에서 임용 물리까지</span></span>
           <span class="h-fmap-go" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M5 12h13M13 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
         </a>
       </div>
@@ -342,7 +342,8 @@ body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset
   'use strict';
   const svg = document.getElementById('fmapNet'), count = document.getElementById('fmapCount'), FG = window.FormulaGraph;
   if (!svg || !FG) return;
-  fetch('data/formulas.json').then(r => r.json()).then(D => {
+  fetch('data/formulas.json').then(r => r.json()).then(all => {
+    const D = FG.compose(all, null);          // 임용 키를 끈 상태(2022 개정)와 같은 공식들
     const by = new Map(D.nodes.map(n => [n.id, n]));
     const L = FG.layout(D, id => ({w: Math.min(400, Math.max(190, by.get(id).tex.length * 6 + 40)), h: 90}));
     const color = new Map(D.units.map(u => [u.code, D.bigUnits.find(b => b.id === u.big).color]));
