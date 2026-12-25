@@ -55,7 +55,7 @@
 @keyframes come{from{opacity:0}}
 .s i{display:block;width:24px;height:24px;margin:0 auto 5px;border-radius:50%;background:#fff;border:6px solid var(--c)}
 .s.base i{background:var(--c)}
-.s span{display:inline-block;border-radius:6px;background:rgba(243,246,248,.86)}
+.s span{display:inline-block;text-wrap:balance;border-radius:6px;background:rgba(243,246,248,.86)}
 .s.end{transform:translateY(-16px)}
 .s.end i{width:32px;height:32px;border-width:8px}
 .s.end span{font-size:17px;font-weight:600;color:var(--d)}
