@@ -44,6 +44,10 @@
         'sims/supernova-residual/': 'sims/redshift-lab/',
         'sims/supernova-residual': 'sims/redshift-lab/'
       };
+      // 2026-12 물리 실험실의 단원 목록 페이지를 없애고 첫 화면의 「실험 찾기」로 모음
+      ['A1', 'A2', 'B1', 'B2', 'II2', 'III1', 'III2'].forEach(function (u) {
+        ['', '/', '/index.html'].forEach(function (t) { MOVED['physics/' + u + t] = 'physics/#find'; });
+      });
       var path;
       try { path = decodeURIComponent(location.pathname); } catch (e) { path = location.pathname; }
       var keys = Object.keys(MOVED).sort(function (a, b) { return b.length - a.length; });

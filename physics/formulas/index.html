@@ -6,12 +6,12 @@
 <title>공식 지도 · 물리 실험실</title>
 <meta name="description" content="2022 개정 교육과정의 물리 과목(물리학 · 역학과 에너지 · 전자기와 양자)마다 공식을 유도 관계로 이은 지도. 공식을 누르면 출발점부터 유도 과정을 한 줄씩 펼쳐 볼 수 있어요. 임용을 켜면 전공 물리 공식까지 이어져요.">
 <script>
-  // 고른 테마를 그리기 전에 붙인다(깜빡임 방지)
-  try { const t = localStorage.getItem('formulas.theme'); if (t === 'light' || t === 'dark') document.documentElement.dataset.theme = t; } catch (e) {}
+  // 어둡게 보기를 골라 두었으면 그리기 전에 붙인다(깜빡임 방지)
+  try { if (localStorage.getItem('formulas.theme') === 'dark') document.documentElement.dataset.theme = 'dark'; } catch (e) {}
 </script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Black+Han+Sans&family=Noto+Sans+KR:wght@400;600;700&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;600;700&display=swap">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.22/dist/katex.min.css" crossorigin="anonymous">
 <link rel="prefetch" as="script" id="katexSrc" href="https://cdn.jsdelivr.net/npm/katex@0.16.22/dist/katex.min.js" crossorigin="anonymous">
 <link rel="stylesheet" href="../kit/lab.css">

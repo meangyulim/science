@@ -4,442 +4,57 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>물리 실험실</title>
-<meta name="claude:viewport-fit-sides" content="cover">
+<meta name="description" content="하나를 바꾸면 무엇이 따라 변할까요? 막대를 움직여 보며 물리를 이해하는 고등학교 물리 실험실">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Black+Han+Sans&family=IBM+Plex+Mono:wght@500;600&family=Noto+Sans+KR:wght@400;500;700;800&display=swap">
-<link rel="stylesheet" href="kit/lab.css">
-<style>
-/* Layout: 모눈종이 머리판(제목 + 개념 지도: 과목마다 영역별 칸) → 붙어 다니는 과목 탭·찾기 띠 → 영역 띠(로마 숫자·진행 막대)
-   → 성취기준마다 실험 카드(무대 그림). 과목 색: 물리학 = 파랑(1), 역학과 에너지 = 초록(3), 전자기와 양자 = 보라(2) (공식 지도와 같다), 고급 물리학 = 자주(5) */
-:root{
-  --u1:#2463c7; --u1-soft:rgba(36,99,199,.10);
-  --u2:#7a52c7; --u2-soft:rgba(122,82,199,.11);
-  --u3:#1f8a55; --u3-soft:rgba(31,138,85,.10);
-  --u5:#ad3564; --u5-soft:rgba(173,53,100,.10);
-  --cell-off:#dde1e7; --hero-grid:rgba(17,24,39,.055); --lift:rgba(17,24,39,.10);
-}
-@media (prefers-color-scheme: dark){
-  :root:not([data-theme="light"]){
-    --u1:#62a8ff; --u1-soft:rgba(98,168,255,.14);
-    --u2:#ab8cf5; --u2-soft:rgba(171,140,245,.15);
-    --u3:#4fc58b; --u3-soft:rgba(79,197,139,.14);
-    --u5:#f28bb2; --u5-soft:rgba(242,139,178,.15);
-    --cell-off:#283040; --hero-grid:rgba(255,255,255,.05); --lift:rgba(0,0,0,.45);
-  }
-  :root:not([data-theme="light"]) .h-thumb .lt{display:none}
-  :root:not([data-theme="light"]) .h-thumb .dk{display:block}
-}
-:root[data-theme="dark"]{
-  --u1:#62a8ff; --u1-soft:rgba(98,168,255,.14);
-  --u2:#ab8cf5; --u2-soft:rgba(171,140,245,.15);
-  --u3:#4fc58b; --u3-soft:rgba(79,197,139,.14);
-  --u5:#f28bb2; --u5-soft:rgba(242,139,178,.15);
-  --cell-off:#283040; --hero-grid:rgba(255,255,255,.05); --lift:rgba(0,0,0,.45);
-}
-:root[data-theme="dark"] .h-thumb .lt{display:none}
-:root[data-theme="dark"] .h-thumb .dk{display:block}
-
-body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);z-index:10;background:var(--bg)}
-.page{max-width:1240px}
-.c1{--u:var(--u1);--u-soft:var(--u1-soft)}
-.c2{--u:var(--u2);--u-soft:var(--u2-soft)}
-.c3{--u:var(--u3);--u-soft:var(--u3-soft)}
-.c5{--u:var(--u5);--u-soft:var(--u5-soft)}
-
-/* 머리판 */
-.h-top{padding-block:18px 0;display:grid;gap:12px}
-.h-hero{display:grid;grid-template-columns:minmax(440px,1fr) minmax(0,540px);gap:28px 48px;align-items:center;padding:34px 36px;border:1px solid var(--line);border-radius:26px;
-  background-color:var(--paper);
-  background-image:linear-gradient(var(--hero-grid) 1px,transparent 1px),linear-gradient(90deg,var(--hero-grid) 1px,transparent 1px);
-  background-size:24px 24px;background-position:-1px -1px}
-.h-kicker{display:flex;gap:8px;align-items:center;font:600 12.5px/1 var(--font-num);letter-spacing:.14em;color:var(--copper)}
-.h-beta{font:700 11px/1 var(--font-num);letter-spacing:.06em;padding:4px 7px;border-radius:999px;background:var(--copper);color:var(--on-copper)}
-.h-hero h1{margin:12px 0 0;font-size:clamp(44px,6.4vw,72px);line-height:1.02}
-.h-lead{margin:14px 0 0;font-size:17px;line-height:1.65;color:var(--muted);max-width:30ch}
-.h-count{margin-top:22px;display:flex;align-items:baseline;gap:10px;flex-wrap:wrap}
-.h-count b{font:600 40px/1 var(--font-num);color:var(--ink);letter-spacing:-.02em}
-.h-count b span{color:var(--muted);font-size:22px}
-.h-count em{font-style:normal;font-size:14.5px;color:var(--muted)}
-/* 공식 지도로 가는 입구 (physics/formulas/): 지도를 그대로 줄인 그림 + 이름·공식 수.
-   그림은 data/formulas.json 과 formulas/formulas-graph.js 로 그린다(공식 칸 색 = 2022 개정 과목 색, 출발점 = 구리색) */
-.h-fmap{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:16px;margin-top:22px;max-width:450px;padding:12px 16px 12px 12px;
-  border:1px solid var(--line);border-radius:20px;background:var(--paper);color:var(--ink);text-decoration:none;transition:transform .16s,border-color .16s,box-shadow .16s}
-.h-fmap:hover{transform:translateY(-3px);border-color:var(--copper);box-shadow:0 12px 26px var(--lift)}
-.h-fmap:focus-visible{outline:3px solid var(--copper);outline-offset:2px}
-.h-fmap-net{display:block;width:132px;height:116px;border-radius:14px;background:var(--bg);border:1px solid var(--line-soft)}
-.h-fmap-net .bg{fill:var(--u-soft)}
-.h-fmap-net .e{fill:none;stroke:var(--muted);stroke-opacity:.16;stroke-width:.6;vector-effect:non-scaling-stroke;transition:stroke .2s,stroke-opacity .2s}
-.h-fmap-net .n{fill:var(--u)}
-.h-fmap-net .n.applied{fill:color-mix(in srgb,var(--u) 36%,var(--paper))}
-.h-fmap-net .n.basis{fill:var(--copper)}
-.h-fmap:hover .h-fmap-net .e{stroke:var(--copper);stroke-opacity:.42}
-.h-fmap-k{display:flex;gap:8px;align-items:center;font:600 11.5px/1 var(--font-num);letter-spacing:.14em;color:var(--copper)}
-.h-fmap-t{display:block;margin-top:9px;font-family:var(--font-display);font-size:29px;line-height:1.05;letter-spacing:-.01em}
-.h-fmap-n{display:block;margin-top:9px;font:600 13px/1.3 var(--font-num);color:var(--ink-2)}
-.h-fmap-n i{display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--u);margin-right:5px;vertical-align:1px}
-.h-fmap-n .nw{margin-right:9px}
-.h-fmap-d{display:block;margin-top:3px;font-size:13.5px;line-height:1.45;color:var(--muted)}
-.h-fmap-go{display:grid;place-items:center;width:38px;height:38px;border-radius:50%;background:var(--copper);color:var(--on-copper);flex:none;transition:transform .16s}
-.h-fmap-go svg{width:18px;height:18px}
-.h-fmap:hover .h-fmap-go{transform:translateX(3px)}
-
-/* 개념 지도: 한 칸 = 개념 하나. 과목마다 한 줄, 그 안에 영역별 칸 묶음. 고급 물리학은 다시 쓰는 개념이 앞 과목 색으로 보인다 */
-.h-map{--cell:13px;display:grid;gap:18px;min-width:0}
-.h-row{display:grid;grid-template-columns:repeat(var(--n,3),minmax(0,1fr));gap:5px 22px}
-.h-row > b{grid-column:1/-1;font-size:14.5px;font-weight:800;line-height:1.4;color:var(--u)}
-.h-row > b small{margin-left:7px;font:600 12.5px var(--font-num);color:var(--muted)}
-.h-grp{display:grid;gap:6px;align-content:start}
-.h-cells{display:grid;grid-template-columns:repeat(auto-fill,var(--cell));gap:3px}
-.h-cells > *{display:block;width:var(--cell);height:var(--cell);border-radius:3px;background:var(--cell-off)}
-.h-cells a{background:var(--u);transition:transform .12s}
-.h-cells a:hover,.h-cells a:focus-visible{transform:scale(1.45);outline:2px solid var(--paper);outline-offset:0;position:relative;z-index:1}
-.h-go{display:block;width:max-content;max-width:100%;font-size:12.5px;line-height:1.35;color:var(--muted);text-decoration:none}
-.h-go b{margin-left:3px;font:600 12px var(--font-num);color:var(--ink-2)}
-.h-go:hover{color:var(--ink);text-decoration:underline;text-underline-offset:3px;text-decoration-color:var(--u)}
-.h-key{display:flex;gap:14px;flex-wrap:wrap;margin:-4px 0 0;font-size:12.5px;color:var(--muted)}
-.h-key i{display:inline-block;width:11px;height:11px;border-radius:3px;margin-right:5px;vertical-align:-1px;background:var(--cell-off)}
-.h-key i.on{background:linear-gradient(90deg,var(--u1) 25%,var(--u3) 25% 50%,var(--u2) 50% 75%,var(--u5) 75%)}
-
-/* 과목 탭·찾기 */
-.h-bar{position:sticky;top:env(safe-area-inset-top,0px);z-index:5;margin-top:18px;padding-block:10px;display:flex;gap:10px 12px;flex-wrap:wrap;align-items:center;background:var(--bg)}
-.h-tabs{display:flex;gap:4px;padding:4px;border-radius:14px;background:var(--paper);border:1px solid var(--line)}
-.h-tabs button{border:0;background:none;cursor:pointer;padding:9px 15px;border-radius:10px;font-size:15.5px;line-height:1.7;font-weight:800;color:var(--muted);display:flex;gap:8px;align-items:center;white-space:nowrap}
-.h-tabs button::before{content:"";width:8px;height:8px;border-radius:50%;background:var(--u);flex:none}
-.h-tabs button small{font:600 12px var(--font-num)}
-.h-tabs button:hover{color:var(--ink)}
-.h-tabs button[aria-pressed="true"]{background:color-mix(in srgb,var(--u) 90%,var(--ink));color:var(--paper)}
-.h-tabs button[aria-pressed="true"]::before{background:currentColor}
-.h-search{position:relative;flex:1 1 240px;min-width:0}
-.h-search svg{position:absolute;left:13px;top:50%;width:18px;height:18px;transform:translateY(-50%);color:var(--muted);pointer-events:none}
-.h-search input{width:100%;height:46px;padding:0 14px 0 40px;border:1px solid var(--line);border-radius:14px;background:var(--paper);color:var(--ink);font:inherit;font-size:16px}
-.h-search input::placeholder{color:var(--muted)}
-.h-search input:focus{outline:2px solid var(--copper);outline-offset:1px}
-
-/* 영역 */
-.h-bu{margin-top:30px;scroll-margin-top:calc(env(safe-area-inset-top,0px) + 84px)}
-.h-bu-head{display:flex;gap:16px;align-items:center;padding-bottom:14px;border-bottom:2px solid var(--u)}
-.h-num{font:600 40px/1 var(--font-num);letter-spacing:-.06em;color:var(--u);min-width:1.6em;text-align:center}
-.h-bu-head h2{margin:0;font-size:clamp(20px,2.4vw,24px);font-weight:800;letter-spacing:-.01em;line-height:1.3}
-.h-prog{display:flex;align-items:center;gap:10px;margin-top:6px}
-.h-prog i{display:block;width:150px;height:7px;border-radius:99px;background:var(--cell-off);overflow:hidden}
-.h-prog i span{display:block;height:100%;background:var(--u);border-radius:inherit}
-.h-prog b{font:600 13px var(--font-num);color:var(--muted)}
-/* 성취기준 한 줄: 왼쪽 = 이름·번호, 오른쪽 = 실험 카드. 실험이 아직 없으면(.slim) 한 줄로 줄인다 */
-.h-unit{display:grid;grid-template-columns:300px minmax(0,1fr);gap:0 28px;padding:22px 0;border-bottom:1px solid var(--line)}
-.h-unit h3{margin:0;font-size:17.5px;font-weight:800;line-height:1.4;letter-spacing:-.01em}
-.h-unit > h3{position:sticky;top:calc(env(safe-area-inset-top,0px) + 84px);align-self:start}
-.h-unit h3 small{display:block;margin-top:4px;font-size:13px;font-weight:500;line-height:1.5;letter-spacing:0;color:var(--muted);font-variant-numeric:tabular-nums}
-.h-unit.slim{display:block;padding:0}
-.h-line{display:grid;grid-template-columns:300px minmax(0,1fr);gap:0 28px;align-items:baseline;padding:11px 0}
-.h-line h3{font-size:16px;font-weight:700;color:var(--ink-2)}
-.h-line h3 small{display:inline;margin:0 0 0 8px}
-.h-line em{font-style:normal;font-size:14px;color:var(--muted)}
-
-/* 실험 카드 */
-.h-cards{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(205px,1fr));gap:16px}
-.h-card{display:grid;grid-template-rows:auto auto auto 1fr;height:100%;background:var(--paper);border:1px solid var(--line);border-radius:18px;overflow:hidden;
-  color:inherit;text-decoration:none;transition:transform .16s,border-color .16s,box-shadow .16s}
-.h-card:hover{transform:translateY(-3px);border-color:var(--u);box-shadow:0 12px 26px var(--lift)}
-.h-card:focus-visible{outline:3px solid var(--u);outline-offset:2px}
-.h-thumb{position:relative;aspect-ratio:16/10;overflow:hidden;background:var(--u-soft);border-bottom:1px solid var(--line-soft)}
-.h-thumb img{display:block;width:100%;height:100%;object-fit:cover;object-position:center top}
-.h-thumb .dk{display:none}
-.h-thumb.none img{display:none!important}
-.h-thumb.none::after{content:attr(data-id);position:absolute;inset:0;display:grid;place-items:center;font:600 20px var(--font-num);color:var(--u)}
-.h-meta{display:flex;gap:6px;align-items:center;flex-wrap:wrap;padding:13px 15px 0}
-.h-id{font:600 12px var(--font-num);color:var(--u);background:var(--u-soft);padding:2px 8px;border-radius:999px}
-.h-tag{font:700 11px var(--font-num);padding:2px 7px;border-radius:999px;background:var(--copper);color:var(--on-copper)}
-.h-name{padding:7px 15px 0;font-size:17px;line-height:1.4;font-weight:800;letter-spacing:-.01em}
-.h-q{align-self:start;padding:5px 15px 0;margin-bottom:15px;font-size:14px;line-height:1.6;color:var(--muted);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
-
-/* 준비 중 */
-.h-soon summary{cursor:pointer;list-style:none}
-.h-soon summary::-webkit-details-marker{display:none}
-.h-more{width:max-content;font-size:14px;font-weight:700;color:var(--muted)}
-.h-more::after{content:"";display:inline-block;width:6px;height:6px;margin:0 3px 0 9px;border:solid currentColor;border-width:0 2px 2px 0;transform:translateY(-3px) rotate(45deg);transition:transform .16s}
-.h-soon[open] .h-more::after{transform:rotate(225deg)}
-.h-soon summary:hover .h-more,.h-soon summary:hover h3{color:var(--ink)}
-.h-cards + .h-soon{margin:8px 0 -6px}
-.h-cards + .h-soon summary{width:max-content;padding:6px 0}
-.h-cards + .h-soon ol{margin:4px 0 6px}
-.h-soon ol,.h-plain{list-style:none;margin:10px 0 0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(270px,1fr));gap:6px 20px}
-.h-soon li,.h-plain li{font-size:14.5px;color:var(--muted);display:flex;gap:8px;align-items:baseline;min-width:0}
-.h-soon li b,.h-plain li b{font:600 12px var(--font-num);color:var(--u);flex:none;min-width:4.4em}
-.h-fx{flex:none;padding:1px 9px;border-radius:999px;background:var(--u-soft);color:var(--u);font-size:12.5px;font-weight:700;line-height:1.7;text-decoration:none}
-.h-fx:hover{background:var(--u);color:var(--paper)}
-.slim .h-soon ol,.slim .h-also{margin:0;padding:0 0 13px 328px}
-.h-line .h-also{padding:0}
-/* 다른 성취기준에 있지만 여기서도 쓰는 개념 */
-.h-also{display:flex;flex-wrap:wrap;gap:6px 8px;align-items:center;margin:12px 0 0;font-size:13.5px;color:var(--muted)}
-.h-also a,.h-also span{display:inline-flex;gap:6px;align-items:center;min-width:0;padding:4px 11px;border-radius:999px;border:1px solid var(--line);background:var(--paper);color:var(--ink-2);line-height:1.5;text-decoration:none}
-.h-also a::before,.h-also span::before{content:"";width:7px;height:7px;border-radius:50%;background:var(--u);flex:none}
-.h-also a:hover{border-color:var(--u);color:var(--ink)}
-.h-also span{background:none;border-style:dashed;color:var(--muted)}
-.h-also span::before{background:var(--cell-off)}
-.h-bu.quiet .h-bu-head{border-bottom-width:1px;border-bottom-color:var(--line)}
-.h-note{margin:18px 0 0;padding:14px 16px;border-radius:14px;background:var(--paper);border:1px dashed var(--line);color:var(--muted);font-size:15px}
-.h-found{margin-top:24px}
-.h-found h2{margin:0 0 14px;font-size:18px;font-weight:800}
-.h-found h3{margin:22px 0 0;font-size:15px;font-weight:800;color:var(--muted)}
-.h-found .h-plain{margin-top:10px}
-.h-found .h-plain li{color:var(--muted)}
-.h-where{font-size:12px;color:var(--muted);flex:none}
-.h-say{margin:16px 0 0;font-size:15px;line-height:1.7;color:var(--ink-2)}
-.h-say b{color:var(--u)}
-.h-say + .h-bu{margin-top:20px}
-
-@media (max-width:1000px){
-  .h-tabs button{display:grid;grid-template-columns:auto auto;justify-content:center;gap:0 6px;padding:6px 11px;font-size:15px;line-height:1.45}
-  .h-tabs button small{grid-column:1/-1;text-align:center;font-size:11.5px}
-  .h-unit{display:block;padding:20px 0}
-  .h-unit > h3{position:static;margin-bottom:12px}
-  .h-unit > h3 small{display:inline;margin:0 0 0 8px}
-  .h-line{grid-template-columns:minmax(0,1fr) auto;padding:12px 0}
-  .slim .h-soon ol,.slim .h-also{padding-left:0}
-  .h-fx{padding:5px 12px}
-  .h-line .h-also{grid-column:1/-1;margin-top:8px}
-}
-@media (max-width:900px){
-  .h-hero{grid-template-columns:minmax(0,1fr);padding:28px 26px}
-  .h-lead{max-width:44ch}
-}
-@media (max-width:600px){
-  .h-hero{padding:22px 18px;border-radius:20px}
-  .h-fmap{gap:12px;padding:10px 12px 10px 10px;border-radius:18px}
-  .h-fmap-net{width:104px;height:92px}
-  .h-fmap-t{font-size:25px}
-  .h-map{--cell:11px}
-  .h-row{column-gap:12px}
-  .h-go b{display:block;margin:0}
-  .h-bar{gap:8px}
-  .h-tabs{width:100%;gap:2px;padding:3px}
-  .h-tabs button{flex:1 1 auto;display:block;padding:6px 2px;font-size:13.5px;text-align:center}
-  .h-tabs button::before{display:none}
-  .h-tabs button small{display:block;color:var(--u)}
-  .h-tabs button[aria-pressed="true"] small{color:inherit}
-  .h-bu{scroll-margin-top:calc(env(safe-area-inset-top,0px) + 136px)}
-  .h-num{font-size:32px}
-  .h-line h3 small,.h-unit > h3 small{display:block;margin:2px 0 0}
-  .h-cards{grid-template-columns:minmax(0,1fr);gap:10px}
-  .h-card{grid-template-columns:118px minmax(0,1fr);grid-template-rows:auto auto 1fr;border-radius:14px}
-  .h-thumb{grid-row:1/4;aspect-ratio:auto;height:100%;min-height:96px;border-bottom:0;border-right:1px solid var(--line-soft)}
-  .h-meta{padding:10px 12px 0}
-  .h-name{padding:4px 12px 0;font-size:15.5px}
-  .h-q{padding:2px 12px 0;margin-bottom:10px;font-size:13px}
-}
-@media (max-width:374px){   /* 좁은 폰: 과목 탭 넷이 한 줄에, 공식 지도 화살표가 과목 이름을 덮지 않게 */
-  .h-tabs button{font-size:12.5px}
-  .h-fmap{gap:9px;padding-right:9px}
-  .h-fmap-net{width:80px;height:71px}
-  .h-fmap-n{font-size:12px}
-  .h-fmap-n .nw{margin-right:0}
-  .h-fmap-go{width:30px;height:30px}
-}
-@media (prefers-reduced-motion: reduce){.h-more::after,.h-card,.h-cells a,.h-fmap,.h-fmap-go{transition:none}.h-card:hover,.h-fmap:hover,.h-fmap:hover .h-fmap-go{transform:none}}
-</style>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;600;700&display=swap">
+<link rel="preload" href="data/labs.json" as="fetch" crossorigin>
+<link rel="stylesheet" href="kit/flow.css">
+<link rel="stylesheet" href="home.css">
 </head>
 <body>
-<div class="page">
-  <header class="h-top">
-    <a class="back" href="../">← 민규쌤의 과학 실험실 (지구과학)</a>
-    <div class="h-hero">
-      <div>
-        <div class="h-kicker">PHYSICS LAB <span class="h-beta">BETA</span></div>
-        <h1>물리 실험실</h1>
-        <p class="h-lead">2022 개정 물리 과목의 개념을 하나씩, 눈으로 보고 손으로 움직이는 실험으로 만들어 가요.</p>
-        <div class="h-count" id="count"><b>–<span> / 158</span></b><em>개념 실험</em></div>
-        <a class="h-fmap" href="formulas/">
-          <svg class="h-fmap-net" id="fmapNet" viewBox="0 0 100 88" preserveAspectRatio="xMidYMid meet" aria-hidden="true"></svg>
-          <span><span class="h-fmap-k">FORMULA MAP</span><span class="h-fmap-t">공식 지도</span><span class="h-fmap-n" id="fmapCount">2022 개정 과목별 공식</span><span class="h-fmap-d">과목마다 유도까지 이어 보기</span></span>
-          <span class="h-fmap-go" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M5 12h13M13 6l6 6-6 6" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
-        </a>
-      </div>
-      <div class="h-map" id="map" aria-label="개념 지도: 한 칸이 개념 하나, 색칠된 칸은 실험이 있는 개념">
-        <p class="h-key">개념 지도를 불러오는 중…</p>
-      </div>
+<!-- 첫 화면. 움직이는 다섯 장면은 그 실험의 <ID>-scene.js 를 그대로 쓰고, 목록은 data/labs.json · concepts_2022.json 으로 home.js 가 그린다 -->
+<header class="hd">
+  <strong>물리 실험실 <small>β</small></strong>
+  <nav aria-label="바로 가기"><a href="#find">실험 찾기</a><a href="formulas/">공식 지도</a><a href="../"><span>지구과학</span><span class="lg"> 실험실</span></a></nav>
+</header>
+<main>
+  <div class="tp"><h1>하나를 바꾸면 무엇이 따라 변할까요?</h1><p>막대를 움직여 보세요. 처음 값(회색 눈금)의 몇 배가 됐는지 바로 보여요.</p></div>
+  <div class="tls" id="tls"></div>
+
+  <section class="fm" aria-labelledby="fmh">
+    <div class="ft">
+      <h2 id="fmh">이 공식은 어디에서 나왔을까요?</h2>
+      <p><span id="fmc">공식들이</span> 서로 어떻게 이어지는지 그린 지도예요. 위에서 움직여 본 실험의 공식부터 따라가 보세요.</p>
+      <div class="pk" id="pk" role="group" aria-label="길을 볼 공식"></div>
+      <a class="btn" href="formulas/">공식 지도 열기</a>
     </div>
-  </header>
+    <div class="nt" id="net"></div>
+  </section>
 
-  <div class="h-bar">
-    <div class="h-tabs" role="group" aria-label="과목">
-      <button type="button" class="c1" data-course="P" aria-pressed="true">물리학 <small></small></button>
-      <button type="button" class="c3" data-course="M" aria-pressed="false">역학과 에너지 <small></small></button>
-      <button type="button" class="c2" data-course="E" aria-pressed="false">전자기와 양자 <small></small></button>
-      <button type="button" class="c5" data-course="G" aria-pressed="false">고급 물리학 <small></small></button>
+  <section class="al" id="find" aria-labelledby="alh">
+    <div class="ah">
+      <h2 id="alh">바꿔 보고 싶은 것을 찾아보세요</h2>
+      <label class="fd"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="m20 20-4.2-4.2"/></svg><input id="q" type="search" placeholder="찾기: 굴절, 전동기, 속력" autocomplete="off" aria-label="실험 찾기"></label>
+      <div class="sw" id="tabs" role="group" aria-label="과목"></div>
     </div>
-    <label class="h-search">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5" stroke-linecap="round"/></svg>
-      <input id="q" type="search" placeholder="개념 찾기 (예: 굴절, 전동기)" autocomplete="off" aria-label="개념 찾기">
-    </label>
-  </div>
-
-  <main id="list"></main>
-</div>
-<script>
-(function () {
-  'use strict';
-  // 개념: data/physics_concepts.json + data/concepts_advanced.json (고급 물리학에서 새로 배우는 것), 실험이 있는 개념: data/built.json (physics/tools/build_index.py 가 갱신)
-  // 개념이 들어갈 자리: data/concepts_2022.json (2022 개정 과목 → 영역 → 성취기준). 새 개념을 더하면 여기에도 적는다
-  // 카드 그림: data/thumbs/<ID>.webp · <ID>-dark.webp (physics/tools/thumbs.cjs 가 무대를 찍어 만든다)
-  const EXTRA = {'II2-06': ['3D']};          // 카드에 붙이는 작은 표시
-  const ROMAN = ['I', 'II', 'III', 'IV'];    // 큰 번호는 세리프 있는 고정폭 글꼴로
-  const $ = id => document.getElementById(id);
-  const esc = s => String(s).replace(/[&<>"']/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[c]));
-  const pad = n => String(n).padStart(2, '0');
-  const short = t => t.replace(/^비교형:\s*/, '').split(':')[0].replace(/\s*\(.*?\)\s*$/, '');
-  const norm = s => s.toLowerCase().replace(/[\s·,:()\[\]]/g, '');
-  const href = c => `${c.unit_code}/${pad(c.no)}/`;
-  const name = c => `${c.id} ${short(c.concept)}`;
-  const isBuilt = c => built.has(c.id);
-  const count = cs => cs.filter(isBuilt).length;
-
-  let built = new Set(), concepts = [], subjects = [], formula = {}, course = 'P';
-  const at = new Map();                      // 개념 ID → 제자리 {s 과목, a 영역, u 성취기준}
-
-  // 주소 끝의 #M(과목) · #M2(과목의 영역). 없으면 지난번에 보던 과목
-  const fromHash = () => { const m = /^#([PMEG])([1-9]?)$/.exec(location.hash); return m && {s: m[1], area: m[2] ? m[1] + m[2] : ''}; };
-
-  function setup(d, b, t, adv) {
-    concepts = d.concepts.concat(adv.concepts); built = new Set(b.built); formula = adv.formula || {};
-    const by = new Map(concepts.map(c => [c.id, c])), pick = ids => (ids || []).map(id => by.get(id)).filter(Boolean);
-    // own = 여기가 제자리인 개념, cs = 화면에 보이는 개념(고급 물리학은 앞 과목에서 다시 쓰는 것까지)
-    subjects = t.subjects.map(s => ({...s, areas: s.areas.map(a => ({...a, units: a.units.map(u => ({...u, own: pick(u.concepts), cs: pick([...u.concepts, ...(u.reuse || [])]), also: pick(u.also)}))}))}));
-    const place = () => { for (const s of subjects) for (const a of s.areas) for (const u of a.units) for (const c of u.own) at.set(c.id, {s, a, u}); };
-    place();
-    const lost = concepts.filter(c => !at.has(c.id));                 // 자리를 아직 정하지 않은 새 개념도 숨기지 않는다
-    if (lost.length) { subjects[0].areas[0].units.push({name: '자리를 정하지 않은 개념', std: '', own: lost, cs: lost, also: []}); place(); }
-    for (const s of subjects) { for (const a of s.areas) a.cs = a.units.flatMap(u => u.cs); s.cs = s.areas.flatMap(a => a.cs); s.own = s.areas.flatMap(a => a.units.flatMap(u => u.own)); }
-  }
-
-  const home = c => at.get(c.id).s;
-  const from = (c, s) => home(c) === s ? '' : `<span class="h-where">${esc(home(c).name)}</span>`;      // 다른 과목의 개념이면 그 과목 이름
-  const fx = c => formula[c.id] ? `<a class="h-fx" href="formulas/#f=${formula[c.id]}" aria-label="${esc(short(c.concept))} 공식 유도 보기">공식</a>` : '';
-
-  function card(c, s) {
-    const tags = (EXTRA[c.id] || []).map(t => `<span class="h-tag">${esc(t)}</span>`).join('');
-    return `<li><a class="h-card c${home(c).color}" href="${href(c)}" title="${esc(c.concept)}">
-      <span class="h-thumb" data-id="${c.id}"><img class="lt" src="data/thumbs/${c.id}.webp" alt="" loading="lazy"><img class="dk" src="data/thumbs/${c.id}-dark.webp" alt="" loading="lazy"></span>
-      <span class="h-meta"><span class="h-id">${c.id}</span>${from(c, s)}${tags}</span>
-      <b class="h-name">${esc(short(c.concept))}</b>
-      <span class="h-q">${esc(c.question)}</span>
-    </a></li>`;
-  }
-  const soonItem = (c, s) => `<li class="c${home(c).color}"><b>${c.id}</b><span>${esc(short(c.concept))}</span>${from(c, s)}${fx(c)}</li>`;
-
-  function renderMap() {
-    $('map').innerHTML = subjects.map(s => `<div class="h-row c${s.color}" style="--n:${s.areas.length}"><b>${s.name}<small>${count(s.cs)}/${s.cs.length}</small></b>` + s.areas.map(a => {
-      const n = count(a.cs);
-      const cells = a.cs.map(c => isBuilt(c)
-        ? `<a class="c${home(c).color}" href="${href(c)}" title="${esc(name(c))}" aria-label="${esc(name(c))}"></a>`
-        : `<i title="${esc(name(c) + ' (준비 중)')}"></i>`).join('');
-      return `<div class="h-grp"><a class="h-go" href="#${a.id}">${esc(a.name)} <b>${n}/${a.cs.length}</b></a>
-        <div class="h-cells" role="group" aria-label="${esc(`${s.name} ${a.name}`)}: 개념 ${a.cs.length}개 가운데 실험 ${n}개">${cells}</div></div>`;
-    }).join('') + '</div>').join('') + '<p class="h-key"><span><i class="on"></i>실험 있음 (누르면 열림)</span><span><i></i>준비 중</span></p>';
-    $('count').innerHTML = `<b>${count(concepts)}<span> / ${concepts.length}</span></b><em>개념이 실험으로 만들어졌어요</em>`;
-    for (const s of subjects) document.querySelector(`[data-course="${s.id}"] small`).textContent = `${count(s.cs)}/${s.cs.length}`;
-  }
-
-  const alsoLine = u => !u.also.length ? '' : '<p class="h-also">함께 볼 개념 ' + u.also.map(c => {
-    const tip = esc(`${name(c)} (${home(c).name})`), k = `c${home(c).color}`;
-    return isBuilt(c) ? `<a class="${k}" href="${href(c)}" title="${tip}">${esc(short(c.concept))}</a>` : `<span class="${k}" title="${tip}">${esc(short(c.concept))} · 준비 중</span>`;
-  }).join('') + '</p>';
-
-  function unit(u, s) {
-    const have = u.cs.filter(isBuilt), rest = u.cs.filter(c => !isBuilt(c)), open = s.id === 'G' ? ' open' : '';      // 고급 물리학은 새 개념 이름이 바로 보이게
-    const head = t => `<h3>${esc(u.name)} <small>${[u.std, t].filter(Boolean).join(' · ')}</small></h3>`;
-    const list = `<ol>${rest.map(c => soonItem(c, s)).join('')}</ol>`;
-    if (have.length) return `<div class="h-unit">${head(`실험 ${have.length}/${u.cs.length}`)}<div><ul class="h-cards">${have.map(c => card(c, s)).join('')}</ul>`
-      + (rest.length ? `<details class="h-soon"${open}><summary><span class="h-more">준비 중인 개념 ${rest.length}개</span></summary>${list}</details>` : '') + alsoLine(u) + '</div></div>';
-    if (rest.length) return `<div class="h-unit slim"><details class="h-soon"${open}><summary class="h-line">${head('')}<span class="h-more">준비 중 ${rest.length}개</span></summary>${list}</details>${alsoLine(u)}</div>`;
-    return `<div class="h-unit slim"><div class="h-line">${head('')}${alsoLine(u) || '<em>아직 개념이 없어요</em>'}</div></div>`;
-  }
-
-  function renderCourse() {
-    const s = subjects.find(x => x.id === course);
-    const say = s.id !== 'G' ? '' : `<p class="h-say c${s.color}">앞 세 과목에서 만든 실험 <b>${count(s.cs.filter(c => home(c) !== s))}개</b>를 이어서 쓰고, 새로 배우는 개념 <b>${s.own.length}개</b>를 더했어요. 새 개념은 실험을 준비하는 동안 「공식」을 눌러 유도부터 볼 수 있어요.</p>`;
-    return say + s.areas.map((a, i) => {
-      const n = count(a.cs);
-      return `<section class="h-bu c${s.color}${n ? '' : ' quiet'}" id="${a.id}"><header class="h-bu-head"><span class="h-num" aria-hidden="true">${ROMAN[i]}</span><div>
-        <h2>${esc(a.name)}</h2>
-        <div class="h-prog"><i><span style="width:${(100 * n / (a.cs.length || 1)).toFixed(1)}%"></span></i><b>${n} / ${a.cs.length}</b></div></div></header>${a.units.map(u => unit(u, s)).join('')}</section>`;
-    }).join('');
-  }
-
-  // 찾는 곳: 개념 번호·이름·질문 + 2022 과목·영역·성취기준 (옛 단원 이름은 2022 과목 이름과 겹쳐서 넣지 않는다)
-  const words = c => { const p = at.get(c.id); return norm(`${c.id} ${c.concept} ${c.question} ${p.s.name} ${p.a.name} ${p.u.name} ${p.u.std}`); };
-  function renderSearch(q) {
-    const hits = subjects.flatMap(s => s.own).filter(c => words(c).includes(q));
-    const have = hits.filter(isBuilt), rest = hits.filter(c => !isBuilt(c));
-    if (!hits.length) return '<p class="h-note">찾는 개념이 없어요. 다른 낱말로 찾아보세요.</p>';
-    let h = `<section class="h-found"><h2>찾은 개념 ${hits.length}개</h2>`;
-    if (have.length) h += '<ul class="h-cards">' + have.map(c => card(c)).join('') + '</ul>';
-    if (rest.length) h += `<h3>준비 중 ${rest.length}개</h3><ul class="h-plain">` + rest.map(c => soonItem(c)).join('') + '</ul>';
-    return h + '</section>';
-  }
-
-  function render() {
-    const q = norm($('q').value);
-    $('list').innerHTML = q ? renderSearch(q) : renderCourse();
-    document.querySelectorAll('[data-course]').forEach(b => b.setAttribute('aria-pressed', String(!q && b.dataset.course === course)));
-    // 그림이 아직 없는 실험은 번호를 크게 보여 준다
-    $('list').querySelectorAll('.h-thumb img').forEach(img => img.addEventListener('error', () => img.parentElement.classList.add('none'), {once: true}));
-  }
-
-  let moved = false;                         // 바로 가기로 온 뒤에 손수 움직였나
-  for (const e of ['wheel', 'touchstart', 'keydown', 'pointerdown']) addEventListener(e, () => { moved = true; }, {passive: true});
-  const remember = () => { try { localStorage.setItem('physics.subject', course); } catch (e) {} };
-  function goHash() {
-    const h = fromHash();
-    if (h) { course = h.s; $('q').value = ''; remember(); }
-    render();
-    if (!h || !h.area || !$(h.area)) return;
-    moved = false; $(h.area).scrollIntoView();
-    if (document.fonts) document.fonts.ready.then(() => { if (!moved && $(h.area)) $(h.area).scrollIntoView(); });      // 글꼴이 늦게 와서 줄 수가 바뀌면 다시 맞춘다
-  }
-
-  document.querySelectorAll('[data-course]').forEach(b => b.addEventListener('click', () => {
-    course = b.dataset.course;
-    $('q').value = '';
-    remember();
-    try { history.replaceState(null, '', '#' + course); } catch (e) {}
-    render();
-    const top = $('list').getBoundingClientRect().top + scrollY - document.querySelector('.h-bar').offsetHeight;
-    if (scrollY > top) scrollTo(0, top);                              // 아래쪽을 보고 있었으면 새 과목의 맨 위로
-  }));
-  $('q').addEventListener('input', render);
-  window.addEventListener('hashchange', goHash);
-  try { const s = localStorage.getItem('physics.subject'); if (/^[PMEG]$/.test(s || '')) course = s; } catch (e) {}
-
-  Promise.all(['physics_concepts', 'built', 'concepts_2022', 'concepts_advanced'].map(f => fetch(`data/${f}.json`).then(r => r.json())))
-    .then(([d, b, t, adv]) => { setup(d, b, t, adv); renderMap(); goHash(); })
-    .catch(() => { $('list').innerHTML = '<p class="h-note">개념 목록을 불러오지 못했어요. 인터넷 연결을 확인하고 새로고침해 주세요.</p>'; });
-})();
-</script>
-<script src="formulas/formulas-graph.js"></script>
-<script>
-// 공식 지도 입구의 작은 그림: 지도 배치(formulas-graph.js)를 그대로 줄여 그린다
-(function () {
-  'use strict';
-  const svg = document.getElementById('fmapNet'), count = document.getElementById('fmapCount'), FG = window.FormulaGraph;
-  if (!svg || !FG) return;
-  fetch('data/formulas.json').then(r => r.json()).then(all => {
-    const D = FG.compose(all, null);          // 임용 키를 끈 상태(2022 개정)와 같은 공식들
-    const by = new Map(D.nodes.map(n => [n.id, n]));
-    const L = FG.layout(D, id => ({w: Math.min(400, Math.max(190, by.get(id).tex.length * 6 + 40)), h: 90}));
-    const color = new Map(D.units.map(u => [u.code, D.bigUnits.find(b => b.id === u.big).color]));
-    const r = v => Math.round(v);
-    let h = '';
-    for (const b of D.bigUnits) { const g = L.bigs[b.id]; h += `<rect class="bg c${b.color}" x="${r(g.x)}" y="${r(g.y)}" width="${r(g.w)}" height="${r(g.h)}" rx="90"/>`; }
-    for (const e of D.edges) h += `<path class="e" d="${FG.edgePath(L.nodes[e.from], L.nodes[e.to])}"/>`;
-    for (const n of D.nodes) { const p = L.nodes[n.id]; h += `<rect class="n ${n.role} c${color.get(n.unit)}" x="${r(p.x + 6)}" y="${r(p.y - 34)}" width="${r(p.w - 12)}" height="${r(p.h + 68)}" rx="72"/>`; }
-    const pad = 120;
-    svg.setAttribute('viewBox', `${-pad} ${-pad} ${r(L.bounds.w + 2 * pad)} ${r(L.bounds.h + 2 * pad)}`);
-    svg.innerHTML = h;
-    const subj = new Map(D.units.map(u => [u.code, D.bigUnits.find(b => b.id === u.big).subject]));
-    count.innerHTML = D.subjects.map(s => `<span class="nw c${s.color}"><i></i>${s.name} ${D.nodes.filter(n => subj.get(n.unit) === s.id).length}</span>`).join(' ');
-  }).catch(() => {});
-})();
-</script>
+    <div id="mp"><p class="mt">실험 목록을 불러오는 중이에요.</p></div>
+  </section>
+</main>
+<script src="kit/flow.js"></script>
+<script src="kit/water.js"></script>
+<script src="kit/photon.js"></script>
+<script src="kit/fig.js"></script>
+<script src="A1/08/A1-08-model.js"></script>
+<script src="A1/08/A1-08-scene.js"></script>
+<script src="B2/11/B2-11-model.js"></script>
+<script src="B2/11/B2-11-scene.js"></script>
+<script src="A2/09/A2-09-model.js"></script>
+<script src="A2/09/A2-09-scene.js"></script>
+<script src="III1/11/III1-11-model.js"></script>
+<script src="III1/11/III1-11-scene.js"></script>
+<script src="III2/02/III2-02-model.js"></script>
+<script src="III2/02/III2-02-scene.js"></script>
+<script src="home.js"></script>
 </body>
 </html>

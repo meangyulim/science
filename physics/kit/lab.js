@@ -13,7 +13,7 @@
  *          Lab.bracket(ctx, x0, x1, y, color, label, up=true)      가로 치수선 |←label→|
  *          Lab.vbracket(ctx, x, y0, y1, color, label, right=true)  세로 치수선
  *          Lab.line(ctx, pts, color, width=2, dash)   Lab.circle(ctx, x, y, r, {fill, stroke, width})
- *          Lab.rrect(ctx, x, y, w, h, r)  (경로만)     Lab.paper(ctx, W, H, step)  무대 모눈
+ *          Lab.rrect(ctx, x, y, w, h, r)  (경로만)     Lab.paper()  이제 아무것도 안 그린다
  *          Lab.axes(ctx, r, {xmin, xmax, ymin, ymax, xlabel, ylabel, xticks, yticks, fmtX, fmtY, grid})
  *             → {X(v), Y(v), y0}  값 → 픽셀. r = {x, y, w, h} 는 그래프 영역.
  *  움직임  Lab.loop(fn)  화면에 보일 때 매 프레임 fn(dt 초, 최대 0.05)
@@ -155,12 +155,7 @@
     ctx.beginPath(); ctx.moveTo(x + r, y); ctx.arcTo(x + w, y, x + w, y + h, r); ctx.arcTo(x + w, y + h, x, y + h, r);
     ctx.arcTo(x, y + h, x, y, r); ctx.arcTo(x, y, x + w, y, r); ctx.closePath();
   }
-  function paper(ctx, W, H, step = 24) {
-    ctx.save(); ctx.strokeStyle = C.grid; ctx.lineWidth = 1;
-    for (let x = step / 2; x < W; x += step) { ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, H); ctx.stroke(); }
-    for (let y = step / 2; y < H; y += step) { ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(W, y); ctx.stroke(); }
-    ctx.restore();
-  }
+  function paper() { /* 무대 바탕의 모눈은 이제 그리지 않는다(분야 색 바탕만). 예전 페이지들이 불러서 남겨 둔 빈 함수 */ }
   function axes(ctx, r, o = {}) {
     const xmin = o.xmin ?? 0, xmax = o.xmax ?? 1, ymin = o.ymin ?? 0, ymax = o.ymax ?? 1;
     const X = (v) => r.x + (v - xmin) / (xmax - xmin) * r.w;

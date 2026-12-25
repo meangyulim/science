@@ -713,10 +713,9 @@
   const retheme = () => { P.theme(); hovDrawn = null; if (L) buildMini(); redraw(); };
   document.querySelectorAll('[data-theme-btn]').forEach(b => b.addEventListener('click', () => {
     opts(false);
-    const r = document.documentElement, dark = r.dataset.theme ? r.dataset.theme === 'dark' : matchMedia('(prefers-color-scheme: dark)').matches;
+    const r = document.documentElement, dark = r.dataset.theme === 'dark';
     r.dataset.theme = dark ? 'light' : 'dark'; store.set('theme', r.dataset.theme); retheme();
   }));
-  matchMedia('(prefers-color-scheme: dark)').addEventListener('change', retheme);
   function readHash() {
     const p = new URLSearchParams(location.hash.slice(1)), c = (p.get('c') || '').split(',').map(Number), s = p.get('s');
     return {any: location.hash.length > 1, s: /^[PMEXA]$/.test(s || '') ? s : null, m: MODES[p.get('m')], x: p.has('x') ? p.get('x') === '1' : null, f: p.get('f'), u: p.get('u'), c: c.length === 3 && c.every(isFinite) && c[2] > 0 ? c : null};
@@ -781,7 +780,7 @@
     const h = readHash();
     const [d, g] = await Promise.all([getJSON('formulas.json'), getJSON('formulas.glyphs.json')]);
     BASE = d; P.add(g); P.theme(); P.resize(map.clientWidth, map.clientHeight); area = visibleArea();
-    const fonts = P.loadFonts(g, d.nodes.map(n => n.name).join('') + JSON.stringify([d.units, d.fields, d.fieldGroups, d.bigUnits, d.subjects]) + '출발점유도응용정의법칙실험원리모형측정값심화임용물리기출회성취기준공식개대학수준', d.subjects.map(s => s.name).join('') + '임용 물리');
+    const fonts = P.loadFonts(g, d.nodes.map(n => n.name).join('') + JSON.stringify([d.units, d.fields, d.fieldGroups, d.bigUnits, d.subjects]) + '출발점유도응용정의법칙실험원리모형측정값심화임용물리기출회성취기준공식개대학수준');
     const known = !h.f || d.nodes.some(n => n.id === h.f), wantX = h.x !== null ? h.x : h.any ? h.s === 'X' || !known : store.get('exam') === '1';
     if (wantX) await loadExam().then(() => { exam = true; }).catch(() => {});
     setData(); applyHash(h); await Promise.race([fonts, new Promise(r => setTimeout(r, 1500))]);
