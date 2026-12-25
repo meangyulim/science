@@ -208,3 +208,7 @@ input[type=range]:focus-visible::-moz-range-thumb{outline:3px solid var(--ink);o
   .fl{animation:none;display:none!important}
   *{transition:none!important}
 }
+/* 가장 좁은 폰: 오른쪽 노선의 긴 단추가 화면을 넘지 않게 */
+@media (max-width:379px){
+  .sw button{padding:0 7px}
+}
