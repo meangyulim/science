@@ -87,14 +87,14 @@ test('임용 공식은 고교 공식에서 이어진다: 고교 → 임용 선�
   for (const n of X.nodes) for (const t of n.exam || []) assert.match(t, /^20(2[0-4])[AB]$/, `${n.id}: 기출 ${t}`);
 });
 
-test('그림 파일(glyphs)이 데이터와 맞는다: 수식·이름을 고쳤으면 node physics/formulas/build-glyphs.cjs 를 다시 돌린다', () => {
+test('수식의 글자 자리(glyphs)가 데이터와 맞는다: 수식·이름을 고쳤으면 node physics/formulas/build-glyphs.cjs 를 다시 돌린다', () => {
   for (const [name, d] of [['formulas', H], ['formulas-exam', X]]) {
     const G = require(`../physics/data/${name}.glyphs.json`);
     assert.deepEqual(Object.keys(G.items).sort(), d.nodes.map(n => n.id).sort(), `${name}: 공식 목록`);
     for (const n of d.nodes) {
       const it = G.items[n.id];
       assert.equal(it.k, FG.texKey(n), `${n.id}: 수식이나 이름이 바뀌었다`);
-      assert.ok(it.w >= 190 && it.w <= 400 && it.h > 40 && it.h <= 130 && it.t.length > 0, `${n.id}: 크기`);
+      assert.ok(it.t.length > 0 && it.t.every(g => g.length === 5 && g.slice(0, 4).every(isFinite)), `${n.id}: 글자 자리`);
     }
   }
 });

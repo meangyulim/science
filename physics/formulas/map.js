@@ -1,795 +1,518 @@
-/* 공식 지도 — 화면. 데이터 ../data/formulas.json(2022 개정 세 과목) + 「임용」 키를 켜면 ../data/formulas-exam.json
-   계산 formulas-graph.js(FormulaGraph) · 그리기 paint.js(FormulaPaint, 캔버스) · 여기는 과목·보기·움직임·패널·찾기·주소.
-   과목(subj): P 물리학 · M 역학과 에너지 · E 전자기와 양자 · X 임용 물리(키를 켰을 때) · A 전체. 처음에는 물리학.
-   보기(mode): 단원별(u) · 분야별(f) · 공식표(s). 과목 × 보기로 무엇을 어떻게 볼지 정한다.
-     과목 하나의 단원별과 공식표는 화면 폭에 맞춘 쪽지(flow)라 위아래로만 넘기면 된다. 전체와 분야별은 자유롭게 옮겨 다니는 지도다.
-   공식을 고른 뒤 「뿌리만 모아 보기」를 누르면 그 공식의 조상만 모은다(chain). 다른 과목의 공식으로 가면 과목도 따라 바뀐다.
-   움직이기: 끌기·휠 = 이동, 두 손가락·Ctrl+휠·단추 = 확대. 어느 배율에서나 수식이 보인다.
-   주소: #s=<과목> & m=u|f|s & x=1(임용 켬) & f=<공식 id> 또는 u=<맨 위 단원·분야>(쪽지) 또는 c=<가운데 x>,<가운데 y>,<배율>(지도) */
+/* 공식 지도: 화면의 뼈대. 데이터를 읽고, 주소를 보고 무엇을 보일지 정한다.
+     #page   과목 하나를 위아래로 넘겨 읽는다. 단원별 · 분야별은 묶음마다 노선 하나(nets.js 가 놓고 view.js 가 그린다), 공식표는 이름과 수식만 늘어놓은 목록
+     #route  공식 하나의 길. 출발점부터 그 공식까지의 노선과, 한 줄씩 넘기는 유도 과정
+     #plane  「전체」: 모든 과목을 하나로 이은 노선도(whole.js · paint.js · plane.js). 이것들은 「전체」를 열 때 불러온다
+   과목(s): P 물리학 · M 역학과 에너지 · E 전자기와 양자 · X 임용 물리(켰을 때) · A 전체.  보기(m): u 단원별 · f 분야별 · s 공식표. 전체에는 지도(u · f 가 같다)와 공식표만 있다
+   주소: #s=<과목>&m=<보기>&x=1(임용)&f=<공식 id>(그 공식의 길)&u=<단원 · 분야>&c=<가운데 x>,<y>,<배율>(전체). 모두 빼도 된다. 과목이 없는 예전 주소도 열린다 */
 (function () {
   'use strict';
-  const FG = window.FormulaGraph, $ = id => document.getElementById(id);
-  const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[c]));
-  const pad = n => String(n).padStart(2, '0'), clamp = (v, a, b) => Math.max(a, Math.min(b, v));
-  const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches, narrow = matchMedia('(max-width: 760px)');
-  const store = {get(k) { try { return localStorage.getItem('formulas.' + k); } catch (e) { return null; } }, set(k, v) { try { localStorage.setItem('formulas.' + k, v); } catch (e) {} }};
-  const map = $('map'), layers = $('layers'), panel = $('panel'), panelIn = $('panelIn'), qIn = $('q'), results = $('results'), chips = $('chips'), miniEl = $('mini');
-  const P = window.FormulaPaint.create(layers);
-  const ROLE = {basis: '출발점', derived: '유도', applied: '응용'}, K_MAX = 2.4, DATA = '../data/';
-  const MODES = {f: 'field', u: 'unit', s: 'sheet'}, KEY = {field: 'f', unit: 'u', sheet: 's'}, MODE_NAME = {unit: '단원별', field: '분야별', sheet: '공식표'};
+  const FG = window.FormulaGraph, FN = window.FormulaNets, FV = window.FormulaView, $ = id => document.getElementById(id), {esc, raise} = FV;
+  let quick = false;      // 새로 연 길(기록에서 돌아온 것이 아니다)
+  const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const store = {get(k) { try { return localStorage.getItem('formulas.' + k); } catch (e) { return null; } }, set(k, v) { try { localStorage.setItem('formulas.' + k, v); } catch (e) { /* 저장을 막은 브라우저 */ } }};
+  const getJSON = f => fetch(f).then(r => { if (!r.ok) throw new Error(f + ' ' + r.status); return r.json(); });
+  const MODES = {f: 'field', u: 'unit', s: 'sheet'}, KEY = {field: 'f', unit: 'u', sheet: 's'};
+  let BASE = null, EXAM = null, D = null, IX = null, R = null, plane = null, hues = {}, tint = {}, labs = new Map();
+  const S = {s: 'P', m: 'unit', x: false, f: null, u: '', c: null};
+  const node = id => IX.byId.get(FN.baseId(id)), hue = id => hues[FG.hueOf((node(id) || {}).field)];
+  const sidOf = id => IX.sidOf(id), subj = s => D.subjects.find(q => q.id === s);
 
-  let BASE = null, EXAM = null, D = null, IX = null, L = null;      // D = 모든 과목(임용은 켰을 때), IX = 그 찾아보기 표, L = 지금 배치
-  let subj = 'P', V = null, LK = [];           // V = 고른 과목의 데이터, LK = 지금 배치에서 그릴 선 [{from, to, a, b, ref}]
-  let mode = 'unit', exam = false, chain = null, cur = null, sel = null, hov = null, tipAt = null;
-  let concepts = new Map(), built = new Set();
-  const all = new Map();                      // id → {n, it, c(과목 색), tag(귀퉁이 글), sub(과목 이름인가), x, y, w, h, a}
-  const view = {x: 0, y: 0, k: 1}, reveal = new Map(), layouts = new Map(), picks = new Map();
-  let regions = [], E = [], marks = [], drawList = [], chipKey = '', area = {w: 1, h: 1};
+  /* ── 말 ── */
+  const NUM = ['', '한', '두', '세', '네', '다섯', '여섯', '일곱', '여덟', '아홉', '열'], num = n => NUM[n] || String(n);
+  /** 받침이 있으면 a, 없으면 b. 괄호 안의 글자, 숫자와 로마자는 읽는 소리로 */
+  function josa(word, a, b) {
+    const c = [...word.replace(/[^가-힣0-9A-Za-z½]/g, '')].pop() || '', k = c.charCodeAt(0);
+    const last = k >= 0xac00 && k <= 0xd7a3 ? (k - 0xac00) % 28 > 0 : /[013678LMNRlmnr½]/.test(c);
+    return word + (last ? a : b);
+  }
+  const quote = t => `「${t}」`;
 
-  // ───────── 데이터 ─────────
-  const getJSON = f => fetch(DATA + f).then(r => { if (!r.ok) throw new Error(f + ' ' + r.status); return r.json(); });
-  const fieldById = id => D.fields.find(f => f.id === id), groupById = id => D.fieldGroups.find(g => g.id === id);
-  const subjById = id => D.subjects.find(s => s.id === id), sidOf = id => IX.sidOf(id), unitSid = code => IX.bigOf.get(IX.unitOf.get(code).big).subject;
-  function register(nodes, ext) {
-    for (const n of nodes) if (!all.has(n.id)) all.set(n.id, {n, it: P.items.get(n.id), c: 1, tag: '', x: 0, y: 0, w: 1, h: 1, a: 0, ext});
+  /* ───────── 과목 하나: 단원(분야)마다 노선 하나 ───────── */
+  const pageEl = $('page'), pages = new Map();
+  let pageKey = '', rest = null;      // rest = 아직 놓지 않은 묶음을 마저 놓는 함수
+  const isPlane = q => !q.f && q.s === 'A' && q.m !== 'sheet', isPage = q => !q.f && !isPlane(q);
+  const inner = e => { const c = getComputedStyle(e); return Math.floor(e.clientWidth - parseFloat(c.paddingLeft) - parseFloat(c.paddingRight)); };
+  const pickOf = s => { if (!pages.has(s)) pages.set(s, s === 'A' ? D : FG.pick(D, s)); return pages.get(s); };
+  const link = id => '#f=' + encodeURIComponent(FN.baseId(id));
+  function showPage() {
+    const W = Math.min(1440, inner(pageEl)), key = [S.s, S.m, S.x, W].join();
+    if (key === pageKey) return;
+    pageKey = key;
+    rest = null;
+    if (seen) seen.disconnect();
+    seen = new IntersectionObserver(es => es.forEach(e => e.target.classList.toggle('run', e.isIntersecting)));
+    pageEl.replaceChildren();
+    pageEl.className = 'pg by-' + S.m;
+    if (S.m === 'sheet') { showSheet(pickOf(S.s), W); return; }
+    /* 묶음을 하나씩 놓는다. 첫 화면을 먼저 보이고, 나머지는 짬짬이 */
+    const V = pickOf(S.s), it = FN.steps(S.m === 'field' ? FN.byField(V) : V, D, W, R), down = W < 960;
+    const some = ms => { const t = performance.now(); while (performance.now() - t < ms) { const q = it.next(); if (q.done) { rest = null; return; } if (q.value) { pageEl.append(area(q.value, down)); if (ms < 1e4) return; } } };
+    const mine = rest = () => some(1e9), slice = () => { if (rest !== mine) return; some(8); if (rest === mine) setTimeout(slice, 0); };
+    slice();
   }
-  let examJob = null;
-  function loadExam() {
-    return examJob || (examJob = Promise.all([getJSON('formulas-exam.json'), getJSON('formulas-exam.glyphs.json')]).then(async ([x, g]) => {
-      P.add(g); await P.loadFonts(g, x.nodes.map(n => n.name).join('')); EXAM = x;
-    }).catch(e => { examJob = null; throw e; }));
-  }
-  function setData() {
-    D = FG.compose(BASE, exam ? EXAM : null); IX = FG.index(D); layouts.clear(); picks.clear();
-    register(D.nodes);
-    for (const n of D.nodes) { const d = all.get(n.id); d.n = n; d.c = subjById(sidOf(n.id)).color; }
-    useSubject(subj);
-  }
-  /** 과목을 고른다(화면은 그대로). 임용은 키를 켰을 때만 */
-  function useSubject(s) {
-    subj = s === 'A' || D.subjects.some(q => q.id === s) ? s : 'P';
-    if (subj === 'A') V = D; else { if (!picks.has(subj)) picks.set(subj, FG.pick(D, subj)); V = picks.get(subj); }
-  }
-  /** 카드 귀퉁이 글: 여러 과목이 섞여 보일 때는 과목 이름, 한 과목만 볼 때는 심화 · 기출 표시 */
-  function setTags() {
-    const mixed = !!chain || subj === 'A';
-    for (const n of D.nodes) {
-      const d = all.get(n.id); d.sub = mixed;
-      d.tag = mixed ? subjById(sidOf(n.id)).short : n.scope === 'deep' ? '심화' : n.exam ? `기출 ${n.exam.length}회` : '';
-    }
-  }
-  const size = id => { const it = P.items.get(id); return {w: it.w, h: it.h}; };
-  /** 위아래로만 넘기는 쪽지인가: 공식표, 과목 하나의 단원별 */
-  const flow = () => !chain && (mode === 'sheet' || (mode === 'unit' && subj !== 'A'));
-  const page = () => flow() && mode === 'unit';
-  /** 쪽지의 배율. 휴대폰에서도 카드가 두 장씩 놓이게 */
-  const pageK = () => narrow.matches ? Math.min(.84, map.clientWidth / 464) : 1;
-  function layoutNow() {
-    if (chain) return FG.chainLayout(D, size, chain);
-    const keep = (key, make) => { if (!layouts.has(key)) layouts.set(key, make()); return layouts.get(key); };
-    const o = {names: id => IX.byId.get(id).name, textW: P.textW};
-    if (mode === 'field') return keep('field' + subj, () => FG.fieldLayout(V, size, o));
-    if (mode === 'unit' && subj === 'A') return keep('unit', () => FG.layout(V, size));
-    if (mode === 'unit') { const w = Math.round(Math.min(1800, map.clientWidth / pageK())); return keep(`page${subj}${w}`, () => FG.pageLayout(V, size, w, narrow.matches ? {...o, ...FG.GP_PHONE} : o)); }
-    const w = Math.round(visibleArea().w / pageK());
-    return keep(`sheet${subj}${w}`, () => subj === 'A' ? FG.sheetLayout(V, size, w, V.fields.map(f => f.id)) : FG.sheetLayout(V, size, w, V.units.map(u => u.code), {by: 'unit'}));
-  }
-
-  // ───────── 바탕(상자 · 이름표)과 선 ─────────
-  const stdText = u => u.std ? u.std.map(s => `[${s}]`).join(' ') : '';
-  const count = f => V.nodes.filter(f).length;
-  function regionsOf() {
-    const boxes = [], labels = [];
-    if (chain) return {a: 1, boxes, labels};
-    const refs = () => { for (const r of L.refs || []) labels.push({kind: 'ref', x: r.x, y: r.y, w: r.w, h: r.h, text: IX.byId.get(r.id).name, c: all.get(r.id).c}); };
-    if (page()) {
-      const s = V.subjects[0], std = V.units.reduce((a, u) => a + (u.std ? u.std.length : 0), 0);
-      labels.push({kind: 'title', ...L.title, c: s.color, text: s.name, sub: `${std ? '2022 개정 ' : ''}${s.kind} · ${std ? `성취기준 ${std}개 · ` : ''}공식 ${V.nodes.length}개`, tip: '둥근 이름표는 다른 단원 · 과목에서 온 공식이에요. 누르면 그리로 가요.'});
-      for (const g of V.bigUnits) { const b = L.bigs[g.id]; boxes.push({...b, r: 26, c: g.color, fill: 'soft', line: 1}); labels.push({kind: 'area', ...b, c: g.color, text: g.name, sub: `공식 ${count(n => IX.unitOf.get(n.unit).big === g.id)}개`}); }
-      for (const u of V.units) {
-        const b = L.units[u.code]; boxes.push({...b, r: 18, c: s.color, fill: 'paper', line: 1});
-        labels.push({kind: 'std', ...b, c: s.color, text: u.name, sub: stdText(u) || `공식 ${count(n => n.unit === u.code)}개`});
-        if (u.note) labels.push({kind: 'note', x: b.x + 18, y: b.y + FG.GP.boxHead, w: b.w - 36, text: u.note});
-      }
-      refs();
-    } else if (mode === 'field') {
-      for (const g of V.fieldGroups) {
-        const b = L.groups[g.id]; boxes.push({...b, r: 40, c: 0, fill: 'soft', line: 1});
-        labels.push({kind: 'group', x: b.x + 10, y: b.y - 24, w: b.w, text: g.name});
-      }
-      for (const f of V.fields) {
-        const b = L.lanes[f.id];
-        boxes.push({...b, r: 26, c: 0, fill: 'paper'}, {x: b.x, w: b.w, ...b.basis, c: 0, fill: 'basis'});
-        if (b.applied) boxes.push({x: b.x, w: b.w, ...b.applied, c: 0, fill: 'wash', dash: 1});
-        if (b.ext) boxes.push({x: b.x + 2, y: b.ext.y, w: b.w - 4, h: b.ext.h - 2, r: [0, 0, 24, 24], c: 4, fill: 'ext'});
-        boxes.push({...b, r: 26, c: 0, line: 1});
-        labels.push({kind: 'lane', x: b.x, y: b.y, w: b.w, text: f.name, sub: f.about, c: 0});
-        for (const s of ['derived', 'applied', 'ext']) if (b[s]) labels.push({kind: 'sec', x: b.x, y: b[s].y, w: b.w, c: s === 'ext' ? 4 : 0, text: s === 'ext' ? '임용 물리' : ROLE[s], strong: s === 'ext'});
-      }
-      refs();
-    } else if (mode === 'unit') {
-      for (const s of V.subjects) { const b = L.subjects[s.id]; labels.push({kind: 'subject', x: b.x, y: b.y + FG.G.subjTop - 34, w: b.w, c: s.color, text: s.name, sub: s.kind}); }
-      for (const g of V.bigUnits) { const b = L.bigs[g.id]; boxes.push({...b, r: 40, c: g.color, fill: 'soft', line: 1}); labels.push({kind: 'big', x: b.x, y: b.y, w: b.w, c: g.color, text: g.name}); }
-      for (const u of V.units) {
-        const b = L.units[u.code]; if (!b) continue;
-        const c = IX.bigOf.get(u.big).color; boxes.push({...b, r: 26, c, fill: 'paper', line: 1});
-        labels.push({kind: 'unit', x: b.x, y: b.y, w: b.w, c, text: u.name, sub: stdText(u)});
-      }
-    } else for (const h of L.heads) {
-      const f = subj === 'A' ? fieldById(h.id) : null, u = f ? null : IX.unitOf.get(h.id);
-      labels.push({kind: 'head', x: h.x, y: h.y, w: h.w, c: f ? 0 : IX.bigOf.get(u.big).color, text: (f || u).name, sub: f ? f.about : stdText(u)});
-    }
-    return {a: 1, boxes, labels};
-  }
-  /** 지금 배치에서 그릴 선. a·b = 두 끝의 상자, ref = 이름표에서 나오는 선 */
-  function linksOf() {
-    const at = e => ({from: e.from, to: e.to, a: L.nodes[e.from], b: L.nodes[e.to]});
-    if (chain) return L.edges.map(at);
-    if (mode === 'sheet') return [];
-    return page() ? L.links : V.edges.map(at).concat(L.links || []);
-  }
-  /** 선 하나를 그릴 모양으로. t = 'base' | 'cross' | 'ref'(이름표에서) | 'in'(나온 곳) | 'out'(이어지는 곳). 곡선 계산은 처음 한 번만 */
-  function edge(t, l) {
-    if (!l.g) {
-      const p = FG.edgePath(l.a, l.b).match(/-?[\d.]+/g).map(Number), xs = p.filter((v, i) => !(i % 2)), ys = p.filter((v, i) => i % 2), x = Math.min(...xs), y = Math.min(...ys), w = Math.max(...xs) - x, h = Math.max(...ys) - y;
-      l.g = {p, x, y, w, h, s: P.chop(p, w, h)};
-    }
-    return {...l.g, t};
-  }
-  /** 다른 분야(단원)로 건너가는 선은 옅은 점선으로 */
-  const far = l => { if (chain) return false; const a = IX.byId.get(l.from), b = IX.byId.get(l.to); return mode === 'field' ? a.field !== b.field : a.unit !== b.unit; };
-  function buildEdges() {
-    E = []; marks = [];
-    for (const l of LK) {
-      const t = sel && (sel.chain.has(l.to) && sel.anc.has(l.from) ? 'in' : l.from === cur ? 'out' : null);
-      if (t && l.ref) marks.push({x: l.a.x, y: l.a.y, w: l.a.w, h: l.a.h, t});
-      E.push(edge(t || (l.ref ? 'ref' : far(l) ? 'cross' : 'base'), l));
-    }
-  }
-  /** 지금 배치·고른 것으로 장면을 새로 만든다. fresh = 배치가 달라졌다 */
-  function post(fresh) {
-    if (morph) return;                                        // 날아가는 중이면 끝날 때 만든다
-    document.body.classList.toggle('has-sel', !!sel);
-    buildEdges(); P.scene({regions, edges: E, marks, nodes: drawList, sel, cur, sheet: mode === 'sheet' && !chain, bounds: L.bounds}, fresh); redraw();
-  }
-
-  // ───────── 그리기 순서 ─────────
-  let raf = 0, movingT = 0, moving = false, aim = null, hovDrawn = null;
-  function redraw() { if (!raf) raf = requestAnimationFrame(paint); }
-  /** 움직이는 중이라고 알린다. 멈추고 0.11초 뒤부터 남은 조각과 작은 전체 그림을 마저 그린다 */
-  function touch() { moving = true; clearTimeout(movingT); movingT = setTimeout(() => { moving = false; redraw(); }, 110); redraw(); }
-  function paint() {
-    raf = 0;
-    if (!D || !L) return;
-    const sheet = mode === 'sheet' && !chain;
-    if (morph) P.flight(view, {regions, edges: null, nodes: drawList, sel, cur, sheet});
-    else {
-      if (P.frame(view, {moving, aim})) redraw();
-      const h = moving ? null : hov;
-      if (h !== hovDrawn) { hovDrawn = h; P.hover(view, h && (h.ref || all.get(h.id)), h ? hovEdges(h) : [], sheet); }
-    }
-    P.tip(!morph && !moving && hov && tipAt && (hov.ref || (view.k < .6 && !sheet)) ? {d: all.get(hov.id), x: tipAt.x, y: tipAt.y, w: area.w} : null);
-    P.sticky(view, morph ? [] : stickies(), area.w);
-    if (!miniEl.hidden) P.miniDraw(miniEl, view, area);
-    thumb(); whereSoon(); hashSoon();
-  }
-  /** 마우스를 올린 카드(이름표)와 닿은 선 */
-  const hovEdges = h => LK.filter(l => h.ref ? l.a === h.ref : l.to === h.id || (l.from === h.id && !l.ref)).map(l => edge(l.from === h.id ? 'out' : 'in', l));
-  /** 쪽지에서 지금 어디쯤인지 보여 주는 오른쪽 가장자리 막대 */
-  const thumbEl = $('thumb');
-  function thumb() {
-    const on = flow() && !morph, H = L.bounds.h * view.k + 60; thumbEl.classList.toggle('on', on && moving && H > area.h);
-    if (!on || H <= area.h) return;
-    const h = Math.max(36, area.h * area.h / H); thumbEl.style.height = h + 'px'; thumbEl.style.right = Math.max(3, map.clientWidth - area.w + 3) + 'px';
-    thumbEl.style.transform = `translateY(${(-view.y / (H - area.h)) * (area.h - h)}px)`;
-  }
-  function stickies() {
-    if (chain) return [];
-    const gone = (b, up) => { const y = b.y * view.k + view.y; return y < -up && (b.y + b.h) * view.k + view.y > 60; };
-    if (mode === 'field' && view.k > .2) return V.fields.filter(f => gone(L.lanes[f.id], 50 * view.k + 20)).map(f => ({...L.lanes[f.id], text: f.name, c: 0}));
-    if (page() && view.k > .5) return V.units.filter(u => gone(L.units[u.code], 44 * view.k)).map(u => ({...L.units[u.code], text: u.name, c: V.subjects[0].color}));
-    if (mode === 'sheet') { const h = L.heads.find(q => gone(q, 30)); return h ? [{x: h.x, w: h.w, text: subj === 'A' ? fieldById(h.id).name : IX.unitOf.get(h.id).name, c: subj === 'A' ? 0 : V.subjects[0].color}] : []; }
-    return [];
-  }
-
-  // ───────── 카메라 ─────────
-  function visibleArea() {
-    const w = map.clientWidth, h = map.clientHeight;
-    if (panel.hidden) return {w, h};
-    return narrow.matches ? {w, h: Math.max(120, h - panel.offsetHeight)} : {w: Math.max(240, w - panel.offsetWidth - 20), h};
-  }
-  const kMin = () => flow() ? pageK() * .5 : Math.min(.12, .85 * Math.min(area.w / L.bounds.w, area.h / L.bounds.h));
-  /** 지도를 잃어버리지 않게. 쪽지는 폭에 맞추고 위아래 끝에서 멈춘다. 지도는 화면 가운데가 늘 지도 안에 있게 */
-  function hold(v) {
-    const b = L.bounds, m = 60;
-    if (flow()) {
-      const w = b.w * v.k, h = b.h * v.k;
-      v.x = w <= area.w + 1 ? (area.w - w) / 2 : clamp(v.x, area.w - w, 0);
-      v.y = clamp(v.y, Math.min(0, area.h - h - m), 0);
-      return v;
-    }
-    v.x = clamp(v.x, area.w / 2 - (b.x + b.w) * v.k - m, area.w / 2 - b.x * v.k + m);
-    v.y = clamp(v.y, area.h / 2 - (b.y + b.h) * v.k - m, area.h / 2 - b.y * v.k + m);
-    return v;
-  }
-  function viewBox(b, padPx, cap) {
-    const k = clamp(Math.min((area.w - 2 * padPx) / b.w, (area.h - 2 * padPx) / b.h), kMin(), cap || K_MAX);
-    return {k, x: area.w / 2 - (b.x + b.w / 2) * k, y: area.h / 2 - (b.y + b.h / 2) * k};
-  }
-  /** 상자의 맨 위부터 읽을 수 있는 배율로 */
-  function viewRead(b, lo, hi) {
-    const k = clamp((area.w - 28) / b.w, lo, hi);
-    return {k, x: b.w * k < area.w ? area.w / 2 - (b.x + b.w / 2) * k : 14 - b.x * k, y: 14 - b.y * k};
-  }
-  const READ = [.52, .82];
-  /** 지도 가장자리 밖이 넓게 비지 않게 좌우를 당긴다 */
-  const tight = v => { const b = L.bounds, w = b.w * v.k; v.x = w + 28 <= area.w ? (area.w - w) / 2 - b.x * v.k : clamp(v.x, area.w - 14 - (b.x + b.w) * v.k, 14 - b.x * v.k); return v; };
-  /** 쪽지에서 상자 b 의 맨 위로(gap = 위에 남길 css px) */
-  const pageAt = (b, gap) => { const k = pageK(); return {k, x: area.w / 2 - (b.x + b.w / 2) * k, y: (gap || 0) - b.y * k}; };
-  /** 바로 가기: 영역 · 성취기준 · 분야 */
-  function goBig(id, ms) {
-    if (mode === 'sheet') { const h = L.heads.find(q => IX.unitOf.get(q.id).big === id); if (h) flyTo(pageAt(h, 6), ms); return; }
-    const b = L.bigs[id]; if (page()) { flyTo(pageAt(b, 8), ms); return; }
-    flyTo(tight(viewRead({x: b.x, y: b.y, w: Math.min(b.w, 1900), h: b.h}, .45, .72)), ms);
-  }
-  function goUnit(code, ms) {
-    goal = code;
-    if (mode === 'sheet') { const h = L.heads.find(q => q.id === code); if (h) flyTo(pageAt(h, 6), ms); return; }
-    const b = L.units[code]; if (!b) return;
-    flyTo(page() ? pageAt(b, 12) : tight(viewRead({...b, y: b.y - 20}, .45, .95)), ms);
-  }
-  function goField(id, ms) {
-    if (mode === 'sheet') { const h = L.heads.find(q => q.id === id); if (h) flyTo(pageAt(h, 6), ms); return; }
-    if (L.lanes[id]) flyTo(tight(viewRead(L.lanes[id], ...READ)), ms);
-  }
-  const ease = p => p < .5 ? 4 * p * p * p : 1 - Math.pow(-2 * p + 2, 3) / 2;
-  function path(a, b) {
-    const cx = area.w / 2, cy = area.h / 2, p = {x: (cx - a.x) / a.k, y: (cy - a.y) / a.k}, q = {x: (cx - b.x) / b.k, y: (cy - b.y) / b.k}, l0 = Math.log(a.k), l1 = Math.log(b.k);
-    return e => { const k = Math.exp(l0 + (l1 - l0) * e); return {k, x: cx - (p.x + (q.x - p.x) * e) * k, y: cy - (p.y + (q.y - p.y) * e) * k}; };
-  }
-  let fly = 0;
-  function stop() { cancelAnimationFrame(fly); fly = 0; aim = null; if (morph) morph.cam = false; }
-  function flyTo(t, ms) {
-    stop(); hold(t);
-    if (reduce || ms === 0) { Object.assign(view, t); redraw(); return; }
-    aim = t; const p = path({...view}, t), t0 = performance.now(), dur = ms || 480;
-    const step = now => { const u = clamp((now - t0) / dur, 0, 1); Object.assign(view, p(ease(u))); touch(); fly = u < 1 ? requestAnimationFrame(step) : 0; if (!fly) aim = null; };
-    fly = requestAnimationFrame(step);
-  }
-  function zoomAt(f, sx, sy) {
-    if (mode === 'sheet' && !chain) return;
-    const k = clamp(view.k * f, kMin(), K_MAX), r = k / view.k;
-    view.x = sx - (sx - view.x) * r; view.y = sy - (sy - view.y) * r; view.k = k; hold(view); touch();
-  }
-  function pan(dx, dy) { view.x += dx; view.y += dy; hold(view); touch(); }
-  function focusNode(id, ms) {
-    const p = L.nodes[id]; if (!p) return;
-    if (flow()) { const k = view.k < pageK() * .8 ? pageK() : view.k; flyTo({k, x: area.w / 2 - (p.x + p.w / 2) * k, y: area.h * .32 - p.y * k}, ms); return; }
-    const k = clamp(Math.max(view.k, Math.min(1, (area.w - 40) / p.w)), .62, 1.1);
-    flyTo({k, x: area.w / 2 - (p.x + p.w / 2) * k, y: area.h / 2 - (p.y + p.h / 2) * k}, ms);
-  }
-
-  // ───────── 배치 바꾸기: 카드가 새 자리로 날아간다 ─────────
-  let morph = null;
-  function nearest() {
-    const wx = (area.w / 2 - view.x) / view.k, wy = (area.h / 2 - view.y) / view.k; let b = null, bd = Infinity;
-    for (const d of drawList) { if (d.a < .5) continue; const q = Math.hypot(d.x + d.w / 2 - wx, d.y + d.h / 2 - wy); if (q < bd) { bd = q; b = d.n.id; } }
-    return b;
-  }
-  /** o: {ms, view(L) → 갈 곳(없으면 붙잡은 공식이 화면에서 제자리), anchor} */
-  function relayout(o) {
-    o = o || {};
-    if (morph) finish();
-    stop();                                                   // 날아가던 카메라가 새 배치로 이어지지 않게
-    const anchor = o.anchor || cur || nearest(), A = anchor && all.get(anchor), sx = A ? A.x * view.k + view.x : 0, sy = A ? A.y * view.k + view.y : 0;
-    const old = regions.filter(r => r.a > 0).slice(-1);
-    setTags(); L = layoutNow(); LK = linksOf(); area = visibleArea();
-    const R = regionsOf(), lag = [0, .1, .2, .24], span = 1 - .24, moves = [];
-    for (const d of all.values()) {
-      const p = L.nodes[d.n.id], on = !!p, was = d.a > .01;
-      if (!on && !was) { d.a = 0; continue; }
-      moves.push({d, lag: lag[FG.tierOf(d.n)], a0: was ? d.a : 0, a1: on ? 1 : 0, x0: was ? d.x : p.x, y0: was ? d.y : p.y - 46, w0: was ? d.w : p.w, h0: was ? d.h : p.h,
-        x1: on ? p.x : d.x, y1: on ? p.y : d.y, w1: on ? p.w : d.w, h1: on ? p.h : d.h});
-    }
-    drawList = moves.map(m => m.d);
-    const to = o.view ? hold(o.view(L)) : null, cam = to ? path({...view}, to) : null, hold1 = !to && A && L.nodes[anchor];
-    const place = t => {
-      for (const m of moves) { const q = ease(clamp((t - m.lag) / span, 0, 1)), d = m.d; d.x = m.x0 + (m.x1 - m.x0) * q; d.y = m.y0 + (m.y1 - m.y0) * q; d.w = m.w0 + (m.w1 - m.w0) * q; d.h = m.h0 + (m.h1 - m.h0) * q; d.a = m.a0 + (m.a1 - m.a0) * q; }
+  /** 영역 하나(분야별은 통째로 하나) */
+  function area(b, down) {
+    const s = document.createElement('section');
+    s.className = 'ar';
+    s.id = 'a-' + b.id;
+    if (b.b.name) s.innerHTML = `<h2>${esc(b.b.name)}</h2>`;
+    const unit = q => {
+      const e = document.createElement('section'), t = b.b.name ? 'h3' : 'h2';
+      e.className = 'un';
+      e.id = 'u-' + q.code;
+      e.style.width = Math.ceil(q.w) + 'px';
+      e.innerHTML = `<${t}>${esc(q.u.name)}</${t}>${q.u.about || q.u.note ? `<p class="no">${esc(q.u.about ? tell(q.u.about) : q.u.note)}</p>` : ''}`;
+      const box = document.createElement('div');
+      box.className = 'la';
+      box.style.height = Math.ceil(q.h) + 'px';
+      for (const p of q.parts) { const n = FV.draw(p, {hue, node, href: link, down}); n.style.left = p.x + 'px'; n.style.top = p.y + 'px'; box.append(n); seen.observe(n); }
+      e.append(box);
+      return e;
     };
-    const end = () => {
-      place(1);
-      if (!morph || morph.cam) { if (to) Object.assign(view, to); else if (hold1) { view.x = sx - A.x * view.k; view.y = sy - A.y * view.k; } }   // 사용자가 끼어들지 않았으면 가려던 곳까지
-      morph = null; regions = [R]; drawList = D.nodes.map(n => all.get(n.id)).filter(d => d.a > .5);
-      buildMini(); hold(view); post(true);
-    };
-    buildChips(); syncButtons();
-    const ms = reduce || o.ms === 0 ? 0 : o.ms || 820;
-    if (!ms) { end(); return; }
-    const t0 = performance.now();
-    hov = tipAt = null; hovKey = ''; let nF = 0;
-    morph = {cam: true, end};
-    const step = now => {
-      if (!morph || morph.end !== end) return;
-      const slow = ++nF === 5 && now - t0 > 5 * 75, t = slow ? 1 : clamp((now - t0) / ms, 0, 1); place(t);   // 그리기가 벅차면 바로 끝낸다
-      regions = (old[0] ? [{...old[0], a: 1 - Math.min(1, t * 1.8)}] : []).concat({...R, a: Math.min(1, t * 1.6)});
-      if (morph.cam) { if (cam) Object.assign(view, cam(ease(t))); else if (hold1) { view.x = sx - A.x * view.k; view.y = sy - A.y * view.k; } }
-      if (t < 1) { redraw(); requestAnimationFrame(step); } else end();
-    };
-    requestAnimationFrame(step);
+    for (const row of b.rows || [b.cols]) { const e = document.createElement('div'); e.className = b.rows ? 'rw' : 'cl'; for (const q of row) { if (b.rows) e.append(unit(q)); else { const c = document.createElement('div'); c.append(...q.units.map(unit)); e.append(c); } } s.append(e); }
+    requestAnimationFrame(() => FV.fill(s).catch(() => {}));
+    return s;
   }
-  function finish() { if (morph) morph.end(); }
+  /** 분야의 설명은 낱말을 늘어놓은 것이라 한 문장으로 잇는다 */
+  const tell = t => (/[.요]$/.test(t) ? t : `${josa(t, '을', '를')} 다뤄요.`);
+  /* 화면에 보이는 노선에서만 점이 움직인다 */
+  let seen = null;
 
-  /** 보기 바꾸기(단원별 · 분야별 · 공식표) */
-  function setMode(m, o) {
+  /* ───────── 공식표: 이름과 수식만. 단원마다(전체는 분야마다) ───────── */
+  function showSheet(V, W) {
+    const T = FN.sheet(V, W, R, S.s === 'A' ? tint : null);
+    const row = ({n, f, long}) => `<li${long ? ' class="long"' : ''}><a href="${link(n.id)}" data-id="${esc(n.id)}" style="--c:${hue(n.id)[1]}"><i class="${n.role}"></i><span class="nn">${esc(n.name).replace(/·/g, "\u2060·")}</span><span class="ff">${FV.forms(n, f)}</span></a></li>`;
+    for (const p of T.parts) {
+      const s = document.createElement('section');
+      const group = g => `<section${g.on || p.only ? '' : ` id="u-${g.id}"`} class="un">${p.only ? '' : `<h3>${esc(g.name)}${g.on ? '<small>이어서</small>' : ''}</h3>`}<ul>${g.rows.map(row).join('')}</ul></section>`;
+      s.className = p.only ? 'ar un' : 'ar';
+      s.id = p.only ? 'u-' + p.cols[0][0].id : 'a-' + p.id;
+      s.innerHTML = `<h2>${esc(p.name)}</h2><div class="sh" style="grid-template-columns:repeat(${T.n},minmax(0,1fr));gap:0 ${T.gap}px;--nw:${T.nameW}px">${p.cols.map(c => `<div>${c.map(group).join('')}</div>`).join('')}</div>`;
+      pageEl.append(s);
+    }
+    /* 수식이 다 차면 줄 높이가 조금 달라진다. 단원을 찾아온 길이면 제목을 다시 제자리에 */
+    const key = pageKey;
+    FV.fill(pageEl).then(() => { const e = key === pageKey && S.u && place(S.u), y = e ? e.getBoundingClientRect().top - 78 : 0; if (Math.abs(y) < 60) scrollBy(0, y); }).catch(() => {});
+  }
+  /** 정거장에 마우스를 올리면 그 공식이 나온 길만 남긴다. 여기서 시작하는 역이면 뻗어 나가는 길을 */
+  let hot = null;
+  function trail(a) {
+    const box = a && a.closest('.nt');
+    if (hot && hot !== box) { hot.classList.remove('hot'); }
+    hot = box;
+    if (!box) return;
+    const {line, el} = box.net, me = Object.keys(el).find(k => el[k] === a), up = new Set([me]), [from, to] = line.some(l => l.b === me) ? ['a', 'b'] : ['b', 'a'];
+    for (const k of up) for (const l of line) if (l[to] === k) up.add(l[from]);
+    for (const l of line) l.p.classList.toggle('on', up.has(l[to]));
+    for (const id in el) el[id].classList.toggle('on', up.has(id));
+    box.classList.toggle('hot', true);
+    box.flow && box.flow.setAttribute('d', line.filter(l => up.has(l[to])).map(l => l.d).join('') || 'M0 0');
+  }
+  function cool() { if (!hot) return; hot.classList.remove('hot'); if (hot.flow) hot.flow.setAttribute('d', hot.net.line.map(l => l.d).join('')); hot = null; }
+  if (matchMedia('(hover: hover)').matches) {
+    pageEl.addEventListener('pointerover', e => { const a = e.target.closest('.sn'); if (a) trail(a); });
+    pageEl.addEventListener('pointerout', e => { if (hot && !(e.relatedTarget && e.relatedTarget.closest && e.relatedTarget.closest('.sn'))) cool(); });
+  }
+
+  /* 제목: 이 과목의 공식이 어디에서 시작하는지. 정거장의 모양도 여기서 한 번만 설명한다 */
+  function head() {
+    const map = isPlane(S), all = S.s === 'A', B = document.querySelectorAll('[data-m]');
+    $('head').classList.toggle('slim', map);
+    $('head').classList.toggle('short', !map && S.m !== 'unit');
+    B.forEach(b => { const m = b.dataset.m; b.setAttribute('aria-pressed', String(all && m === 'unit' ? map : m === S.m)); if (m === 'unit') b.textContent = all ? '노선도' : '단원별'; if (m === 'field') b.hidden = all; });
+    $('examBtn').setAttribute('aria-checked', String(S.x));
+    const V = pickOf(S.s), n = V.nodes.length, b = V.nodes.filter(q => q.role === 'basis').length, name = all ? '모든 과목' : subj(S.s).name, h1 = $('h1'), p = $('legend');
+    if (map) { h1.textContent = `모든 과목의 공식 ${n}개를 하나로 이었어요`; p.textContent = ''; return; }
+    if (S.m === 'sheet') { h1.textContent = `${name} 공식표`; p.textContent = '공식을 누르면 어디에서 나왔는지 볼 수 있어요.'; return; }
+    if (S.m === 'field') { h1.textContent = `${name} 공식을 분야별로 모았어요`; p.textContent = '배우는 단원이 달라도 같은 분야의 공식은 한 노선에 있어요.'; return; }
+    const from = V.inherit.length;
+    h1.textContent = from && S.s !== 'P' ? `${josa(name, '은', '는')} 앞에서 배운 공식에 출발점 ${b}개를 더해 시작해요` : `${name} 공식 ${n}개는 출발점 ${b}개에서 나와요`;
+    p.innerHTML = `<span class="nw"><i class="k a"></i>출발점에서</span> <span class="nw"><i class="k b"></i>새 공식을</span> <span class="nw">이끌어 내고</span> <span class="nw"><i class="k c"></i>여러</span> 상황에 응용해요. <span class="lg">공식을 누르면 어디에서 나왔는지 <span class="nw">한 줄씩</span> 따라갈 수 있어요.</span>`;
+  }
+
+  /* ───────── 공식 하나의 길 ───────── */
+  const routeEl = $('route'), routes = {id: null, k: 0, open: false, all: false, W: 0};
+  let net = null;
+  const BASIS = {정의: n => `${josa(n, '은', '는')} 이렇게 정하고 시작해요`, 법칙: n => `${josa(n, '은', '는')} 유도하지 않고 받아들이는 법칙이에요`, '실험 법칙': n => `${josa(n, '은', '는')} 실험으로 찾아낸 법칙이에요`,
+    원리: n => `${josa(n, '은', '는')} 바탕으로 삼는 원리예요`, 모형: n => `${josa(n, '은', '는')} 현상을 설명하려고 세운 모형이에요`, 측정값: n => `${josa(n, '은', '는')} 재어서 얻은 값이에요`};
+  const title = n => (n.role === 'basis' ? (BASIS[n.basis.type] || BASIS.법칙)(n.name) : `${josa(n.name, '은', '는')} ${num(new Set(IX.inE.get(n.id).map(e => e.from)).size)} 공식에서 나와요`);
+  function lead(n) {
+    if (n.role === 'basis') { const k = IX.outE.get(n.id).length; return k ? `여기서 출발하는 공식이 ${k}개 있어요. 이름을 누르면 이어서 따라갈 수 있어요.` : '다른 공식에서 나오지 않는 출발점이에요.'; }
+    const roots = [...FG.ancestors(IX, n.id)].filter(a => node(a).role === 'basis').length;
+    return `출발점 ${num(roots)} 개에서 시작한 선이 여기로 모여요.`.replace(/(\d) 개/, '$1개') + ` <span class="nw">유도는 ${num(n.steps.length)} 줄이에요.</span>`;
+  }
+  function showRoute() {
+    const n = node(S.f), same = routes.id === n.id;
+    if (!same) Object.assign(routes, {id: n.id, k: 0, open: false, all: false});
+    if (at().k && !quick) routes.k = at().k;
+    routeEl.style.cssText = `--c:${hue(n.id)[1]};--d:${hue(n.id)[0]}`;
+    const steps = n.steps || [], b = n.basis;
+    routeEl.innerHTML = `<header class="rh"><h1 tabindex="-1">${esc(title(n)).replace(esc(n.name), m => (n.name.length < 15 ? `<span class="nw">${m}</span>` : m))}</h1><p>${lead(n)}</p></header><div class="rb" id="rb"><div class="nb" id="nb"></div>`
+      + (b ? `<div class="bs"><section><h2>무엇을 정했나요?</h2><p>${raise(b.what)}</p></section><section><h2>어떻게 확인하나요?</h2><p>${raise(b.check)}</p></section></div></div>`
+        : `</div><div class="nav" id="nav"><button type="button" class="nx"></button><button type="button" class="pl">이전</button><button type="button" class="pl al">한꺼번에 보기</button><span class="cn"></span></div><ol class="ls" id="ls" aria-live="polite" aria-label="유도 과정">${steps.map((s, i) => lineOf(n, s, i)).join('')}</ol>`)
+      + `<section class="kd" id="kd" hidden><h2>여기에서 이어지는 공식</h2><div></div></section><div class="xt">${more(n)}</div>`;
+    FV.fill(routeEl).then(room).catch(() => {});
+    layRoute(!same);
+    step(routes.k, true);
+  }
+  function lineOf(n, s, i) {
+    const uses = (s.uses || []).map(u => `<a data-id="${esc(u)}" href="#f=${encodeURIComponent(u)}" style="--c:${hue(u)[1]}"><i${node(u).role === 'basis' ? ' class="a"' : ''}></i>${esc(node(u).name)}</a>`).join('');
+    return `<li hidden data-i="${i + 1}"><i class="so" aria-hidden="true"></i>${s.tex ? `<div class="fx big" data-fit data-tex="${esc(s.tex)}"></div>` : ''}<div class="sy"><p>${raise(s.say)}</p>${uses ? `<p class="us">${uses}</p>` : ''}</div></li>`;
+  }
+  /** 다른 꼴 · 미적분 · 심화인 까닭 · 실험 · 교육과정의 자리 */
+  function more(n) {
+    const out = [], sec = (h, body) => out.push(`<section><h2>${h}</h2>${body}</section>`), one = t => `<div class="ms">${(/\\quad/.test(t) ? FN.pieces(t)[1] : [t]).map(p => `<div class="fx mid" data-fit data-tex="${esc(p)}"></div>`).join('')}</div>`;
+    if (n.forms) sec('다른 모양으로도 써요', n.forms.map(one).join(''));
+    if (n.note) sec('알아 두면 좋아요', `<p>${raise(n.note)}</p>`);
+    if (n.calc) sec('미적분으로 보면', n.calc.map(s => one(s.tex) + `<p>${raise(s.say)}</p>`).join(''));
+    if (n.scope) sec(n.scope === 'out' ? '2022 개정 교육과정에는 없어요' : '왜 심화인가요?', `<p>${raise(n.why || '성취기준에 따로 나오지 않거나 뜻만 간단히 다루는 내용이에요. 앞뒤 공식을 잇고 이해를 돕기 위해 함께 두었어요.')}</p>`);
+    const L = (n.concepts || []).filter(c => labs.has(c)).map(c => labs.get(c));
+    if (L.length) sec('실험으로 보기', `<ul class="lb">${L.map(x => `<li><a href="../${x.id.replace('-', '/')}/"><b>${esc(x.ask)}</b><small>${esc(x.name)}</small></a></li>`).join('')}</ul>`);
+    const u = IX.unitOf.get(n.unit), g = IX.bigOf.get(u.big), s = IX.subjOf.get(g.subject);
+    sec('어디에서 배우나요?', `<p><a class="wh" href="#s=${s.id}&m=u&u=${u.code}" data-u="${u.code}" data-s="${s.id}">${esc(s.name)}의 ${quote(esc(u.name))}</a>${u.std ? ` <span class="std">${u.std.map(x => `[${x}]`).join(' ')}</span>` : ''}</p>${n.exam ? `<p>임용 ${n.exam.map(x => `${x.slice(0, 4)}학년도 전공 ${x[4]}`).join(', ')}에 나온 소재예요.</p>` : ''}<p><a class="wh" href="#s=A&m=u${S.x ? '&x=1' : ''}" data-all="${esc(n.id)}">전체 노선도에서 자리 보기</a></p>`);
+    return out.join('');
+  }
+  /** 노선을 놓는다(폭이 바뀌거나 접은 것을 펼칠 때도) */
+  function layRoute(fresh) {
+    const box = $('nb'), W = Math.min(1440, inner(routeEl)), H = Math.max(330, innerHeight - 440), L = FN.route(D, IX, routes.id, W, H, R, {open: routes.open, all: routes.all});
+    routes.W = W;
+    const o = {hue: id => (id[0] === '+' ? ['#566472', '#aab5be'] : hue(id)), node, href: id => (id[0] === '+' ? '' : '#f=' + encodeURIComponent(id)), down: L.down, each: true};
+    net = FV.draw(L, o);
+    net.classList.add('run', 'way');
+    if (fresh && !reduced) net.classList.add('grow');
+    $('rb').classList.toggle('beside', !L.down && !!node(routes.id).basis && L.w + 420 < W);      // 출발점의 짧은 길: 설명을 옆에
+    box.replaceChildren(net);
+    net.net.el[routes.id].setAttribute('aria-current', 'true');
+    for (const l of net.net.line) { if (l.a === routes.id) { l.kid = true; l.p.classList.add('kid'); l.f.remove(); } if (net.classList.contains('grow')) { const x = (L.down ? L.at[l.a].y / L.h : L.at[l.a].x / L.w) * .9; l.p.style.animationDelay = l.f.style.animationDelay = x + 's'; } }
+    if (net.classList.contains('grow')) for (const id in net.net.el) net.net.el[id].style.animationDelay = (L.down ? L.at[id].y / L.h : L.at[id].x / L.w) * .9 + 's';
+    net.style.marginTop = (L.up || 0) + 'px';
+    if (L.note) { const c = document.createElement('p'); c.className = 'nk'; c.textContent = '여기에서 이어져요'; c.style.cssText = `left:${L.note.x}px;top:${L.note.y - (L.up || 0)}px`; net.append(c); }
+    const kd = $('kd');
+    kd.hidden = !L.kids;
+    if (L.kids) { const k = FV.draw(L.kids, {...o, each: false}); k.classList.add('kids'); kd.lastElementChild.replaceChildren(k); }
+    FV.fill(box).catch(() => {});
+  }
+  /** 유도의 k 번째 줄까지. 0 = 길 전체 */
+  function step(k, quiet) {
+    const n = node(routes.id), T = (n.steps || []).length;
+    if (!T) return;
+    routes.k = k = Math.max(0, Math.min(T, k));
+    const now = new Set(k ? n.steps[k - 1].uses || [] : []), past = new Set(n.steps.slice(0, Math.max(0, k - 1)).flatMap(s => s.uses || [])), {el, line} = net.net;
+    net.classList.toggle('go1', k > 0);
+    for (const id in el) { el[id].classList.toggle('lit', now.has(id) || id === n.id); el[id].classList.toggle('was', !now.has(id) && past.has(id)); }
+    for (const l of line) { const on = l.b === n.id && now.has(l.a); l.p.classList.toggle('lit', on); l.f.classList.toggle('lit', on); l.p.classList.toggle('was', !on && l.b === n.id && past.has(l.a)); }
+    const L = [...$('ls').children];
+    L.forEach((li, i) => { li.hidden = i >= k; li.classList.toggle('now', i === k - 1); });
+    const left = T - k;
+    /* 단추는 그대로 두고 글만 바꾼다(누른 단추의 초점이 옮겨 다니지 않게) */
+    const [nx, pv, al, cn] = $('nav').children;
+    nx.dataset.k = left ? k + 1 : 0;
+    nx.textContent = !k ? '한 줄씩 따라가기' : left ? '다음 줄' : '처음부터 다시 보기';
+    pv.dataset.k = k - 1;
+    pv.hidden = !k;
+    al.dataset.k = T;
+    al.hidden = !!k || T < 2;
+    cn.textContent = k ? `${T}줄 가운데 ${['', '첫', '둘', '셋', '넷', '다섯', '여섯', '일곱', '여덟', '아홉', '열'][k] || k}째 줄` : '';
+    room();
+    if (quiet || !k) return;
+    const li = L[k - 1], r = li.getBoundingClientRect(), foot = innerWidth < 1000 ? 92 : 24;
+    if (r.bottom > innerHeight - foot) scrollBy({top: r.bottom - innerHeight + foot, behavior: reduced ? 'auto' : 'smooth'});
+  }
+  /** 넓은 화면: 수식 칸의 폭을 지금 보이는 수식에 맞춘다(설명이 바로 옆에 오게) */
+  function room() {
+    const L = $('ls');
+    if (!L) return;
+    if (innerWidth < 700) { L.querySelectorAll('li:not([hidden]) .big').forEach(FV.shrink); return; }
+    L.querySelectorAll('.big').forEach(e => { e.style.fontSize = ''; });
+    const W = L.clientWidth - 46, w = Math.max(200, ...[...L.querySelectorAll('li:not([hidden]) .big')].map(e => { const b = [...e.querySelectorAll('.katex-html>.base')]; return b.length ? b[b.length - 1].getBoundingClientRect().right - b[0].getBoundingClientRect().left : 0; }));
+    L.style.setProperty('--fw', Math.min(W * .6, w + 8) + 'px');
+    L.querySelectorAll('li:not([hidden]) .big').forEach(FV.shrink);
+  }
+  /* 수식 글꼴이 늦게 오면 폭을 다시 잰다 */
+  if (document.fonts && document.fonts.addEventListener) document.fonts.addEventListener('loadingdone', () => { if (S.f) { routeEl.querySelectorAll('.mid').forEach(FV.shrink); room(); } });
+  routeEl.addEventListener('click', e => {
+    const b = e.target.closest('[data-k]');
+    if (b) { step(+b.dataset.k); if (b.hidden && !e.detail) $('nav').firstElementChild.focus({preventScroll: true}); return; }      // 글쇠로 누른 단추가 사라지면 초점을 옆 단추로
+    const m = e.target.closest('button.sn');
+    if (m) { if (m.dataset.id === '+far') { open(net.net.L.deeper); return; } if (m.dataset.id === '+up') routes.open = true; else routes.all = true; layRoute(); step(routes.k, true); }
+  });
+
+  /* ───────── 무엇을 보일지 ───────── */
+  const goneY = new Map();
+  function render() {
+    const page = isPage(S), way = !!S.f;
+    cool();
+    document.body.className = way ? 'on-route' : page ? 'on-page' : 'on-plane';
+    $('head').hidden = way;
+    pageEl.hidden = !page;
+    routeEl.hidden = !way;
+    $('plane').hidden = way || page;
+    for (const b of $('subj').children) { if (b.dataset.s === 'X') b.hidden = !S.x; const on = b.dataset.s === S.s; if (on) b.setAttribute('aria-current', 'true'); else b.removeAttribute('aria-current'); }
+    $('backName').textContent = way ? '지도로 돌아가기' : '물리 실험실';
+    $('back').setAttribute('href', way ? mapHash() : '../');
+    if (!way) head();
+    if (page) showPage(); else if (way) showRoute();
+    if (!way && !page) showPlane(); else if (plane) plane.hide();
+    document.title = way ? `${node(S.f).name} · 공식 지도` : `${S.s === 'A' ? '전체' : subj(S.s).name} · 공식 지도`;
+  }
+
+  /* ── 「전체」 노선도: 처음 열 때 코드 · 배치 · 수식의 글자 자리를 불러온다 ── */
+  const script = f => new Promise((ok, no) => { const e = document.createElement('script'); e.src = f; e.async = false; e.onload = ok; e.onerror = () => no(new Error(f)); document.head.append(e); });
+  let codeJob = null, planeKey = '';
+  const files = new Map(), file = f => { if (!files.has(f)) files.set(f, getJSON(f).catch(e => { files.delete(f); throw e; })); return files.get(f); };
+  async function needPlane() {
+    const x = S.x, key = 'x' + x;
+    if (plane && planeKey === key) return;
+    codeJob = codeJob || Promise.all(['whole.js', 'paint.js', 'plane.js'].map(script)).catch(e => { codeJob = null; throw e; });
+    const [, J, ...glyphs] = await Promise.all([codeJob, file(x ? 'whole-exam.json' : 'whole.json'), file('../data/formulas.glyphs.json'), ...(x ? [file('../data/formulas-exam.glyphs.json')] : [])]);
+    if (!plane) plane = window.FormulaPlane.create({open, moved: () => { clearTimeout(movedT); movedT = setTimeout(() => { if (isPlane(S) && !plane.busy()) keepY(); }, 300); }});
+    for (const g of glyphs) if (!g.done) { plane.P.add(g); g.done = plane.P.loadFonts(g, D.nodes.map(n => n.name).join('')); }
+    await Promise.race([Promise.all(glyphs.map(g => g.done)), new Promise(ok => setTimeout(ok, 1500))]);
+    if (x !== S.x) return needPlane();
+    plane.data(D, IX, J, hues);
+    planeKey = key;
+    Promise.all(glyphs.map(g => g.done)).then(() => plane.redraw());
+  }
+  let movedT = 0;
+  async function showPlane() {
+    const to = {u: S.u, c: S.c, near: S.near, pin: S.pin};
+    S.near = S.pin = null;
+    $('map').classList.toggle('wait', !plane || planeKey !== 'x' + S.x);
+    try { await needPlane(); } catch (e) { console.warn(e); say('노선도를 불러오지 못했어요. 인터넷 연결을 확인해 주세요.'); return; }
+    $('map').classList.remove('wait');
+    if (isPlane(S)) plane.show(to);
+  }
+
+  /* ── 주소와 기록. state = {i 몇 번째인지, m 마지막으로 본 지도가 몇 번째인지, y 읽던 높이, k 유도의 몇째 줄} ── */
+  const at = () => history.state || {i: 0, m: -1, y: 0};
+  function hash(q) {
+    const p = [`s=${q.s}`, `m=${KEY[q.m]}`];
+    if (q.x) p.push('x=1');
+    if (q.f) p.push('f=' + encodeURIComponent(q.f)); else if (isPlane(q)) { if (plane && plane.S() && planeKey === 'x' + S.x && !$('plane').hidden && !q.near) p.push(plane.place()); else if (q.c) p.push('c=' + q.c.join()); else if (q.u) p.push('u=' + q.u); } else if (q.u) p.push('u=' + q.u);
+    return '#' + p.join('&');
+  }
+  /** 길에서 돌아갈 지도 주소: 그 공식의 단원 */
+  const mapHash = () => (S.s === 'A' ? `#s=A&m=${KEY[S.m]}${S.x ? '&x=1' : ''}` : hash({...S, f: null, s: sidOf(S.f), m: 'unit', u: node(S.f).unit}));
+  function read() {
+    const p = new URLSearchParams(location.hash.slice(1)), c = (p.get('c') || '').split(',').map(Number), s = p.get('s');
+    return {any: location.hash.length > 1, s: /^[PMEXA]$/.test(s || '') ? s : null, m: MODES[p.get('m')], x: p.has('x') ? p.get('x') === '1' : null, f: p.get('f'), u: p.get('u') || '', c: c.length === 3 && c.every(isFinite) && c[2] > 0 ? c : null};
+  }
+  /** 주소 → 상태. 과목이 없는 예전 주소: 보기(m)만 있으면 전체, 공식(f)이나 단원(u)이 있으면 그 과목 */
+  function apply(h) {
+    S.f = h.f && IX.byId.has(h.f) ? h.f : null;
+    S.u = h.u;
+    S.c = h.c;
+    const uOf = IX.unitOf.get(h.u);
+    S.m = h.m || (h.any ? 'unit' : MODES[store.get('m2')] || 'unit');
+    S.s = h.s || (h.any ? (S.f ? (h.m ? 'A' : sidOf(S.f)) : uOf ? IX.bigOf.get(uOf.big).subject : h.m ? 'A' : 'P') : store.get('s2') || 'P');
+    if (S.s !== 'A' && !subj(S.s)) S.s = 'P';
+  }
+  const keepY = () => { try { history.replaceState({...at(), y: scrollY, k: S.f ? routes.k : 0}, '', hash(S)); } catch (e) { /* 너무 잦은 기록 */ } };
+  /** 새 화면으로. 지금 자리를 적어 두고 넘어간다 */
+  function go(q, o) {
+    keepY();
+    const was = at(), map = S.f ? was.m : was.i;
+    Object.assign(S, {f: null, u: '', c: null}, q);
+    store.set('m2', S.m); store.set('s2', S.s);
+    quick = true;
+    render();
+    quick = false;
+    try { history.pushState({i: was.i + 1, m: S.f ? map : was.i + 1, y: 0}, '', hash(S)); } catch (e) { /* 기록을 막은 브라우저 */ }
+    land(o);
+  }
+  const station = id => pageEl.querySelector(`[data-id="${CSS.escape(id)}"]:not(.via)`);
+  /** 주소의 u(단원 · 영역 · 분야)가 지금 보기에서 놓인 곳. 분야별에서 단원을 찾으면 그 단원의 첫 공식이 있는 분야로 */
+  function place(u) {
+    const e = $('u-' + u) || $('a-' + u), n = e ? null : pickOf(S.s).nodes.find(q => q.unit === u || q.field === u || IX.unitOf.get(q.unit).big === u);
+    return e || (n && ($('u-' + n.field) || $('u-' + n.unit)));
+  }
+  /** 도착한 자리: 단원이나 공식이 있으면 거기로, 없으면 y */
+  function land(o) {
     o = o || {};
-    if (m === mode && !chain) return;
-    const id = cur || (view.k > .25 ? nearest() : null), jump = flow() || !!chain;
-    chain = null; mode = m; store.set('m2', m);
-    relayout({ms: o.ms, anchor: id, view: o.view || (jump || flow() ? q => around(q, id) : view.k < .25 ? q => viewBox(q.bounds, 16) : null)});
-    refreshPanel();
-    if (o.push !== false) pushHash();
+    if (isPlane(S)) { scrollTo(0, 0); return; }
+    if (rest && !S.f && (o.y || o.show || S.u)) rest();
+    const e = !S.f && !o.y && ((o.show && station(o.show)) || (S.u && place(S.u)));
+    if (!e) { scrollTo(0, o.y || 0); return; }
+    const r = e.getBoundingClientRect();
+    scrollTo(0, Math.max(0, scrollY + r.top - (o.show ? innerHeight * .36 : 78)));
+    if (o.show) { e.classList.add('hi'); setTimeout(() => e.classList.remove('hi'), 2600); }
   }
-  /** 과목 바꾸기. 고른 공식이 새 과목에도 있으면 그대로 두고, 없으면 닫는다 */
-  function setSubj(s, o) {
-    o = o || {};
-    if (s === subj && !chain) { flyTo(firstView(), 420); return; }
-    const keep = cur && (s === 'A' || sidOf(cur) === s) ? cur : null;
-    if (cur && !keep) { cur = null; sel = null; if (panelMode === 'node') closePanel(); }
-    chain = null; useSubject(s); store.set('s2', subj);
-    relayout({ms: o.ms === undefined ? 460 : o.ms, anchor: keep, view: q => keep ? around(q, keep) : firstView()});
-    refreshPanel();
-    if (o.push !== false) pushHash();
+  const open = id => { if (IX.byId.has(id) && id !== S.f) go({f: id}); };
+  /** 지도로: 보던 지도가 기록에 있으면 그 자리로 되돌아가고, 바로 들어온 길이면 그 공식의 단원으로 */
+  function toMap() {
+    const t = at(), id = S.f;
+    if (t.m >= 0 && t.m < t.i) { back = id; history.go(t.m - t.i); return; }
+    go({s: S.s === 'A' ? 'A' : sidOf(id), m: S.s === 'A' ? S.m : 'unit', near: id, pin: id}, {show: id});
   }
-  const refreshPanel = () => { if (panelMode === 'outline') showOutline(); else if (panelMode === 'node') showNode(cur, true); };
-  /** 공식 id 가 잘 보이는 자리 */
-  function around(q, id) {
-    const p = id && q.nodes[id];
-    if (!p) return firstView();
-    if (flow()) { const k = pageK(); return {k, x: area.w / 2 - (p.x + p.w / 2) * k, y: area.h * .32 - p.y * k}; }
-    const k = clamp(area.w / 1500, .55, .85), top = mode === 'field' ? q.lanes[q.order[0]].y : 0;      // 맨 위 빈 곳은 보이지 않게
-    return tight({k, x: area.w / 2 - (p.x + p.w / 2) * k, y: Math.min(area.h * .42 - p.y * k, 14 - top * k)});
-  }
-  function firstView() {
-    if (flow()) return {k: pageK(), x: 0, y: 0};
-    if (mode === 'field') return tight(viewRead(L.lanes[L.lanes.motion ? 'motion' : L.order[0]], ...READ));
-    const b = L.bigs[V.bigUnits[0].id]; return viewRead({x: b.x, y: L.subjects[V.subjects[0].id].y + 60, w: Math.min(b.w, 1900), h: b.h}, .45, .72);
-  }
-  async function setExam(on, o) {
-    o = o || {};
-    if (on === exam) return;
+  let back = null;
+  addEventListener('popstate', async e => {
+    const h = read(), st = e.state;
+    if (!st) { const t = lastI + 1; history.replaceState({i: t, m: h.f ? -1 : t, y: 0}, '', location.hash); }
+    lastI = at().i;
+    if ((h.x === null ? false : h.x) !== S.x) await setExam(!!h.x);
+    apply(h);
+    const id = back;
+    back = null;
+    S.pin = id;
+    render();
+    S.pin = null;
+    land(st ? {y: st.y} : {});
+    if (isPage(S) && id) { const a = station(id); if (a) { a.focus({preventScroll: true}); a.classList.add('hi'); setTimeout(() => a.classList.remove('hi'), 2600); } }
+  });
+  let lastI = 0, tick = 0;
+  addEventListener('scroll', () => {
+    clearTimeout(tick);
+    pageEl.classList.add('still');      // 넘기는 동안에는 점을 멈춰 폰에서도 매끄럽게
+    tick = setTimeout(() => {
+      pageEl.classList.remove('still');
+      if (!D || S.f || !isPage(S)) return;
+      /* 방금 찾아온 단원이 아직 제자리에 있으면 주소도 그대로. 공식표는 여러 줄이라 맨 왼쪽 줄만 본다 */
+      const at = S.u && place(S.u), y = at ? at.getBoundingClientRect().top : 0;
+      if (!(y > 60 && y < 96)) {
+        const L = [...pageEl.querySelectorAll('.un[id]')].map(u => [u, u.getBoundingClientRect()]), top = (L.filter(([, q]) => q.top < 120 && (S.m !== 'sheet' || q.left < 100)).pop() || [])[0];
+        S.u = top && scrollY > 80 ? top.id.slice(2) : '';
+      }
+      keepY();
+    }, 220);
+  }, {passive: true});
+
+  /* ───────── 임용 물리 ───────── */
+  let job = null;
+  const loadExam = () => job || (job = getJSON('../data/formulas-exam.json').then(x => { EXAM = x; }).catch(e => { job = null; throw e; }));
+  async function setExam(on) {
     if (on && !EXAM) {
       $('examBtn').classList.add('busy');
-      try { await loadExam(); } catch (e) { $('examBtn').classList.remove('busy'); say('임용 공식을 불러오지 못했어요. 인터넷 연결을 확인해 주세요.'); return; }
-      $('examBtn').classList.remove('busy');
+      try { await loadExam(); } catch (e) { say('임용 물리 공식을 불러오지 못했어요. 인터넷 연결을 확인해 주세요.'); return false; } finally { $('examBtn').classList.remove('busy'); }
     }
-    exam = on; store.set('exam', on ? '1' : '0');
-    if (!on) {                                                // 임용 공식을 보고 있었으면 물러난다
-      if (cur && all.get(cur).n.ext) { cur = null; sel = null; if (panelMode === 'node') closePanel(); }
-      if (chain && all.get(chain).n.ext) chain = null;
-    }
-    const was = subj; setData(); if (cur) pick(cur);
-    if (o.quiet) return;
-    // 켰을 때 고른 공식이 없으면 「임용 물리」 과목으로 바로 간다(전체를 보고 있었으면 그 자리에서 이어 붙는다)
-    if (on && !cur && subj !== 'A') useSubject('X');
-    store.set('s2', subj);
-    relayout({ms: o.ms, view: subj !== was || flow() ? q => around(q, cur) : null});
-    refreshPanel();
-    say(!on ? '임용 물리를 껐어요.' : subj === 'X' ? '「임용 물리」 과목이 생겼어요.' : subj === 'A' ? '임용 공식이 고교 공식 아래로 이어졌어요.' : '「임용 물리」 과목이 생겼어요. 고른 공식에서 이어지는 임용 공식은 패널 아래에 있어요.');
-    if (o.push !== false) pushHash();
+    S.x = on;
+    store.set('exam', on ? '1' : '0');
+    setData();
+    return true;
   }
-  /** 뿌리 전체가 한눈에 들어오게. 너무 작아지면 고른 공식을 가운데에 */
-  function chainView(q) {
-    const b = q.bounds, top = 62, H = area.h - top - (narrow.matches ? 14 : 64), k = Math.min(1, (area.w - 32) / b.w, H / b.h);
-    if (k >= .42) return {k, x: area.w / 2 - (b.x + b.w / 2) * k, y: top + (H - b.h * k) / 2 - b.y * k};
-    const p = q.nodes[chain], z = clamp(area.w / (b.w + 60), .42, .8); return {k: z, x: area.w / 2 - (p.x + p.w / 2) * z, y: top + (area.h - top) * .5 - p.y * z};
+  function setData() {
+    D = FG.compose(BASE, S.x ? EXAM : null);
+    IX = FG.index(D);
+    pages.clear();
+    pageKey = '';
+    routes.id = null;
   }
-  function setChain(id, o) {
-    goneHint();
-    chain = id; if (id && cur !== id) { cur = id; pick(id); }
-    if (!id && cur && subj !== 'A' && sidOf(cur) !== subj) useSubject(sidOf(cur));
-    if (narrow.matches) panel.classList.remove('full');
-    relayout({ms: o && o.ms, anchor: cur, view: id ? chainView : q => around(q, cur)});
-    if (panelMode === 'node') showNode(cur, true);
-  }
-
-  // ───────── 고르기 ─────────
-  function pick(id) {
-    const anc = FG.ancestors(IX, id), kids = new Set(IX.outE.get(id).map(e => e.to)), ch = new Set(anc); ch.add(id);
-    sel = {anc, kids, chain: ch, on: new Set([...ch, ...kids])};
-  }
-  function select(id, o) {
-    o = o || {};
-    if (!IX.byId.has(id)) return;
-    const first = panel.hidden; cur = id; pick(id); goneHint();
-    showNode(id);
-    if (chain && chain !== id) { setChain(id); if (o.push) pushHash(); return; }
-    if (!chain && subj !== 'A' && sidOf(id) !== subj) {      // 다른 과목의 공식이면 그 과목으로 옮겨 간다
-      useSubject(sidOf(id)); store.set('s2', subj); relayout({ms: 460, anchor: id, view: q => around(q, id)}); say(`「${subjById(subj).name}」 과목으로 옮겨 왔어요.`);
-      if (o.push) pushHash(); return;
-    }
-    area = visibleArea();
-    if (mode === 'sheet' && first && !narrow.matches) { relayout({anchor: id, ms: 320}); if (o.push) pushHash(); return; }
-    post(); if (o.push) pushHash();
-    const p = L.nodes[id], x = p.x * view.k + view.x, y = p.y * view.k + view.y, inView = x > 6 && y > 40 && x + p.w * view.k < area.w - 6 && y + p.h * view.k < area.h - 6;
-    if (!(o.soft && inView && view.k >= .3)) focusNode(id, o.ms);
-  }
-  /** 다른 곳으로 옮겨 갈 때: 고른 것을 잊어 그곳이 흐리지 않게 한다(목차는 열어 둔다) */
-  function forget() { if (!cur) return; if (panelMode === 'node') deselect(false); else { cur = null; sel = null; post(); } finish(); }
-  function deselect(push) {
-    const wasPanel = !panel.hidden; cur = null; sel = null; closePanel(); area = visibleArea();
-    if (chain) { chain = null; relayout({view: q => around(q, nearest())}); }
-    else if (mode === 'sheet' && wasPanel && !narrow.matches) relayout({anchor: nearest(), ms: 320});
-    else { post(); if (page()) flyTo({...view}, 260); }       // 패널에 밀렸던 쪽지를 가운데로
-    if (push) pushHash();
-  }
-
-  // ───────── 손 · 마우스 · 글쇠 ─────────
-  const pts = new Map(); let drag = null, pinch = null, moved = false, vel = [], hintGone = false;
-  const goneHint = () => { if (!hintGone) { hintGone = true; $('hint').classList.add('gone'); } };
-  const at = e => { const r = map.getBoundingClientRect(); return {x: e.clientX - r.left, y: e.clientY - r.top}; };
-  /** 누른 곳의 카드 {id} 또는 이름표 {id, ref} */
-  const hit = p => {
-    const x = (p.x - view.x) / view.k, y = (p.y - view.y) / view.k, m = Math.min(26, 7 / view.k);
-    let b = null, bd = Infinity;
-    const near = (o, make) => { const dx = Math.max(o.x - x, 0, x - o.x - o.w), dy = Math.max(o.y - y, 0, y - o.y - o.h), q = Math.hypot(dx, dy); if (q <= m && q < bd) { b = make; bd = q; } };
-    for (const d of drawList) if (d.a > .5) near(d, d);
-    const card = b; if (!chain) for (const r of L.refs || []) near(r, r);
-    return b && (b === card ? {id: b.n.id} : {id: b.id, ref: b});
-  };
-  const startPinch = () => { const [p, q] = [...pts.values()]; pinch = {d: Math.max(20, Math.hypot(p.x - q.x, p.y - q.y)), k: view.k, mx: (p.x + q.x) / 2, my: (p.y + q.y) / 2, vx: view.x, vy: view.y}; drag = null; };
-  layers.addEventListener('pointerdown', e => {
-    if (e.pointerType === 'mouse' && e.button !== 0) return;
-    stop(); pts.set(e.pointerId, at(e)); if (pts.size === 1) moved = false; vel = [];
-    hov = tipAt = null; hovKey = '';
-    const p = at(e); if (pts.size === 1) drag = {x: p.x, y: p.y, id: e.pointerId}; else if (pts.size === 2) startPinch();
+  $('examBtn').addEventListener('click', async () => {
+    const on = !S.x, near = isPlane(S) && plane ? plane.center() : null;
+    if (!(await setExam(on))) return;
+    go({s: on ? (S.s === 'A' ? 'A' : 'X') : S.s === 'X' ? 'P' : S.s, near: near && IX.byId.has(near) ? near : null});
+    say(on ? (S.s === 'A' ? '임용 물리 공식까지 이었어요.' : '「임용 물리」 과목이 생겼어요.') : '임용 물리를 껐어요.');
   });
-  layers.addEventListener('pointermove', e => {
-    const p = at(e);
-    if (!pts.has(e.pointerId)) { if (e.pointerType === 'mouse') hover(p); return; }
-    pts.set(e.pointerId, p);
-    if (pinch && pts.size >= 2) {
-      const [a, b] = [...pts.values()], d = Math.hypot(a.x - b.x, a.y - b.y), mx = (a.x + b.x) / 2, my = (a.y + b.y) / 2;
-      const k = mode === 'sheet' && !chain ? view.k : clamp(pinch.k * d / pinch.d, kMin(), K_MAX), f = k / pinch.k;
-      view.k = k; view.x = mx - (pinch.mx - pinch.vx) * f; view.y = my - (pinch.my - pinch.vy) * f; hold(view); moved = true; goneHint(); touch();
-    } else if (drag && e.pointerId === drag.id) {
-      const dx = p.x - drag.x, dy = p.y - drag.y;
-      if (!moved) { if (Math.hypot(dx, dy) < 6) return; moved = true; layers.classList.add('drag'); try { layers.setPointerCapture(e.pointerId); } catch (_) {} goneHint(); }
-      drag.x = p.x; drag.y = p.y; vel.push([performance.now(), dx, dy]); if (vel.length > 8) vel.shift(); pan(dx, dy);
-    }
-  });
-  const up = e => {
-    if (!pts.delete(e.pointerId)) return;
-    if (pts.size < 2) pinch = null;
-    if (pts.size === 1) { const [[id, p]] = [...pts.entries()]; drag = {x: p.x, y: p.y, id}; vel = []; return; }
-    if (pts.size) return;
-    drag = null; layers.classList.remove('drag');
-    if (moved) glide();
-  };
-  // 고르기는 click 에서: pointerup 에서 하면 막 올라온 시트가 같은 손가락의 click 을 받아 엉뚱한 단추가 눌린다
-  layers.addEventListener('click', e => { if (moved) { moved = false; return; } const p = at(e), h = hit(p); if (h) select(h.id, {push: true, soft: !h.ref}); else tapEmpty(p); });
-  layers.addEventListener('pointerup', up); layers.addEventListener('pointercancel', up);
-  layers.addEventListener('pointerleave', () => hover(null));
-  /** 손을 뗀 뒤 미끄러지기 */
-  function glide() {
-    const now = performance.now(), r = vel.filter(v => now - v[0] < 90); if (reduce || r.length < 2) return;
-    const dt = Math.max(16, now - r[0][0]); let vx = r.reduce((a, v) => a + v[1], 0) / dt, vy = r.reduce((a, v) => a + v[2], 0) / dt, last = now;
-    if (Math.hypot(vx, vy) < .15) return;
-    const step = t => { const q = Math.min(40, t - last); last = t; pan(vx * q, vy * q); const f = Math.exp(-q / 320); vx *= f; vy *= f; fly = Math.hypot(vx, vy) > .02 ? requestAnimationFrame(step) : 0; };
-    fly = requestAnimationFrame(step);
-  }
-  function tapEmpty(p) {
-    const x = (p.x - view.x) / view.k, y = (p.y - view.y) / view.k, inn = b => b && x >= b.x && x <= b.x + b.w && y >= b.y && y <= b.y + b.h;
-    if (!chain && view.k < (page() ? .7 * pageK() : .4)) {    // 멀리서 빈 곳을 누르면 그 상자로 다가간다
-      if (mode === 'field') { const f = V.fields.find(q => inn(L.lanes[q.id])); if (f) { const v = viewRead(L.lanes[f.id], ...READ); v.y = p.y - y * v.k; flyTo(v, 520); return; } }
-      if (mode === 'unit') { const u = V.units.find(q => inn(L.units[q.code])); if (u) { goUnit(u.code, 520); return; } }
-    }
-    if (cur && !chain) deselect(true);
-  }
-  let hovKey = '';
-  function hover(p) {
-    const h = p && !morph ? hit(p) : null, key = h ? (h.ref ? h.ref.unit || h.ref.field : '') + '|' + h.id : ''; tipAt = p; layers.style.cursor = h ? 'pointer' : '';
-    if (key !== hovKey) { hovKey = key; hov = h; redraw(); } else if (h && (h.ref || view.k < .6)) redraw();
-  }
-  layers.addEventListener('wheel', e => {
-    e.preventDefault(); stop(); goneHint(); tipAt = null;
-    const u = e.deltaMode === 1 ? 18 : e.deltaMode === 2 ? 400 : 1, p = at(e);
-    if (e.ctrlKey || e.metaKey) zoomAt(Math.exp(-clamp(e.deltaY * u, -120, 120) * (Math.abs(e.deltaY * u) < 40 ? .012 : .004)), p.x, p.y);
-    else if (e.shiftKey && !e.deltaX) pan(-e.deltaY * u, 0); else pan(-e.deltaX * u, -e.deltaY * u);
-  }, {passive: false});
-  for (const t of ['gesturestart', 'gesturechange']) map.addEventListener(t, e => e.preventDefault());   // 사파리가 화면 전체를 키우지 않게
-  layers.addEventListener('dblclick', e => { const p = at(e); if (!hit(p)) zoomAt(1.6, p.x, p.y); });
-  layers.addEventListener('keydown', e => {
-    const q = {ArrowLeft: [110, 0], ArrowRight: [-110, 0], ArrowUp: [0, 110], ArrowDown: [0, -110], PageDown: [0, -.85 * area.h], PageUp: [0, .85 * area.h]}[e.key];
-    if (q) { stop(); pan(...q); } else if (e.key === '+' || e.key === '=') zoomAt(1.25, area.w / 2, area.h / 2); else if (e.key === '-') zoomAt(.8, area.w / 2, area.h / 2); else if (e.key === '0') overview(); else return;
-    e.preventDefault();
-  });
-  /** 전체 보기. 쪽지에서는 작게 보기 ↔ 원래 크기 */
-  const overview = () => !flow() ? flyTo(viewBox(L.bounds, 16), 600) : mode === 'sheet' ? flyTo(firstView(), 500) : zoomAt((view.k > pageK() * .8 ? kMin() : pageK()) / view.k, area.w / 2, area.h * .3);
-  $('zin').addEventListener('click', () => zoomAt(1.35, area.w / 2, area.h / 2));
-  $('zout').addEventListener('click', () => zoomAt(1 / 1.35, area.w / 2, area.h / 2));
-  $('zfit').addEventListener('click', overview);
-  // 작은 지도: 누르거나 끌면 그리로
-  let miniDown = false;
-  const miniGo = e => { const r = miniEl.getBoundingClientRect(), x = (e.clientX - r.left) / P.mini.k, y = (e.clientY - r.top) / P.mini.k; stop(); view.x = area.w / 2 - x * view.k; view.y = area.h / 2 - y * view.k; hold(view); touch(); };
-  miniEl.addEventListener('pointerdown', e => { miniDown = true; miniEl.setPointerCapture(e.pointerId); goneHint(); if (view.k < .3 && !flow()) view.k = .55; miniGo(e); });
-  miniEl.addEventListener('pointermove', e => { if (miniDown) miniGo(e); });
-  for (const t of ['pointerup', 'pointercancel']) miniEl.addEventListener(t, () => { miniDown = false; });
-  function buildMini() {
-    miniEl.hidden = !!chain || mode === 'sheet' || (page() && narrow.matches);
-    if (!miniEl.hidden) P.miniBuild(L, drawList, narrow.matches ? 116 : 190, narrow.matches ? 96 : 150);
-  }
-
-  // ───────── 바로 가기 단추(분야 · 영역) ─────────
-  function buildChips() {
-    const key = mode + subj + exam; if (key === chipKey) return; chipKey = key;
-    const big = b => `<button type="button" class="c${b.color}" data-big="${b.id}">${esc(b.name)}</button>`, field = f => `<button type="button" class="c0" data-field="${f.id}">${esc(f.name)}</button>`;
-    if (mode === 'field') chips.innerHTML = L.order.map(id => field(fieldById(id))).join('');
-    else if (subj !== 'A') chips.innerHTML = V.bigUnits.map(big).join('');
-    else if (mode === 'unit') chips.innerHTML = V.subjects.map(s => `<span class="fm-chg c${s.color}">${esc(s.name)}</span>` + V.bigUnits.filter(b => b.subject === s.id).map(big).join('')).join('');
-    else chips.innerHTML = V.fields.map(field).join('');
-    active = '';
-  }
-  chips.addEventListener('click', e => {
-    const b = e.target.closest('button'); if (!b) return; goneHint();
-    const go = () => b.dataset.field ? goField(b.dataset.field, 560) : goBig(b.dataset.big, 560);
-    if (chain) { chain = null; relayout({ms: 0, view: () => firstView()}); } finish(); forget(); go();
-  });
-  let whereT = 0, active = '';
-  function whereSoon() { if (!whereT) whereT = setTimeout(() => { whereT = 0; where(); }, 140); }
-  function where() {
-    if (!L || chain || morph) return;
-    const x = (area.w / 2 - view.x) / view.k, y = (Math.min(area.h * .4, 260) - view.y) / view.k; let id = '';
-    if (mode === 'field') { let bd = Infinity; for (const f of V.fields) { const b = L.lanes[f.id], d = Math.max(b.x - x, 0, x - b.x - b.w); if (d < bd) { bd = d; id = f.id; } } }
-    else if (mode === 'sheet') { id = (L.heads.filter(h => h.y <= y).pop() || L.heads[0]).id; if (subj !== 'A') id = IX.unitOf.get(id).big; }
-    else if (page()) id = (V.bigUnits.filter(b => L.bigs[b.id].y <= y).pop() || V.bigUnits[0]).id;
-    else { let bd = Infinity; for (const g of V.bigUnits) { const b = L.bigs[g.id], d = Math.hypot(Math.max(b.x - x, 0, x - b.x - b.w), Math.max(b.y - y, 0, y - b.y - b.h)); if (d < bd) { bd = d; id = g.id; } } }
-    if (id === active) return; active = id;
-    for (const b of chips.querySelectorAll('button')) {
-      const on = (b.dataset.field || b.dataset.big) === id; b.setAttribute('aria-current', String(on));
-      if (on) chips.scrollTo({left: b.offsetLeft - chips.clientWidth / 2 + b.offsetWidth / 2, behavior: reduce ? 'auto' : 'smooth'});
-    }
-  }
-  const HINT = {flow: '위아래로 넘겨 보기 · 공식을 누르면 유도 과정', map: matchMedia('(pointer: coarse)').matches ? '끌어서 이동 · 두 손가락으로 확대 · 공식을 누르면 유도 과정' : '끌거나 휠로 이동 · Ctrl+휠로 확대 · 공식을 누르면 유도 과정'};
-  function syncButtons() {
-    document.querySelectorAll('[data-mode]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.mode === mode)));
-    for (const b of tabs.children) { b.setAttribute('aria-pressed', String(b.dataset.subj === subj)); if (b.dataset.subj === 'X') b.hidden = !exam; }
-    const t = tabs.querySelector('[aria-pressed="true"]'); if (t && tabs.scrollWidth > tabs.clientWidth) tabs.scrollTo({left: t.offsetLeft - 20});
-    $('optName').textContent = MODE_NAME[mode]; $('hint').textContent = HINT[flow() ? 'flow' : 'map'];
-    $('examBtn').setAttribute('aria-checked', String(exam)); $('chainBar').hidden = !chain;
-    document.body.classList.toggle('is-sheet', mode === 'sheet' && !chain); document.body.classList.toggle('is-exam', exam); document.body.classList.toggle('is-page', page());
-    if (chain) $('chainName').textContent = `「${IX.byId.get(chain).name}」의 뿌리`;
-  }
-  const tabs = $('subjTabs'), opts = open => { document.body.classList.toggle('opts-open', open); $('optBtn').setAttribute('aria-expanded', String(open)); };
-  tabs.addEventListener('click', e => { const b = e.target.closest('[data-subj]'); if (b) { goneHint(); finish(); setSubj(b.dataset.subj); } });
-  document.querySelectorAll('[data-mode]').forEach(b => b.addEventListener('click', () => { opts(false); finish(); setMode(b.dataset.mode); }));
-  $('examBtn').addEventListener('click', () => { opts(false); finish(); setExam(!exam); });
-  $('optBtn').addEventListener('click', () => opts(!document.body.classList.contains('opts-open')));
-  document.addEventListener('pointerdown', e => { if (!e.target.closest('#opts, #optBtn')) opts(false); });
-  $('chainOut').addEventListener('click', () => { finish(); setChain(null); });
   let sayT = 0;
-  function say(t) { const s = $('say'); s.textContent = t; s.classList.add('on'); clearTimeout(sayT); sayT = setTimeout(() => s.classList.remove('on'), 2600); }
+  function say(t) { const e = $('say'); e.textContent = t; e.classList.add('on'); clearTimeout(sayT); sayT = setTimeout(() => e.classList.remove('on'), 2800); }
 
-  // ───────── 자세히 패널 ─────────
-  let katexJob = null, panelMode = null;
-  const needKatex = () => window.katex ? Promise.resolve() : katexJob || (katexJob = new Promise((ok, no) => { const s = document.createElement('script'); s.src = $('katexSrc').href; s.crossOrigin = 'anonymous'; s.onload = ok; s.onerror = no; document.head.appendChild(s); }));
-  const tex = (t, display) => { if (!window.katex) return '<span class="wait">…</span>'; try { return katex.renderToString(t, {throwOnError: false, displayMode: !!display, strict: 'ignore', output: 'html'}); } catch (e) { return esc(t); } };
-  const roleText = n => n.role === 'basis' ? `출발점 · ${n.basis.type}` : ROLE[n.role];
-  const closeBtn = '<button type="button" class="p-close" data-close aria-label="닫기"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg></button>';
-  function openPanel(m) { panelMode = m; panel.hidden = false; document.body.classList.add('panel-open'); $('outlineBtn').setAttribute('aria-expanded', String(m === 'outline')); }
-  function closePanel() { panel.hidden = true; panelMode = null; panel.classList.remove('full'); document.body.classList.remove('panel-open'); $('outlineBtn').setAttribute('aria-expanded', 'false'); }
-  function chip(id, extra, cls) {
-    const n = IX.byId.get(id); if (!n) return '';
-    const s = sidOf(id), other = cur && panelMode !== 'outline' && s !== sidOf(cur) ? `<em>${esc(subjById(s).short)}</em>` : '';      // 다른 과목의 공식이면 과목 이름을 붙인다
-    return `<button type="button" class="fm-chip ${n.role} c${all.get(id).c} ${cls || ''}" data-go="${esc(id)}"><i></i><span class="nm">${esc(n.name)}</span>${other}${extra ? `<small>${esc(extra)}</small>` : ''}</button>`;
-  }
-  function crumb(n) {
-    const u = IX.unitOf.get(n.unit), b = IX.bigOf.get(u.big), s = IX.subjOf.get(b.subject), f = fieldById(n.field), g = groupById(f.group), sep = '<span aria-hidden="true">›</span>';
-    const std = u.std ? `<span class="p-std">${u.std.map(x => `[${x}]`).join(' ')}</span>` : '';
-    const a = `<div class="p-crumb"><b class="c${s.color}">${esc(s.name)}</b>${sep}<span>${esc(b.name)}</span>${sep}<button type="button" data-fit-unit="${u.code}">${esc(u.name)}</button>${std}</div>`;
-    const c = `<div class="p-crumb"><span>${esc(g.name)}</span>${sep}<button type="button" data-fit-field="${f.id}">${esc(f.name)}</button></div>`;
-    return `<div class="p-crumbs">${a + c}</div>`;
-  }
-  function stepHtml(n, st, i) {
-    const uses = (st.uses || []).map(u => { const e = IX.inE.get(n.id).find(x => x.from === u); return chip(u, e ? D.kinds[e.kind] : '', 'up'); }).join('');
-    return `<li class="${i === n.steps.length - 1 ? 'done' : ''}">${st.tex ? `<div class="s-tex">${tex(st.tex, true)}</div>` : ''}<p class="s-say">${esc(st.say)}</p>${uses ? `<div class="s-uses">${uses}</div>` : ''}</li>`;
-  }
-  function stepsBlock(n) {
-    const t = n.steps.length, k = Math.min(reveal.get(n.id) || 1, t);
-    let h = `<ol class="p-steps" id="steps">${n.steps.slice(0, k).map((s, i) => stepHtml(n, s, i)).join('')}</ol><div class="p-more">`;
-    if (k < t) h += `<button type="button" class="btn go" data-next>다음 줄 펼치기 <span class="num">(${k}/${t})</span></button><button type="button" class="btn" data-all>모두 펼치기</button>`;
-    else if (t > 1) h += '<button type="button" class="btn" data-reset>처음부터 한 줄씩</button>';
-    return h + '</div>';
-  }
-  const SCOPE = {deep: '심화', out: '2022 밖'};
-  function showNode(id, keep) {
-    if (!window.katex) needKatex().then(() => { if (panelMode === 'node' && cur === id) showNode(id, true); }).catch(() => {});
-    const n = IX.byId.get(id), y = panelIn.scrollTop; panelMode = 'node';
-    let h = `<div class="p-top c${all.get(id).c}">${crumb(n)}${closeBtn}</div><div class="p-tags"><span class="p-role ${n.role}">${esc(roleText(n))}</span>`;
-    if (n.scope) h += `<span class="p-tag ${n.scope}">${SCOPE[n.scope]}</span>`;
-    h += `</div><h2>${esc(n.name)}</h2><div class="p-tex">${tex(n.tex, true)}</div>`;
-    if (n.forms) h += `<div class="p-forms">다른 꼴 ${n.forms.map(f => `<span class="f">${tex(f)}</span>`).join('')}</div>`;
-    if (n.scope) h += `<p class="p-why"><b>2022 개정에서는</b> ${esc(n.why || '성취기준에 따로 나오지 않거나 정성적으로만 다루는 내용이다. 유도를 잇거나 이해를 돕기 위해 심화로 두었다.')}</p>`;
-    if (n.exam) h += `<p class="p-why ex"><b>기출 소재</b> ${n.exam.map(x => `${x.slice(0, 4)}학년도 전공${x[4]}`).join(' · ')}</p>`;
-    if (n.role === 'basis') h += `<h3>출발점 <small>유도하지 않고 정하거나 실험으로 확인한 것</small></h3><div class="p-basis"><div><b>무엇을 정한 것인지</b>${esc(n.basis.what)}</div><div><b>무엇으로 확인하는지</b>${esc(n.basis.check)}</div></div>`;
-    else {
-      h += `<button type="button" class="btn p-chain" data-chain>${chain === id ? '지도로 돌아가기' : '이 공식의 뿌리만 모아 보기'}</button>`;
-      h += `<h3>유도 과정 <small>${n.steps.length}줄 · 칩을 누르면 그 공식으로</small></h3><div id="stepsWrap">${stepsBlock(n)}</div>`;
-      const roots = [...FG.ancestors(IX, id)].filter(a => IX.byId.get(a).role === 'basis');
-      h += `<h3>뿌리가 되는 출발점 <small>${roots.length}개</small></h3><div class="p-chips">${roots.map(r => chip(r, '', 'up')).join('')}</div>`;
-    }
-    if (n.calc) h += `<details class="p-calc"><summary>참고: 미적분으로 보면</summary>${n.calc.map(s => `<div class="s-tex">${tex(s.tex, true)}</div><p>${esc(s.say)}</p>`).join('')}</details>`;
-    if (n.note) h += `<p class="p-note">${esc(n.note)}</p>`;
-    const outs = IX.outE.get(id), hs = outs.filter(e => !IX.byId.get(e.to).ext), ex = outs.filter(e => IX.byId.get(e.to).ext);
-    if (hs.length) h += `<h3>이 공식에서 이어지는 것 <small>${hs.length}개</small></h3><div class="p-chips">${hs.map(e => chip(e.to, D.kinds[e.kind], 'down')).join('')}</div>`;
-    if (ex.length) h += `<h3>임용 물리로 이어지는 것 <small>${ex.length}개</small></h3><div class="p-chips">${ex.map(e => chip(e.to, D.kinds[e.kind], 'down')).join('')}</div>`;
-    if (n.concepts && n.concepts.length) h += `<h3>관련 개념 실험</h3><ul class="p-concepts">${n.concepts.map(cid => { const c = concepts.get(cid), name = c ? c.concept.split(':')[0] : cid; return built.has(cid) && c ? `<li><a href="../${c.unit_code}/${pad(c.no)}/"><span>${esc(name)}</span><em>실험 열기 →</em></a></li>` : `<li><span class="c"><span>${esc(name)}</span><em>준비 중</em></span></li>`; }).join('')}</ul>`;
-    panelIn.innerHTML = h; openPanel('node'); panelIn.scrollTop = keep ? y : 0;
-  }
-  const tiers = ns => [['출발점 (정의·법칙)', n => n.role === 'basis'], ['유도', n => n.role === 'derived'], ['응용', n => n.role === 'applied']].map(([t, f]) => { const r = ns.filter(f); return r.length ? `<div><h4>${t}</h4><div class="p-chips">${r.map(x => chip(x.id)).join('')}</div></div>` : ''; }).join('');
-  function showOutline() {
-    panelMode = 'outline';
-    const sec = (key, attr, name, sub, ns, about) => `<details class="o-unit"${cur && ns.some(n => n.id === cur) ? ' open' : ''}><summary><span>${esc(name)}${sub ? `<i>${esc(sub)}</i>` : ''}</span><small>${ns.length}</small><span class="go" data-fit-${attr}="${key}" role="button" tabindex="0">보기</span></summary><div class="o-list">${about ? `<p class="o-ab">${esc(about)}</p>` : ''}${tiers(ns)}</div></details>`;
-    const byField = mode === 'field' || (mode === 'sheet' && subj === 'A'), one = subj === 'A' ? null : V.subjects[0];
-    let h = `<div class="p-top"><div class="p-crumbs"><div class="p-crumb">목차 · ${byField ? (one ? esc(one.name) + ' · ' : '') + '분야 차례' : '2022 개정 과목 차례'}</div></div>${closeBtn}</div>`;
-    if (byField) for (const g of V.fieldGroups) h += `<div class="o-big"><h3>${esc(g.name)}</h3>${V.fields.filter(f => f.group === g.id).map(f => sec(f.id, 'field', f.name, '', V.nodes.filter(x => x.field === f.id), f.about)).join('')}</div>`;
-    else {
-      for (const s of D.subjects) {
-        h += `<section class="o-subj c${s.color}" data-s="${s.id}"><h2>${esc(s.name)} <small>${esc(s.kind)} · 공식 ${D.nodes.filter(n => sidOf(n.id) === s.id).length}개</small></h2>`;
-        for (const b of D.bigUnits.filter(x => x.subject === s.id)) {
-          h += `<div class="o-big"><h3>${esc(b.name)}</h3>`;
-          for (const u of D.units.filter(x => x.big === b.id)) { const ns = D.nodes.filter(x => x.unit === u.code), std = stdText(u); h += ns.length ? sec(u.code, 'unit', u.name, std, ns) : `<p class="o-none">${esc(u.name)} <i>${std}</i><br>${esc(u.note || '')}</p>`; }
-          h += '</div>';
-        }
-        h += '</section>';
-      }
-      h += '<p class="o-src">교육부 고시 제2022-33호 [별책 9] 과학과 교육과정</p>';
-    }
-    panelIn.innerHTML = h; openPanel('outline'); const at = one && !byField && panelIn.querySelector(`[data-s="${one.id}"]`); panelIn.scrollTop = at && one.id !== 'P' ? at.offsetTop - 60 : 0; area = visibleArea(); redraw();
-  }
-  panelIn.addEventListener('click', e => {
-    const t = e.target, go = t.closest('[data-go]');
-    if (go) { select(go.dataset.go, {push: true}); if (narrow.matches) panel.classList.remove('full'); return; }
-    if (t.closest('[data-close]')) { if (panelMode === 'node') deselect(true); else { closePanel(); area = visibleArea(); redraw(); } return; }
-    if (t.closest('[data-chain]')) { finish(); setChain(chain === cur ? null : cur); return; }
-    const u = t.closest('[data-fit-unit]'), f = t.closest('[data-fit-field]');
-    if (u || f) {
-      e.preventDefault(); finish(); if (narrow.matches) panel.classList.remove('full');
-      const inOutline = panelMode === 'outline', key = u ? u.dataset.fitUnit : f.dataset.fitField;
-      if (inOutline) forget();
-      if (u) {                                                // 그 성취기준이 있는 과목의 단원별로
-        const s = unitSid(key);
-        if (chain || mode !== 'unit' || (subj !== 'A' && subj !== s)) { chain = null; mode = 'unit'; if (subj !== 'A') useSubject(s); relayout({ms: 0, view: () => firstView()}); refreshPanel(); }
-        goUnit(key, 560);
-      } else {                                                // 그 분야의 레인으로. 고른 과목에 없는 분야면 전체로
-        const has = V.fields.some(q => q.id === key), ok = mode === 'field' || (mode === 'sheet' && subj === 'A');
-        if (chain || !ok || !has) { chain = null; if (!ok) mode = 'field'; if (!has) useSubject('A'); relayout({ms: 0, view: () => firstView()}); refreshPanel(); }
-        goField(key, 560);
-      }
-      store.set('m2', mode); store.set('s2', subj); return;
-    }
-    if (!cur) return;
-    const n = IX.byId.get(cur);
-    if (t.closest('[data-next]')) { reveal.set(cur, (reveal.get(cur) || 1) + 1); steps(n, true); } else if (t.closest('[data-all]')) { reveal.set(cur, n.steps.length); steps(n); } else if (t.closest('[data-reset]')) { reveal.set(cur, 1); steps(n); }
+  /* ───────── 막대 ───────── */
+  /* 좁은 화면에서는 과목 이름이 막대 아래로 내려온다. 막대는 위에 붙어 있고 과목은 함께 넘어간다 */
+  const slim = matchMedia('(max-width: 860px)'), seat = () => { const t = $('subj'); if (slim.matches) document.querySelector('main').prepend(t); else document.querySelector('.top strong').after(t); };
+  seat();
+  slim.addEventListener('change', seat);
+  $('subj').addEventListener('click', e => { const b = e.target.closest('[data-s]'); if (!b) return; if (b.dataset.s === S.s && !S.f) scrollTo({top: 0, behavior: reduced ? 'auto' : 'smooth'}); else go({s: b.dataset.s}); });
+  document.querySelectorAll('[data-m]').forEach(b => b.addEventListener('click', () => { const m = b.dataset.m; if (b.getAttribute('aria-pressed') !== 'true') go({m, u: S.s === 'A' ? '' : S.u}); }));
+  $('back').addEventListener('click', e => { if (S.f && !e.ctrlKey && !e.metaKey) { e.preventDefault(); toMap(); } });
+  document.addEventListener('click', e => {
+    if (e.ctrlKey || e.metaKey || e.shiftKey || e.button) return;
+    const a = e.target.closest('a[data-id], a[data-u], a[data-all]');
+    if (!a) return;
+    e.preventDefault();
+    if (a.dataset.all) { go({s: 'A', m: 'unit', near: a.dataset.all, pin: a.dataset.all}); return; }
+    if (outEl.contains(a) && innerWidth < 1000) outline(false);
+    if (a.dataset.id) open(a.dataset.id); else go({s: a.dataset.s, m: 'unit', u: a.dataset.u});
   });
-  panelIn.addEventListener('keydown', e => { if ((e.key === 'Enter' || e.key === ' ') && e.target.matches('.go[role="button"]')) { e.preventDefault(); e.target.click(); } });
-  function steps(n, scroll) {
-    $('stepsWrap').innerHTML = stepsBlock(n); if (!scroll) return;
-    const li = $('steps').lastElementChild, nx = panelIn.querySelector('[data-next]'); if (li) li.scrollIntoView({block: 'nearest', behavior: reduce ? 'auto' : 'smooth'}); if (nx) nx.focus({preventScroll: true});
-  }
-  $('outlineBtn').addEventListener('click', () => { if (panelMode === 'outline') { if (cur) showNode(cur); else { closePanel(); area = visibleArea(); redraw(); } } else showOutline(); });
-  (function grip() {
-    const g = $('grip'); let y0 = null;
-    g.addEventListener('pointerdown', e => { y0 = e.clientY; g.setPointerCapture(e.pointerId); });
-    g.addEventListener('pointerup', e => { if (y0 === null) return; const d = e.clientY - y0; y0 = null; if (Math.abs(d) < 6) panel.classList.toggle('full'); else if (d < -30) panel.classList.add('full'); else if (d > 40) { if (panel.classList.contains('full')) panel.classList.remove('full'); else if (panelMode === 'node') deselect(true); else { closePanel(); area = visibleArea(); redraw(); } } });
-  })();
 
-  // ───────── 찾기 ─────────
-  let hits = [], hitI = -1;
-  const shut = () => { results.hidden = true; qIn.setAttribute('aria-expanded', 'false'); };
-  async function showResults() {
-    const q = qIn.value.trim(); if (!q) { shut(); return; }
-    if (!window.katex) { await needKatex().catch(() => {}); if (qIn.value.trim() !== q) return; }
-    hits = FG.search(D, q, 14); hitI = hits.length ? 0 : -1;
-    results.innerHTML = hits.length ? hits.map((id, i) => { const n = IX.byId.get(id); return `<li role="option" id="r${i}" data-id="${esc(id)}" aria-selected="${!i}"><span class="r-name">${esc(n.name)}</span><span class="r-unit c${all.get(id).c}"><b>${esc(subjById(sidOf(id)).name)}</b></span><span class="r-tex">${tex(n.tex)}</span></li>`; }).join('')
-      : `<li class="r-none">찾는 공식이 없어요.${exam ? ' 다른 낱말로 찾아보세요.' : ' 대학 수준 공식이면 「임용」을 켜고 다시 찾아보세요.'}</li>`;
-    results.hidden = false; qIn.setAttribute('aria-expanded', 'true'); mark();
+  /* ── 목차: 글쇠와 화면 낭독기로 다니는 길 ── */
+  const outEl = $('outline');
+  function outline(on) {
+    outEl.hidden = !on;
+    $('outlineBtn').setAttribute('aria-expanded', String(on));
+    if (!on) return;
+    const role = {basis: ' (출발점)', derived: '', applied: ''};
+    outEl.innerHTML = `<div class="oh"><h2>목차</h2><button type="button" id="outClose">닫기</button></div>` + D.subjects.map(s => `<section><h3>${esc(s.name)}</h3>${D.bigUnits.filter(b => b.subject === s.id).map(b => `<h4>${esc(b.name)}</h4>${D.units.filter(u => u.big === b.id).map(u => {
+      const L = D.nodes.filter(n => n.unit === u.code);
+      return `<details${S.f && node(S.f).unit === u.code ? ' open' : ''}><summary>${esc(u.name)}</summary><p><a data-s="${s.id}" data-u="${u.code}" href="#s=${s.id}&m=u&u=${u.code}">지도에서 보기</a></p>${L.length ? `<ul>${L.map(n => `<li><a data-id="${esc(n.id)}" href="#f=${encodeURIComponent(n.id)}"${S.f === n.id ? ' aria-current="true"' : ''}>${esc(n.name)}<span class="sr">${role[n.role]}</span></a></li>`).join('')}</ul>` : `<p class="no">${esc(u.note || '')}</p>`}</details>`;
+    }).join('')}`).join('')}</section>`).join('') + '<p class="no">교육부 고시 제2022-33호 [별책 9] 과학과 교육과정의 차례예요.</p>';
+    $('outClose').onclick = () => { outline(false); $('outlineBtn').focus(); };
+    const cur = outEl.querySelector('[aria-current]') || outEl.querySelector('summary');
+    cur.focus();
+    if (S.f) cur.scrollIntoView({block: 'center'});
   }
-  function mark() { results.querySelectorAll('li[data-id]').forEach((li, i) => li.setAttribute('aria-selected', String(i === hitI))); if (hitI >= 0) { qIn.setAttribute('aria-activedescendant', 'r' + hitI); const li = $('r' + hitI); if (li) li.scrollIntoView({block: 'nearest'}); } else qIn.removeAttribute('aria-activedescendant'); }
-  function choose(id) { shut(); if (narrow.matches) qIn.blur(); finish(); select(id, {push: true}); }
-  qIn.addEventListener('input', showResults); qIn.addEventListener('focus', () => { needKatex().catch(() => {}); if (qIn.value.trim()) showResults(); });
+  $('outlineBtn').addEventListener('click', () => outline(outEl.hidden));
+
+  /* ── 찾기 ── */
+  const qIn = $('q'), results = $('results');
+  let hits = [], hitI = -1;
+  const shut = () => { results.hidden = true; qIn.setAttribute('aria-expanded', 'false'); qIn.removeAttribute('aria-activedescendant'); };
+  function showResults() {
+    const q = qIn.value.trim();
+    if (!q || !D) { shut(); return; }
+    hits = FG.search(D, q, 14);
+    hitI = hits.length ? 0 : -1;
+    results.innerHTML = hits.length ? hits.map((id, i) => { const n = node(id); return `<li role="option" id="r${i}" data-id="${esc(id)}" style="--c:${hue(id)[1]}"><i class="${n.role}"></i><b>${esc(n.name)}</b><small>${esc(subj(sidOf(id)).name)}</small><span data-one data-tex="${esc(n.tex)}"></span></li>`; }).join('')
+      : `<li class="none">찾는 공식이 없어요. ${S.x ? '다른 낱말로 찾아보세요.' : '대학 수준의 공식이면 임용 물리까지 켜고 찾아보세요.'}</li>`;
+    results.hidden = false;
+    qIn.setAttribute('aria-expanded', 'true');
+    FV.fill(results).catch(() => {});
+    mark();
+  }
+  function mark() {
+    [...results.children].forEach((li, i) => li.setAttribute('aria-selected', String(i === hitI)));
+    if (hitI < 0) return;
+    qIn.setAttribute('aria-activedescendant', 'r' + hitI);
+    results.children[hitI].scrollIntoView({block: 'nearest'});
+  }
+  const choose = id => { shut(); qIn.blur(); open(id); };
+  qIn.addEventListener('input', showResults);
+  qIn.addEventListener('focus', () => { if (qIn.value.trim()) showResults(); });
   qIn.addEventListener('keydown', e => {
     if ((e.key === 'ArrowDown' || e.key === 'ArrowUp') && hits.length) { hitI = (hitI + (e.key === 'ArrowDown' ? 1 : hits.length - 1)) % hits.length; mark(); e.preventDefault(); }
     else if (e.key === 'Enter' && hitI >= 0 && !results.hidden) { choose(hits[hitI]); e.preventDefault(); } else if (e.key === 'Escape') shut();
   });
   results.addEventListener('pointerdown', e => e.preventDefault());
   results.addEventListener('click', e => { const li = e.target.closest('li[data-id]'); if (li) choose(li.dataset.id); });
-  document.addEventListener('click', e => { if (!e.target.closest('.fm-search')) shut(); });
+  document.addEventListener('click', e => { if (!e.target.closest('.fd')) shut(); });
   document.addEventListener('keydown', e => {
-    if (e.key === '/' && document.activeElement !== qIn && !e.ctrlKey && !e.metaKey) { qIn.focus(); qIn.select(); e.preventDefault(); }
-    else if (e.key === 'Escape' && document.activeElement !== qIn) { if (chain) { finish(); setChain(null); } else if (panelMode === 'node') deselect(true); else if (panelMode) { closePanel(); area = visibleArea(); redraw(); } }
+    if (e.ctrlKey || e.metaKey || e.altKey) return;
+    if (e.key === '/' && document.activeElement !== qIn) { qIn.focus(); qIn.select(); e.preventDefault(); }
+    else if (e.key === 'Escape' && document.activeElement !== qIn) { if (!outEl.hidden) { outline(false); $('outlineBtn').focus(); } else if (S.f) toMap(); }
+    else if (S.f && (e.key === 'ArrowRight' || e.key === 'ArrowLeft') && !node(S.f).basis && document.activeElement !== qIn) { step(routes.k + (e.key === 'ArrowRight' ? 1 : -1)); }
   });
 
-  // ───────── 테마 · 주소 · 크기 ─────────
-  const retheme = () => { P.theme(); hovDrawn = null; if (L) buildMini(); redraw(); };
-  document.querySelectorAll('[data-theme-btn]').forEach(b => b.addEventListener('click', () => {
-    opts(false);
-    const r = document.documentElement, dark = r.dataset.theme === 'dark';
-    r.dataset.theme = dark ? 'light' : 'dark'; store.set('theme', r.dataset.theme); retheme();
-  }));
-  function readHash() {
-    const p = new URLSearchParams(location.hash.slice(1)), c = (p.get('c') || '').split(',').map(Number), s = p.get('s');
-    return {any: location.hash.length > 1, s: /^[PMEXA]$/.test(s || '') ? s : null, m: MODES[p.get('m')], x: p.has('x') ? p.get('x') === '1' : null, f: p.get('f'), u: p.get('u'), c: c.length === 3 && c.every(isFinite) && c[2] > 0 ? c : null};
-  }
-  let goal = '';                                              // 바로 가기로 찾아간 성취기준
-  /** 쪽지에서 지금 맨 위에 있는 성취기준 · 분야(맨 처음이면 빈 글자) */
-  function topKey() {
-    if (view.y > -70 * view.k) return '';
-    const y = (70 - view.y) / view.k;
-    if (mode === 'sheet') return (L.heads.filter(h => h.y <= y).pop() || L.heads[0]).id;
-    const up = V.units.filter(q => L.units[q.code].y <= y), top = Math.max(...up.map(q => L.units[q.code].y)), row = up.filter(q => L.units[q.code].y === top);      // 한 줄에 여럿이면 찾아간 것, 아니면 맨 왼쪽
-    return row.length ? (row.find(q => q.code === goal) || row[0]).code : '';
-  }
-  function hashStr() {
-    const q = [`s=${subj}`, `m=${KEY[mode]}`]; if (exam) q.push('x=1'); if (cur) q.push('f=' + encodeURIComponent(cur));
-    if (chain) return '#' + q.join('&');
-    if (!flow()) q.push(`c=${Math.round((area.w / 2 - view.x) / view.k)},${Math.round((area.h / 2 - view.y) / view.k)},${view.k.toFixed(3)}`);
-    else if (!cur && topKey()) q.push('u=' + topKey());       // 쪽지는 기기마다 자리가 달라 좌표 대신 단원을 적는다
-    return '#' + q.join('&');
-  }
-  /** 같은 기기에서 새로고침 · 뒤로 가기를 하면 그 자리 그대로(history.state) */
-  const stateNow = () => ({v: [view.x, view.y, view.k], w: L.bounds.w, h: L.bounds.h});
-  /** 창 크기가 바뀌면 쪽지를 새 폭으로 다시 놓는다. 보던 공식은 화면에서 같은 높이에 */
-  function refit() {
-    const id = cur || nearest(), y = id ? all.get(id).y * view.k + view.y : 0;
-    relayout({ms: 0, anchor: id, view: q => { const p = id && q.nodes[id], k = pageK(); return p && view.y < 0 ? {k, x: 0, y: clamp(y, 50, area.h * .7) - p.y * k} : firstView(); }});
-  }
-  let hashT = 0;
-  function hashSoon() { if (morph) return; clearTimeout(hashT); hashT = setTimeout(() => { try { history.replaceState(stateNow(), '', hashStr()); } catch (e) {} }, 400); }
-  function pushHash() { clearTimeout(hashT); try { history.pushState(null, '', hashStr()); } catch (e) {} }
-  /** 주소와 기록이 가리키는 자리 */
-  function viewFrom(h, st) {
-    if (st && st.v && Math.abs(st.w - L.bounds.w) < 1 && Math.abs(st.h - L.bounds.h) < 1) return {x: st.v[0], y: st.v[1], k: st.v[2]};
-    if (cur) return around(L, cur);
-    if (flow() && h.u) { goal = h.u; const b = mode === 'sheet' ? L.heads.find(q => q.id === h.u) : L.units[h.u]; if (b) return pageAt(b, 10); }
-    if (!flow() && h.c) { const k = clamp(h.c[2], kMin(), K_MAX); return {k, x: area.w / 2 - h.c[0] * k, y: area.h / 2 - h.c[1] * k}; }
-    return firstView();
-  }
-  /** 주소 → 과목 · 보기. 과목이 없는 예전 주소: 보기(m)가 있으면 전체, 공식(f)만 있으면 그 공식의 과목 */
-  function applyHash(h) {
-    mode = h.m || (h.any ? 'unit' : MODES[KEY[store.get('m2')]] || 'unit');
-    cur = h.f && IX.byId.has(h.f) ? h.f : null; sel = null; if (cur) pick(cur);
-    let s = h.s || (h.any ? (h.m ? 'A' : cur ? sidOf(cur) : 'P') : store.get('s2') || 'P');
-    if (cur && s !== 'A') s = sidOf(cur);
-    useSubject(s);
-  }
-  window.addEventListener('popstate', async e => {
-    const h = readHash(); finish(); chain = null;
-    if (h.x !== null || exam) await setExam(!!h.x, {quiet: true});
-    applyHash(h);
-    if (cur) showNode(cur); else closePanel();
-    relayout({ms: 420, view: () => viewFrom(h, e.state)});
-  });
+  /* 폭이 바뀌면 다시 놓는다. 읽던 단원은 그대로 */
   let sizeT = 0;
-  new ResizeObserver(() => {
-    P.resize(map.clientWidth, map.clientHeight); area = visibleArea(); if (!L) return; redraw(); clearTimeout(sizeT);
-    sizeT = setTimeout(() => { area = visibleArea(); if (flow()) refit(); else { buildMini(); hold(view); touch(); } }, 160);
-  }).observe(map);
+  addEventListener('resize', () => {
+    clearTimeout(sizeT);
+    sizeT = setTimeout(() => {
+      if (!D) return;
+      if (S.f) { if (Math.min(1440, inner(routeEl)) !== routes.W) { layRoute(); step(routes.k, true); } return; }
+      if (!isPage(S)) return;
+      const key = pageKey, u = S.u, e = u && $('u-' + u), y = e ? e.getBoundingClientRect().top : 0;
+      showPage();
+      if (pageKey !== key && u) { if (rest) rest(); if ($('u-' + u)) scrollBy(0, $('u-' + u).getBoundingClientRect().top - y); }
+    }, 120);
+  });
 
-  // ───────── 시작 ─────────
+  /* ───────── 시작 ───────── */
   async function start() {
-    const h = readHash();
-    const [d, g] = await Promise.all([getJSON('formulas.json'), getJSON('formulas.glyphs.json')]);
-    BASE = d; P.add(g); P.theme(); P.resize(map.clientWidth, map.clientHeight); area = visibleArea();
-    const fonts = P.loadFonts(g, d.nodes.map(n => n.name).join('') + JSON.stringify([d.units, d.fields, d.fieldGroups, d.bigUnits, d.subjects]) + '출발점유도응용정의법칙실험원리모형측정값심화임용물리기출회성취기준공식개대학수준');
-    const known = !h.f || d.nodes.some(n => n.id === h.f), wantX = h.x !== null ? h.x : h.any ? h.s === 'X' || !known : store.get('exam') === '1';
-    if (wantX) await loadExam().then(() => { exam = true; }).catch(() => {});
-    setData(); applyHash(h); await Promise.race([fonts, new Promise(r => setTimeout(r, 1500))]);
-    if (cur) { showNode(cur); area = visibleArea(); goneHint(); }
-    relayout({ms: 0, view: () => viewFrom(h, history.state)});
-    $('loading').remove(); fonts.then(() => { redraw(); }); setTimeout(goneHint, 9000);
-    window.__fm = {view, S: () => ({subj, mode, exam, chain, cur, n: drawList.length, L}), select, setSubj, setMode, setExam, setChain, all, P, redraw, D: () => D, flyTo, viewBox, area: () => area};   // 확인용
-    const later = window.requestIdleCallback || (f => setTimeout(f, 600));
-    later(() => { needKatex().catch(() => {}); Promise.all([getJSON('physics_concepts.json').catch(() => ({concepts: []})), getJSON('built.json').catch(() => ({built: []}))]).then(([c, b]) => { concepts = new Map(c.concepts.map(x => [x.id, x])); built = new Set(b.built); if (panelMode === 'node') showNode(cur, true); }); });
+    const [d, sizes, L] = await Promise.all([getJSON('../data/formulas.json'), getJSON('sizes.json'), getJSON('../data/labs.json')]);
+    BASE = d;
+    R = FN.ruler(sizes);
+    hues = Object.fromEntries(Object.entries(L.fields).map(([k, f]) => [k, f.c]));
+    tint = Object.fromEntries(Object.entries(L.fields).map(([k, f]) => [k, f.name]));
+    labs = new Map(L.labs.map(x => [x.id, x]));
+    const h = read(), known = !h.f || d.nodes.some(n => n.id === h.f);
+    if (h.x !== null ? h.x : h.any ? h.s === 'X' || !known : store.get('exam') === '1') await loadExam().then(() => { S.x = true; }).catch(() => {});
+    setData();
+    apply(h);
+    if ('scrollRestoration' in history) history.scrollRestoration = 'manual';
+    const st = history.state;
+    if (!st || st.i === undefined) history.replaceState({i: 0, m: S.f ? -1 : 0, y: 0}, '', location.hash || location.pathname);
+    lastI = at().i;
+    render();
+    land(st && st.y ? {y: st.y} : {});
+    window.__fm = {S, D: () => D, IX: () => IX, R, FN, go, open, step, plane: () => plane, net: () => net, idle: () => !rest && !(plane && plane.busy())};      // 확인용
   }
-  start().catch(err => { console.error(err); const l = $('loading'); if (l) l.textContent = '공식 지도를 불러오지 못했어요. 새로고침해 주세요.'; });
+  start().catch(err => { console.error(err); $('h1').textContent = '공식 지도를 불러오지 못했어요. 새로고침해 주세요.'; });
 })();

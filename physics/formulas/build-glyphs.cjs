@@ -1,15 +1,19 @@
-/* 공식 지도 — 카드 그림 미리 계산(개발용). 공식을 더하거나 고친 뒤 한 번 돌린다:  node physics/formulas/build-glyphs.cjs
-   지도는 캔버스에 그리므로 KaTeX 가 만든 글자·선·근호의 자리를 여기서 재어 둔다(화면에서는 KaTeX 를 돌리지 않아 빠르다).
-   data/formulas.json → data/formulas.glyphs.json,  data/formulas-exam.json → data/formulas-exam.glyphs.json
-   나오는 것: fonts[글꼴], paths[SVG 길], items{공식 id: {k: tex 지문, w,h: 카드 크기, n: 이름 줄, s: 수식 1em 의 px, tw,th: 수식 크기(em), t: 글자[글꼴,크기,x,y,글자], r: 선[x,y,w,h], p: 길[번호,자를 칸 x,y,w,h, 배율 x,y, 옮김 x,y]}}
-   크기는 모두 수식 왼쪽 위에서 잰 em. 필요한 것: npm install 한 katex, Playwright(크로미움), 구글 글꼴에 닿는 인터넷 */
+/* 공식 지도: 크기와 자리를 미리 재어 두는 도구(개발용). 공식을 더하거나 고친 뒤 한 번 돌린다:  node physics/formulas/build-glyphs.cjs   (크기만: … sizes, 「전체」 배치만: … whole)
+   만드는 것
+     physics/formulas/sizes.json                    이름 글자의 폭과 수식의 크기. 노선 배치(nets.js · whole.js)가 쓴다
+     physics/formulas/whole.json, whole-exam.json   「전체」 노선도의 배치(고교만, 임용까지)
+     physics/data/formulas.glyphs.json, formulas-exam.glyphs.json   「전체」는 캔버스에 그리므로 KaTeX 가 만든 글자 · 선 · 근호의 자리를 재어 둔다
+       fonts[글꼴], paths[SVG 길], items{공식 id: {k: tex 지문, t: 글자[글꼴,크기,x,y,글자], r: 선[x,y,w,h], p: 길[번호,자를 칸 x,y,w,h, 배율 x,y, 옮김 x,y]}}. 크기는 모두 수식 왼쪽 위에서 잰 em
+       (w, h, n, s, tw, th 가 남아 있는 파일은 예전 카드의 크기까지 적힌 것이다. 이제 쓰지 않는다)
+   필요한 것: npm install 한 katex, Playwright(크로미움), 구글 글꼴에 닿는 인터넷 */
 'use strict';
 const fs = require('fs'), path = require('path');
-const FG = require('./formulas-graph.js');
+const FG = require('./formulas-graph.js'), FN = require('./nets.js'), FW = require('./whole.js');
 const DATA = path.join(__dirname, '../data');
-const KATEX = path.dirname(require.resolve('katex/dist/katex.min.js', {paths: [path.join(__dirname, '../..')]}));
 
 async function main() {
+  if (process.argv.includes('whole')) return whole();
+  const KATEX = path.dirname(require.resolve('katex/dist/katex.min.js', {paths: [path.join(__dirname, '../..')]}));
   const {chromium} = require('playwright');
   const b = await chromium.launch();
   const p = await b.newPage();
@@ -20,7 +24,8 @@ async function main() {
     <style>body{margin:0;font-family:"Noto Sans KR",sans-serif}.k{position:absolute;left:0;top:0;font-size:100px;white-space:nowrap}.k .katex{font-size:1em}.k .katex-display{margin:0}
     .katex .hangul_fallback{font-family:"Noto Sans KR",sans-serif}</style></head><body></body></html>`, {waitUntil: 'networkidle'});
   await p.addScriptTag({path: path.join(KATEX, 'katex.min.js')});
-  for (const f of ['formulas', 'formulas-exam']) {
+  await sizes(p);
+  if (!process.argv.includes('sizes')) for (const f of ['formulas', 'formulas-exam']) {
     const D = JSON.parse(fs.readFileSync(path.join(DATA, f + '.json')));
     const list = D.nodes.map(n => ({id: n.id, name: n.name, tex: n.tex, k: FG.texKey(n)}));
     const out = await p.evaluate(extract, list);
@@ -30,12 +35,60 @@ async function main() {
     console.log(f, Object.keys(out.items).length, '개');
   }
   await b.close();
+  whole();
+}
+
+/* 노선 지도(nets.js)가 쓰는 크기: 이름 글자의 폭과, 수식을 줄로 나누는 방법마다의 크기(모두 1em 기준) → physics/formulas/sizes.json */
+async function sizes(p) {
+  const nodes = ['formulas', 'formulas-exam'].flatMap(f => JSON.parse(fs.readFileSync(path.join(DATA, f + '.json'))).nodes);
+  const chars = [...new Set(nodes.map(n => n.name).join(''))].filter(c => !/[가-힣]/.test(c)).sort().join('') + '가';
+  const out = await p.evaluate(measure, {chars, list: nodes.map(n => ({id: n.id, k: FG.texKey(n), o: FN.pieces(n.tex)}))});
+  const rows = o => Object.entries(o).map(([k, v]) => JSON.stringify(k) + ':' + JSON.stringify(v)).join(',\n');
+  fs.writeFileSync(path.join(__dirname, 'sizes.json'), `{"about":"physics/formulas/build-glyphs.cjs 가 만든 파일. 손으로 고치지 않는다. adv = 이름 글자의 폭(굵기 600, 400), tex = 공식마다 [지문, [나누는 방법, 폭, 줄마다 높이], …]","adv":${JSON.stringify(out.adv)},"tex":{\n${rows(out.tex)}\n}}\n`);
+  console.log('sizes', nodes.length, '개');
+}
+
+/* 「전체」 노선도의 배치(whole.js)를 미리 해 둔다 → physics/formulas/whole.json(고교), whole-exam.json(임용까지) */
+function whole() {
+  const [H, X] = ['formulas', 'formulas-exam'].map(f => JSON.parse(fs.readFileSync(path.join(DATA, f + '.json')))), sizes = JSON.parse(fs.readFileSync(path.join(__dirname, 'sizes.json')));
+  for (const [f, x] of [['whole', null], ['whole-exam', X]]) {
+    const D = FG.compose(H, x), J = FW.pack(D, FW.layout(D, sizes, FW.COLS)), rows = (o, q) => (Array.isArray(o) ? o.map(v => JSON.stringify(v)) : Object.entries(o).map(([k, v]) => JSON.stringify(k) + ':' + JSON.stringify(v))).join(q);
+    fs.writeFileSync(path.join(__dirname, f + '.json'), `{"about":"physics/formulas/build-glyphs.cjs 가 만든 파일. 손으로 고치지 않는다. 모양은 whole.js 의 pack()","w":${J.w},"h":${J.h},"bands":${JSON.stringify(J.bands)},"nodes":{\n${rows(J.nodes, ',\n')}\n},"lines":[\n${rows(J.lines, ',\n')}\n]}\n`);
+    console.log(f, D.nodes.length, '개', J.w + '×' + J.h);
+  }
 }
 
 /* 브라우저 안에서 돈다 */
+async function measure({chars, list}) {
+  await Promise.all(['400', '600'].map(w => document.fonts.load(w + ' 20px "Noto Sans KR"', chars)));
+  const cx = document.createElement('canvas').getContext('2d'), adv = {}, r2 = v => Math.round(v * 100) / 100, r3 = v => Math.round(v * 1000) / 1000;
+  for (const c of chars) adv[c] = [600, 400].map(w => { cx.font = w + ' 100px "Noto Sans KR"'; return r3(cx.measureText(c).width / 100); });
+  const seen = new Map();
+  for (const t of new Set(list.flatMap(x => x.o.flat()))) {
+    const d = document.createElement('div');
+    d.className = 'k';
+    d.innerHTML = katex.renderToString(t, {displayMode: true, output: 'html', strict: 'ignore', throwOnError: true});
+    document.body.appendChild(d);
+    seen.set(t, d);
+  }
+  void document.body.offsetWidth;
+  await document.fonts.ready;
+  for (const [t, d] of seen) { const q = [...d.querySelectorAll('.katex-html > .base')].map(e => e.getBoundingClientRect()); seen.set(t, [(Math.max(...q.map(r => r.right)) - Math.min(...q.map(r => r.left))) / 100, (Math.max(...q.map(r => r.bottom)) - Math.min(...q.map(r => r.top))) / 100]); d.remove(); }
+  const tex = {};
+  for (const x of list) {
+    const O = [];
+    x.o.forEach((parts, i) => {
+      const m = parts.map(t => seen.get(t)), w = Math.max(...m.map(q => q[0]));
+      /* 나누는 보람이 없거나 (폭이 거의 그대로) 「T」 처럼 한 글자만 남는 줄이 생기면 쓰지 않는다 */
+      if (O.length && (w > O[O.length - 1][1] * .86 || parts.some((t, j) => j < parts.length - 1 && /^=|^\\/.test(parts[j + 1]) && m[j][0] < 2.4))) return;
+      O.push([i, r2(w + .01), m.map(q => r2(q[1] + .005))]);
+    });
+    tex[x.id] = [x.k, ...O];
+  }
+  return {adv, tex};
+}
+
 async function extract(list) {
-  const NAME = '600 14.5px "Noto Sans KR"', EM = 17.3;           // 카드 이름 글꼴, 수식 1em(px)
-  const PAD = 15, W_MIN = 190, W_MAX = 400, NAME_MAX = 250, H_MAX = 130;
   const cx = document.createElement('canvas').getContext('2d');
   await Promise.all(['400', '600', '700'].map(w => document.fonts.load(w + ' 20px "Noto Sans KR"', list.map(x => x.name + x.tex).join(''))));
   const els = list.map(x => { const d = document.createElement('div'); d.className = 'k'; d.innerHTML = katex.renderToString(x.tex, {displayMode: true, output: 'html', strict: 'ignore', throwOnError: true}); document.body.appendChild(d); return d; });
@@ -44,19 +97,9 @@ async function extract(list) {
   const fonts = [], paths = [], items = {}, asc = {}, fallback = new Set();
   const idx = (a, v) => { let i = a.indexOf(v); if (i < 0) { i = a.length; a.push(v); } return i; };
   const r3 = v => { const q = Math.round(v * 1000) / 1000; return q === 0 ? 0 : q; };
-  const nameLines = (name, w) => {          // 낱말 단위로, 안 되면 글자 단위로 줄을 바꾼다
-    cx.font = NAME;
-    const out = []; let cur = '';
-    for (const word of name.split(' ')) {
-      const t = cur ? cur + ' ' + word : word;
-      if (cx.measureText(t).width <= w || !cur) cur = t; else { out.push(cur); cur = word; }
-    }
-    out.push(cur);
-    return out;
-  };
   list.forEach((x, li) => {
     const el = els[li], bases = [...el.querySelectorAll('.katex-html > .base, .katex-html .newline, .katex-html > .tag')].map(e => e.getBoundingClientRect());
-    const x0 = Math.min(...bases.map(r => r.left)), y0 = Math.min(...bases.map(r => r.top)), x1 = Math.max(...bases.map(r => r.right)), y1 = Math.max(...bases.map(r => r.bottom));
+    const x0 = Math.min(...bases.map(r => r.left)), y0 = Math.min(...bases.map(r => r.top));
     const X = v => r3((v - x0) / 100), Y = v => r3((v - y0) / 100), S = v => r3(v / 100);
     const t = [], r = [], pt = [];
     const walk = document.createTreeWalker(el, NodeFilter.SHOW_ELEMENT | NodeFilter.SHOW_TEXT);
@@ -84,14 +127,7 @@ async function extract(list) {
         if (bw && cs.borderBottomStyle !== 'none') { const q = n.getBoundingClientRect(); r.push([X(q.left), Y(q.bottom - bw), S(q.width), S(bw)]); }
       }
     }
-    // 카드 크기: 수식·이름 폭에 맞추고(190~400), 넘치면 수식을 줄인다
-    const tw = (x1 - x0) / 100, th = (y1 - y0) / 100;
-    cx.font = NAME;
-    const w = Math.round(Math.max(W_MIN, Math.min(W_MAX, Math.max(tw * EM, Math.min(cx.measureText(x.name).width + 1, NAME_MAX)) + 2 * PAD)));
-    const n = nameLines(x.name, w - 2 * PAD);
-    const top = 10 + 16 + 5 + n.length * 19.5 + 6, room = H_MAX - top - 11;
-    const s = Math.min(EM, (w - 2 * PAD) / tw, room / th);
-    items[x.id] = {k: x.k, w, h: Math.round(top + th * s + 11), n, s: +s.toFixed(2), tw: r3(tw), th: r3(th), t, r, p: pt};
+    items[x.id] = {k: x.k, t, r, p: pt};
   });
   els.forEach(e => e.remove());
   return {fonts, paths, items, fallback: [...fallback]};
