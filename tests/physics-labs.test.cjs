@@ -1,4 +1,4 @@
-// 물리 실험 목록(physics/data/labs.json)과 새 틀로 만든 실험의 짜임 확인: node --test tests/physics-labs.test.cjs
+// 물리 실험 목록(physics/data/labs.json)과 실험 페이지의 짜임 확인: node --test tests/physics-labs.test.cjs
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('fs');
@@ -91,11 +91,6 @@ test('카드 그림이 실험마다 하나씩 있다', () => {
   }
 });
 
-test('예전 틀의 분야 색이 목록과 같다', () => {
-  const css = text('kit/lab.css');
-  for (const [f, {c}] of Object.entries(fields)) assert.ok(css.includes(`[data-f="${f}"]{--f:${c[0]};--fl:${c[1]};--fb:${c[2]};--fp:${c[3]};`), f);
-});
-
 test('첫 화면의 장면과 공식 길은 있는 실험 · 있는 공식을 쓴다', () => {
   const s = text('home.js'), known = new Set(read('formulas.json').nodes.map(n => n.id));
   const part = (name, end) => { const a = s.indexOf(`const ${name} = `); assert.ok(a > 0, name); return s.slice(a, s.indexOf(end, a)); };
@@ -107,7 +102,7 @@ test('첫 화면의 장면과 공식 길은 있는 실험 · 있는 공식을 �
   for (const f of way) assert.ok(known.has(f), f);
 });
 
-/* ── 새 틀로 만든 실험 ── */
+/* ── 실험 페이지 ── */
 const str = (v, m, n) => (typeof v === 'function' ? v(m) : Array.isArray(v) ? v[n] : v);
 const clean = (t, where) => {
   assert.equal(typeof t, 'string', where);
