@@ -90,3 +90,21 @@ test('방출 순간(T = 출발 시각): 빛은 초신성에 있고, 그때 지�
     }
   }
 });
+
+test('단계 막대: 평균 = 출발한 곳이 더 먼 정도, 가속 시기엔 막대가 길어지고 감속 시기엔 짧아진다', async () => {
+  const { stretchSteps } = await import('../sims/redshift-lab/js/journey.js');
+  const steps = stretchSteps(11);
+  for (const s of steps) near(s.average, compare(s.z).distanceRatio - 1, 0.002);
+  near(steps[3].average, 0.088, 0.002);                       // 4단계 = 1.5배 = 3장면의 8.8%
+  assert.deepEqual(steps.map((s) => s.accel), [true, true, true, true, true, false, false, false, false, false, false]);
+  const longest = steps.reduce((a, b) => (b.extra > a.extra ? b : a));
+  assert.ok(longest.n === 5 || longest.n === 6, `가장 긴 막대 ${longest.n}`);
+  const peak = steps.reduce((a, b) => (b.average > a.average ? b : a));
+  assert.equal(peak.n, 8); near(peak.time, 86, 1.5);
+  near(steps[10].time, 103, 1.5); near(steps[10].extra, 0.024, 0.004);
+});
+
+test('출발한 곳 차이만 따진 등급(점선)은 z 1.26에서 +0.23등급: 0선과의 차이는 기준 우주 효과', () => {
+  near(compare(EQUAL_BRIGHTNESS_Z).distanceMag, 0.235, 0.01);
+  near(compare(EQUAL_BRIGHTNESS_Z).deltaMag, 0, 0.002);
+});
