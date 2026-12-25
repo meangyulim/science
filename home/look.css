@@ -1,0 +1,53 @@
+/* 첫 화면(index.html)과 학습지 화면(worksheets/index.html)이 함께 쓰는 색·글꼴·기본값.
+   색을 바꾸고 싶으면 여기만 고치면 두 화면이 같이 바뀐다. 실험(sims/)과 물리(physics/)는 이 파일을 쓰지 않는다.
+   고친 뒤에는 두 화면에서 부르는 주소 뒤의 ?v= 숫자를 하나 올린다 (안 그러면 폰이 옛 파일을 쓴다). */
+
+:root {
+  --sans: 'Noto Sans KR', 'Apple SD Gothic Neo', 'Malgun Gothic', system-ui, sans-serif;
+  --title: 'Black Han Sans', 'Noto Sans KR', 'Apple SD Gothic Neo', 'Malgun Gothic', system-ui, sans-serif;
+
+  --bg: #f3f4f6;            /* 바탕 */
+  --bg-press: #e6e9ee;      /* 바탕색 단추에 손을 올렸을 때 */
+  --paper: #fff;            /* 카드 */
+  --panel: #dfe7f4;         /* 시험 범위, 공지처럼 바탕을 깔아 묶는 곳 */
+  --line: #dde1e8;
+
+  --ink: #16213d;           /* 이름 */
+  --ink2: #3c4860;          /* 부제, 본문 */
+  --muted: #5b667d;         /* 설명 */
+
+  --solid: #1c2f57;         /* 남색 띠와 고른 단추 */
+  --solid-press: #263d6e;
+  --solid-text: #cdd8ee;    /* 남색 위의 작은 글자 */
+  --accent: #1f5fb4;        /* 단원 표시, 링크 */
+  --hot: #d2401a;           /* NEW 표시에만 */
+
+  --shadow: 0 1px 2px rgba(22, 33, 61, .08);
+  --lift: 0 8px 22px rgba(22, 33, 61, .13);
+  --r: 16px;
+}
+
+*, *::before, *::after { box-sizing: border-box; min-width: 0; }
+[hidden] { display: none !important; }
+
+html { line-height: 1.5; -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
+body { margin: 0; background: var(--bg); color: var(--ink); font-family: var(--sans); font-size: 16px; }
+h1, h2, h3, p, ul { margin: 0; padding: 0; font-size: inherit; font-weight: inherit; }
+ul { list-style: none; }
+button, input { font: inherit; color: inherit; }
+button { padding: 0; border: 0; background: none; cursor: pointer; }
+a { color: inherit; text-decoration: none; }
+small { font-size: inherit; }
+img, svg { display: block; max-width: 100%; }
+:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+
+/* 맨 위 제목. 글꼴을 못 받아 오면 다른 글꼴의 굵은 글자로 나온다 (굵기를 억지로 만들지는 않는다) */
+.title-font { font-family: var(--title); font-weight: 700; font-synthesis: none; }
+/* 로마 숫자는 교과서처럼 획 끝에 삐침이 있는 글자로 */
+.ro { font-family: Georgia, 'Times New Roman', 'Noto Serif', serif; font-weight: 700; letter-spacing: .02em; }
+/* 한 덩어리로 두고 줄을 바꾸지 않는 글 */
+.nb { white-space: nowrap; }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { transition: none !important; }
+}

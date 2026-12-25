@@ -4,231 +4,217 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
     <title>민규 선생님의 과학 실험실</title>
-    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- 글꼴은 화면을 그린 뒤에 받아 온다. 학교망에서 막혀도 화면이 비어 있지 않게 -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Black+Han+Sans&family=Noto+Sans+KR:wght@400;500;600;700&display=swap" media="print" onload="this.media='all'">
+    <link rel="stylesheet" href="home/look.css?v=1">
     <style>
-        @import url('https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@300;400;700&display=swap');
-        
-        html, body { 
-            font-family: 'Noto Sans KR', sans-serif; 
+        /* 첫 화면 모양. 색·글꼴·기본값은 home/look.css (학습지 화면과 함께 쓴다), 그림은 home/icons.js 에 있다.
+           바깥 CDN 없이 여기 규칙만으로 모양이 잡힌다 — 학교망에서 무엇이 막혀도 목록은 고를 수 있어야 한다. */
+        html, body {
+            position: fixed; width: 100%; height: 100%;
             overflow: hidden; /* 전체 페이지 스크롤 방지 */
-            position: fixed; 
-            width: 100%; 
-            height: 100%;
-            margin: 0;
-            padding: 0;
             overscroll-behavior: none;
-            background-color: #f8fafc; /* 연한 배경색 */
         }
 
         /* 메인 컨테이너 (홈 화면 및 시뮬레이션 화면을 담는 공간) */
-        .app-container {
-            display: flex;
-            flex-direction: column;
-            height: 100%;
-            width: 100%;
-        }
+        .app-container { display: flex; flex-direction: column; width: 100%; height: 100%; }
+        .view-area { flex: 1; position: relative; overflow: hidden; }
 
-        header {
-            height: 56px;
-            display: flex;
-            align-items: center;
-            justify-content: space-between;
-            padding: 0 16px;
-            background: #ffffff;
-            border-bottom: 1px solid #e2e8f0;
-            z-index: 50;
-            box-shadow: 0 1px 2px 0 rgba(0, 0, 0, 0.05);
+        /* 머리띠. 이름의 왼쪽 끝을 아래 목록의 왼쪽 끝과 맞춘다 */
+        #main-header {
+            flex: none; display: flex; align-items: center; justify-content: space-between; gap: 12px;
+            height: 60px; padding: 0 max(16px, calc((100% - 1024px) / 2));
+            background: var(--paper); border-bottom: 1px solid var(--line); z-index: 50;
         }
-
-        /* 화면 전환 영역 */
-        .view-area {
-            flex: 1;
-            position: relative;
-            overflow: hidden;
+        .brand { display: flex; align-items: center; gap: 9px; min-height: 44px; cursor: pointer; }
+        .brand svg { width: 30px; height: 30px; }
+        .brand h1 { font-size: 22px; line-height: 1; white-space: nowrap; }
+        .head-right { flex: none; display: flex; align-items: center; gap: 14px; }
+        .brand-count { font-size: 14px; color: var(--muted); white-space: nowrap; }
+        /* 물리 시뮬레이션(베타)은 따로 페이지 physics/ 로 간다 */
+        .physics-beta {
+            display: inline-flex; align-items: center; gap: 5px; min-height: 44px;
+            font-size: 15px; font-weight: 600; color: #985018; white-space: nowrap;
         }
+        .physics-beta svg { width: 20px; height: 20px; }
+        .physics-beta small { font-size: 13px; font-weight: 500; }
+        .physics-beta:hover { text-decoration: underline; text-underline-offset: 4px; }
 
         /* 홈 뷰 (카드 목록) */
         #home-view {
-            position: absolute;
-            inset: 0;
-            overflow-y: auto; /* 카드 목록이 많으면 내부 스크롤 허용 */
-            padding: 16px;
-            padding-bottom: 60px; /* 푸터 공간 확보 */
-            -webkit-overflow-scrolling: touch;
+            position: absolute; inset: 0; overflow-y: auto; /* 카드 목록이 많으면 내부 스크롤 허용 */
+            padding: 16px 16px 60px; -webkit-overflow-scrolling: touch;
         }
-
-        /* 시뮬레이션 뷰 */
-        #sim-view {
-            position: absolute;
-            inset: 0;
-            display: none;
-            flex-direction: column;
-            background-color: #ffffff;
-            overflow-y: auto; 
-    -webkit-overflow-scrolling: touch;
-        }
-
-        /* 시뮬레이션 내부 헤더 (뒤로가기 등) */
-        .sim-header {
-            display: flex;
-            align-items: center;
-            padding: 8px 16px;
-            background: #f1f5f9;
-            border-bottom: 1px solid #e2e8f0;
-            gap: 12px;
-        }
-
-        iframe { 
-            border: none; 
-            flex: 1;
-            width: 100%; 
-            height: 100%; 
-            display: block;
-        }
-
-        /* 하단 푸터 (방문자 카운터) */
-        footer {
-            height: 40px;
-            background: #ffffff;
-            border-top: 1px solid #e2e8f0;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            font-size: 12px;
-            z-index: 50;
-        }
-
-        /* --- 첫 화면 목록 ---
-           학교망에서 Tailwind CDN 이 막혀도 목록은 고를 수 있도록
-           첫 화면 모양은 Tailwind 클래스가 아니라 아래 규칙으로 직접 잡는다. */
-        .brand { display: flex; align-items: center; gap: 8px; cursor: pointer; }
-        .brand-icon { font-size: 20px; line-height: 1; }
-        .brand h1 { margin: 0; font-size: 16px; font-weight: 700; color: #4f46e5; }
-        .brand-count { font-size: 12px; color: #94a3b8; }
-        .head-right { display: flex; align-items: center; gap: 10px; }
-        /* 물리 시뮬레이션(베타)은 따로 페이지 physics/ 로 간다 */
-        .physics-beta {
-            display: inline-flex; align-items: center; gap: 4px;
-            padding: 5px 10px; border-radius: 999px;
-            border: 1px solid #ecc9ad; background: #fdf3ec; color: #a2531c;
-            font-size: 13px; font-weight: 700; text-decoration: none; white-space: nowrap;
-        }
-        .physics-beta:hover { background: #fae6d7; }
-        .physics-beta:active { transform: scale(.97); }
-        .physics-beta small {
-            font-size: 10px; font-weight: 700; letter-spacing: .02em;
-            padding: 1px 5px; border-radius: 999px; background: #a2531c; color: #fff;
-        }
-
         .home-wrap { max-width: 1024px; margin: 0 auto; }
 
+        /* 학습지 띠 */
         .ws-banner {
-            display: flex; align-items: center; gap: 12px;
-            margin: 4px 0 16px; padding: 12px 16px;
-            background: #eef2ff; border: 1px solid #c7d2fe; border-radius: 16px;
-            color: #3730a3; text-decoration: none;
+            position: relative; display: flex; align-items: center; gap: 14px; overflow: hidden;
+            min-height: 72px; margin: 2px 0 10px; padding: 8px 16px 8px 108px;
+            border-radius: 18px; background: var(--solid); color: #fff; transition: background .15s;
         }
-        .ws-banner:active { transform: scale(.99); }
-        .ws-banner-icon { font-size: 24px; line-height: 1; }
-        .ws-banner-text { flex: 1; min-width: 0; display: flex; flex-direction: column; }
-        .ws-banner-text b { font-size: 15px; }
-        .ws-banner-text span { font-size: 12px; color: #6366f1; }
-        .ws-banner-go { font-size: 13px; font-weight: 700; white-space: nowrap; }
+        .ws-banner:hover { background: var(--solid-press); }
+        .ws-banner-icon { position: absolute; left: 14px; bottom: 0; width: 80px; height: 63px; transition: transform .2s; }
+        .ws-banner:hover .ws-banner-icon { transform: translateY(-3px); }
+        .ws-banner-text { flex: 1; display: flex; flex-direction: column; gap: 1px; word-break: keep-all; }
+        .ws-banner-text b { font-size: 19px; font-weight: 700; line-height: 1.35; }
+        .ws-banner-text span { font-size: 14px; color: var(--solid-text); }
+        .ws-banner-go {
+            flex: none; padding: 0 16px; border-radius: 10px; background: #fff; color: var(--solid);
+            font-size: 15px; font-weight: 700; line-height: 40px; white-space: nowrap;
+        }
 
         /* 검색창과 분류 탭은 목록을 내려도 위에 붙어 있다 */
         .toolbar {
-            position: sticky; top: -16px; z-index: 5;
-            margin: 0 -16px; padding: 12px 16px 10px;
-            background: rgba(248, 250, 252, .94);
-            backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px);
+            position: sticky; top: -16px; z-index: 5; margin: 0 -16px; padding: 10px 16px;
+            background: rgba(243, 244, 246, .94);
+            -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px);
         }
         .search { position: relative; }
         .search svg {
-            position: absolute; left: 12px; top: 50%; width: 18px; height: 18px;
-            transform: translateY(-50%); color: #94a3b8; pointer-events: none;
+            position: absolute; left: 15px; top: 50%; width: 20px; height: 20px;
+            transform: translateY(-50%); color: var(--muted); pointer-events: none;
         }
         .search input {
-            width: 100%; box-sizing: border-box; height: 42px; padding: 0 12px 0 38px;
-            border: 1px solid #e2e8f0; border-radius: 12px; background: #fff;
-            font: inherit; font-size: 16px; /* 16px 미만이면 iOS 가 화면을 확대한다 */
-            color: #1e293b; outline: none;
+            width: 100%; height: 46px; padding: 0 14px 0 45px;
+            border: 1px solid var(--line); border-radius: 12px; background: var(--paper);
+            font-size: 16px; /* 16px 미만이면 iOS 가 화면을 확대한다 */
+            outline: none; -webkit-appearance: none; appearance: none;
         }
-        .search input:focus { border-color: #818cf8; box-shadow: 0 0 0 3px #e0e7ff; }
-        .chips { display: flex; gap: 6px; margin-top: 10px; overflow-x: auto; }
+        .search input::placeholder { color: var(--muted); opacity: 1; }
+        .search input:focus { border-color: var(--accent); box-shadow: 0 0 0 3px rgba(31, 95, 180, .22); }
+        .chips { display: flex; gap: 8px; margin: 8px -16px -4px; padding: 4px 16px; overflow-x: auto; }
         .chip {
-            flex: none; padding: 7px 13px; border-radius: 999px;
-            border: 1px solid #e2e8f0; background: #fff; color: #475569;
-            font: inherit; font-size: 13px; font-weight: 700; cursor: pointer; white-space: nowrap;
+            position: relative; flex: none; display: inline-flex; align-items: center; gap: 6px;
+            height: 40px; padding: 0 14px; border: 1px solid var(--line); border-radius: 11px;
+            background: var(--paper); color: var(--ink2); font-size: 15px; font-weight: 500; white-space: nowrap;
+            transition: background .15s, color .15s, border-color .15s;
         }
-        .chip small { font-weight: 400; color: #94a3b8; margin-left: 3px; }
-        .chip[aria-selected="true"] { background: #4f46e5; border-color: #4f46e5; color: #fff; }
-        .chip[aria-selected="true"] small { color: #c7d2fe; }
+        .chip::after { content: ''; position: absolute; inset: -4px 0; } /* 눌리는 자리는 48px 까지 넓힌다 */
+        .chip svg { width: 19px; height: 19px; color: var(--solid); }
+        .chip small { font-size: inherit; font-weight: 400; color: var(--muted); }
+        .chip:hover { border-color: #b4bdcc; }
+        .chip[aria-selected="true"] { background: var(--solid); border-color: var(--solid); color: #fff; font-weight: 600; }
+        .chip[aria-selected="true"] small { color: var(--solid-text); }
+        .chip[aria-selected="true"] svg { color: #fff; }
+        /* 과목이 아닌 탭(활동 수업)은 금을 긋고 떼어 놓는다 */
+        .chip-apart { margin-left: 13px; }
+        .chip-apart::before { content: ''; position: absolute; left: -12px; top: 8px; bottom: 8px; width: 1px; background: #c3cad6; }
 
-        .section { margin-top: 14px; }
-        .section-head {
-            display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 6px;
-            margin: 0 4px 8px; font-size: 14px; font-weight: 700; color: #334155;
-        }
-        /* 폰에서 제목 끝 글자만 다음 줄로 밀리지 않게: 제목은 한 줄, 설명은 통째로 아랫줄로 */
-        .section-title { white-space: nowrap; }
-        .section-head small { font-weight: 400; color: #94a3b8; font-size: 12px; }
-        .grid { display: grid; grid-template-columns: 1fr; gap: 8px; }
-        @media (min-width: 640px)  { .grid { grid-template-columns: repeat(2, 1fr); } }
-        @media (min-width: 1000px) { .grid { grid-template-columns: repeat(3, 1fr); } }
+        /* 과목마다 한 묶음 */
+        .section { margin-top: 28px; }
+        .section-head { display: flex; flex-wrap: wrap; align-items: baseline; gap: 3px 8px; margin: 0 0 10px; word-break: keep-all; }
+        .section-title { font-size: 19px; font-weight: 700; line-height: 1.4; }
+        .section-title svg { display: inline-block; width: 24px; height: 24px; margin-right: 7px; vertical-align: -5px; color: var(--solid); }
+        .section-count { font-size: 16px; font-weight: 500; color: var(--accent); }
+        .section-note { font-size: 14px; color: var(--muted); }
+        /* 시험 범위 묶음은 바탕을 깔아 눈에 띄게 */
+        .section-class { margin: 8px -8px 0; padding: 13px 8px 8px; border-radius: 22px; background: var(--panel); }
+        .section-class .section-head { margin: 0 6px 10px; }
+        .section-class .section-note { color: var(--ink2); }
+        .grid { display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; }
+        @media (min-width: 640px)  { .grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 9px; } }
+        @media (min-width: 1000px) { .grid { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
 
         .card {
-            display: flex; align-items: center; gap: 12px; padding: 12px;
-            background: #fff; border: 1px solid #e2e8f0; border-radius: 14px;
-            cursor: pointer; text-align: left; font: inherit; color: inherit; width: 100%;
-            transition: box-shadow .15s, transform .15s, border-color .15s;
+            display: flex; align-items: flex-start; gap: 13px; width: 100%; padding: 12px 13px;
+            border-radius: var(--r); background: var(--paper); box-shadow: var(--shadow);
+            text-align: left; word-break: keep-all; transition: box-shadow .18s, transform .18s;
         }
-        .card:hover { border-color: #cbd5e1; box-shadow: 0 4px 12px rgba(15, 23, 42, .06); }
-        .card:active { transform: scale(.98); }
-        .card:focus-visible { outline: 3px solid #a5b4fc; outline-offset: 2px; }
-        .card-icon {
-            flex: none; width: 44px; height: 44px; border-radius: 12px;
-            display: grid; place-items: center; font-size: 24px; line-height: 1;
+        .card:active { transform: scale(.985); }
+        .card-icon { flex: none; width: 58px; height: 58px; overflow: hidden; border-radius: 15px; }
+        .card-icon svg { width: 100%; height: 100%; transition: transform .25s; }
+        /* 아직 그림을 안 그린 실험은 과목 표시가 대신 나온다 */
+        .card-icon-plain { display: grid; place-items: center; background: var(--panel); color: var(--solid); }
+        .card-icon-plain svg { width: 30px; height: 30px; }
+        @media (hover: hover) {
+            .card:hover { box-shadow: var(--lift); transform: translateY(-2px); }
+            .card:hover .card-icon svg { transform: scale(1.06); }
         }
-        .card-text { flex: 1; min-width: 0; }
-        .card-name {
-            display: block; font-size: 14.5px; font-weight: 700; color: #1e293b;
-            line-height: 1.35; word-break: keep-all;
+        .card-text { flex: 1; }
+        /* 첫 줄: 이름 | 폰으로 | 단원.  둘째 줄: 부제 */
+        .card-name { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; align-items: start; line-height: 22px; }
+        .name-main { grid-area: 1 / 1; font-size: 16px; font-weight: 700; }
+        .name-sub { grid-area: 2 / 1 / 3 / -1; margin-top: 1px; font-size: 14px; line-height: 1.45; color: var(--ink2); }
+        .card-desc { display: block; margin-top: 3px; font-size: 13px; line-height: 1.45; color: var(--muted); }
+        .badge-phone, .badge-tag { margin-left: 8px; font-size: 13px; color: var(--accent); white-space: nowrap; }
+        .badge-phone { grid-area: 1 / 2; display: inline-flex; align-items: center; gap: 1px; font-weight: 500; }
+        .badge-phone svg { width: 16px; height: 16px; }
+        .badge-tag { grid-area: 1 / 3; font-weight: 600; font-variant-numeric: tabular-nums; }
+        /* NEW 는 이름 끝에 붙는 빨간 N. 화면을 읽어 주는 기능은 그대로 'NEW' 로 읽는다 */
+        .badge-new {
+            position: relative; display: inline-block; width: 17px; height: 17px; margin-left: 5px; overflow: hidden;
+            border-radius: 50%; background: var(--hot); font-size: 0; vertical-align: -3px;
         }
-        .card-desc {
-            display: block; margin-top: 2px; font-size: 12.5px; color: #64748b;
-            line-height: 1.4; word-break: keep-all;
+        .badge-new::after {
+            content: 'N'; content: 'N' / '';
+            position: absolute; inset: 0; display: grid; place-items: center;
+            color: #fff; font: 700 11px/1 var(--sans);
         }
-        .card-arrow { flex: none; color: #cbd5e1; font-size: 18px; }
-        .badge {
-            display: inline-block; margin-left: 5px; padding: 1px 6px; border-radius: 999px;
-            font-size: 10px; font-weight: 700; vertical-align: 2px; letter-spacing: .02em;
-        }
-        .badges { white-space: nowrap; }  /* 소단원 번호와 NEW 가 서로 떨어지지 않게 */
-        .badge-new { background: #4f46e5; color: #fff; }
-        .badge-phone { background: #fef3c7; color: #92400e; }
-        .badge-tag { background: #e0e7ff; color: #3730a3; }
 
-        /* 시험 범위 묶음은 바탕을 깔아 눈에 띄게 */
-        .section-class {
-            margin: 14px -4px 0; padding: 12px 4px 4px;
-            background: #eef2ff; border-radius: 18px;
+        .empty { margin: 40px 0; text-align: center; color: var(--ink2); word-break: keep-all; text-wrap: balance; }
+
+        /* 시뮬레이션 뷰 */
+        #sim-view {
+            position: absolute; inset: 0; display: none; flex-direction: column; overflow-y: auto;
+            background: #fff; -webkit-overflow-scrolling: touch;
         }
-        .section-class .section-head { color: #3730a3; margin-left: 8px; }
-        .section-class .section-head small { color: #6366f1; }
-        .section-class .grid { padding: 0 4px 4px; }
+        /* 시뮬레이션 내부 헤더 (뒤로가기 등) */
+        .sim-header {
+            flex: none; display: flex; align-items: center; gap: 12px; height: 52px; padding: 0 16px;
+            background: var(--paper); border-bottom: 1px solid var(--line);
+        }
+        .back {
+            flex: none; display: inline-flex; align-items: center; gap: 6px; height: 44px; padding: 0 14px 0 11px;
+            border-radius: 11px; background: var(--bg); font-size: 15px; font-weight: 600;
+        }
+        .back:hover { background: var(--bg-press); }
+        .back svg { width: 18px; height: 18px; }
+        #current-sim-title {
+            flex: 1; padding-right: 112px; /* 왼쪽 단추만큼 비워 제목을 가운데에 둔다 */
+            overflow: hidden; text-align: center; text-overflow: ellipsis; white-space: nowrap;
+        }
+        #current-sim-title .name-sub { font-size: 15px; }
+        #current-sim-title .dot { color: #8791a5; }
+        iframe { flex: 1; display: block; width: 100%; height: 100%; border: none; }
 
-        /* 분류마다 아이콘 바탕색 */
-        .cat-activity .card-icon { background: #dcfce7; }
-        .cat-geo   .card-icon { background: #fef3c7; }
-        .cat-air   .card-icon { background: #e0f2fe; }
-        .cat-space .card-icon { background: #ede9fe; }
-        .cat-etc   .card-icon { background: #f1f5f9; }
-
-        .empty { margin: 32px 0; text-align: center; font-size: 14px; color: #94a3b8; }
+        /* 하단 푸터 (방문자 카운터) */
+        #main-footer {
+            flex: none; display: flex; align-items: center; justify-content: center; height: 40px;
+            background: var(--paper); border-top: 1px solid var(--line); z-index: 50; font-size: 13px; color: var(--muted);
+        }
 
         /* 스크롤바 숨기기 (선택사항) */
         .no-scrollbar::-webkit-scrollbar { display: none; }
         .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+
+        @media (min-width: 1080px) {
+            .section-class { margin: 8px -12px 0; padding: 14px 12px 12px; border-radius: 24px; }
+            .section-class .section-head { margin: 0 3px 10px; }
+        }
+        @media (max-width: 900px) {
+            .chips { gap: 6px; }
+            .chip { gap: 5px; padding: 0 11px; font-size: 14px; }
+            .chip svg { width: 17px; height: 17px; }
+        }
+        @media (max-width: 639px) {
+            #current-sim-title { padding-right: 0; text-align: left; }
+        }
+        @media (max-width: 400px) {
+            .brand { gap: 7px; }
+            .brand h1 { font-size: 20px; }
+            .brand svg { width: 26px; height: 26px; }
+            .head-right { gap: 10px; }
+        }
+        @media (max-width: 374px) { /* 아주 좁은 폰: 글이 낱말 중간에서 꺾이지 않게 그림과 여백을 줄인다 */
+            .brand-count { display: none; }
+            .ws-banner { gap: 8px; padding: 8px 12px 8px 90px; }
+            .ws-banner-icon { left: 10px; width: 72px; height: 57px; }
+            .ws-banner-text b { font-size: 18px; }
+            .ws-banner-go { padding: 0 13px; }
+        }
     </style>
 </head>
 <body>
@@ -236,12 +222,12 @@
     <div class="app-container">
         <header id="main-header">
             <div class="brand" onclick="goHome()">
-                <span class="brand-icon">🔬</span>
-                <h1>민규쌤의 과학 실험실</h1>
+                <svg viewBox="0 0 32 32" aria-hidden="true"><path d="M15.8 11.6a8.8 8.8 0 0 1 3.9 14.5" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round"/><path d="M5 27.7h22" stroke="currentColor" stroke-width="3.2" stroke-linecap="round"/><path d="M6.7 21.3h9.6" stroke="#ff9f1c" stroke-width="3" stroke-linecap="round"/><g transform="rotate(24 13 11)"><rect x="9" y="4.5" width="8" height="12" rx="1.8" fill="currentColor"/><rect x="10.2" y="1.3" width="5.6" height="4" rx="1.3" fill="#ff9f1c"/><rect x="11" y="16.2" width="4" height="3" rx="1" fill="currentColor"/></g></svg>
+                <h1 class="title-font">민규쌤의 과학 실험실</h1>
             </div>
             <div class="head-right">
                 <span class="brand-count" id="sim-count"></span>
-                <a class="physics-beta" href="physics/" title="물리 시뮬레이션 (베타)">🧲 물리 <small>β</small></a>
+                <a class="physics-beta" href="physics/" title="물리 시뮬레이션 (베타)"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h5v8a3 3 0 0 0 6 0V4h5v8a8 8 0 0 1-16 0z" fill="currentColor"/><path d="M4 4h5v3.6H4zM15 4h5v3.6h-5z" fill="#e3c3a6"/></svg>물리 <small>β</small></a>
             </div>
         </header>
 
@@ -249,7 +235,7 @@
             <main id="home-view" class="no-scrollbar">
                 <div class="home-wrap">
                     <a class="ws-banner" href="#worksheets">
-                        <span class="ws-banner-icon">📄</span>
+                        <svg class="ws-banner-icon" viewBox="0 0 84 66" aria-hidden="true"><g transform="rotate(8 52 40)"><rect x="33" y="10" width="38" height="58" rx="3" fill="#9dbbe4"/></g><g transform="rotate(-6 34 42)"><rect x="14" y="8" width="40" height="62" rx="3" fill="#fff"/><rect x="19" y="14" width="19" height="4.5" rx="1.5" fill="#1c2f57"/><circle cx="45.5" cy="29.5" r="5" fill="#ffb52e"/><path d="M19 26h15M19 32h15M19 40.5h30M19 47h30M19 53.5h24" stroke="#c3cede" stroke-width="2.4" stroke-linecap="round"/></g><g transform="rotate(34 66 34)"><path d="M62 12h8v32l-4 8-4-8z" fill="#ffc53a"/><path d="M62 12h4v35.5l-4-3.5z" fill="#ffdb7d"/><path d="M62 44h8l-4 8z" fill="#f7dfb5"/><path d="M64.6 49.2 66 52l1.4-2.8z" fill="#1c2f57"/><path d="M62 12h8V9.8A2.8 2.8 0 0 0 67.2 7h-2.4A2.8 2.8 0 0 0 62 9.8z" fill="#ee6a4e"/></g></svg>
                         <span class="ws-banner-text">
                             <b>학습지 내려받기</b>
                             <span>수업 학습지 PDF와 공지</span>
@@ -271,28 +257,22 @@
             </main>
 
             <main id="sim-view">
-                <div class="sim-header shadow-sm">
-                    <button onclick="goHome()" class="flex items-center px-3 py-1.5 bg-white text-slate-700 text-sm font-semibold rounded shadow-sm border border-slate-200 active:bg-slate-50 active:scale-95 transition-all">
-                        <svg xmlns="http://www.w3.org/2000/svg" class="h-4 w-4 mr-1" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
-                            <path stroke-linecap="round" stroke-linejoin="round" d="M10 19l-7-7m0 0l7-7m-7 7h18" />
-                        </svg>
-                        목록으로
+                <div class="sim-header">
+                    <button type="button" class="back" onclick="goHome()">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M10 19l-7-7m0 0l7-7m-7 7h18"/></svg>목록으로
                     </button>
-                    <h3 id="current-sim-title" class="font-bold text-slate-800 text-sm truncate flex-1 text-center pr-10">
-                        시뮬레이션 제목
-                    </h3>
+                    <h3 id="current-sim-title">시뮬레이션 제목</h3>
                 </div>
                 <iframe id="sim-viewer" src="about:blank" allow="autoplay; fullscreen; geolocation; screen-wake-lock; camera; accelerometer; gyroscope; magnetometer" scrolling="auto"></iframe>
             </main>
         </div>
 
         <footer id="main-footer">
-            <div class="flex items-center text-slate-500 gap-2">
-                <img src="https://api.visitorbadge.io/api/visitors?path=mingyu-science.github.io&label=방문자수&labelColor=%231e293b&countColor=%234f46e5&style=flat" alt="방문자 카운터">
-            </div>
+            <img src="https://api.visitorbadge.io/api/visitors?path=mingyu-science.github.io&label=방문자수&labelColor=%235b667d&countColor=%231c2f57&style=flat" alt="방문자 카운터">
         </footer>
     </div>
 
+    <script src="home/icons.js?v=1"></script>
     <script>
         // 학습지는 카드 목록과 따로 맨 위 띠로 보여 준다.
         // 주소는 예전처럼 #worksheets 로 열린다.
@@ -325,20 +305,71 @@
             ]
         };
 
-        // 분류 — 탭과 목록의 묶음이 이 순서로 나온다.
-        const categories = [
-            { id: 'activity', name: '활동 수업', icon: '🏃' },
-            { id: 'geo',   name: '지질·고체지구', icon: '⛰️' },
-            { id: 'air',   name: '대기·해양',     icon: '🌦️' },
-            { id: 'space', name: '천체·우주',     icon: '🪐' },
-            { id: 'etc',   name: '그 밖의 것',    icon: '🧩' }
+        // 2022 개정 교육과정(교육부 고시 제2022-33호 [별책 9])의 과목 — 탭과 목록의 묶음이 이 순서로 나온다.
+        //   units: 과목의 단원 이름. 적은 순서가 Ⅰ, Ⅱ, Ⅲ 이다.
+        //   items: 아래 simulations 의 id 를 단원 순서대로 적는다. tag 는 카드 오른쪽 위의 단원 표시.
+        //          행성우주과학은 학습지와 같은 소단원 번호(Ⅱ-01)까지, 다른 과목은 단원(Ⅱ)까지만 적는다.
+        //          줄 끝의 번호는 그 실험이 다루는 성취기준이다.
+        //   어디에도 안 적은 시뮬레이션은 저절로 '그 밖의 것' 끝에 붙는다.
+        const subjects = [
+            {
+                id: 'earth', name: '지구과학',
+                units: ['대기와 해양의 상호작용', '지구의 역사와 한반도의 암석', '태양계 천체와 별과 우주의 진화'],
+                items: [
+                    { id: 'cyclone', tag: 'Ⅰ' },                    // 12지구01-03
+                    { id: 'wind', tag: 'Ⅰ' },                       // 12지구01-03
+                    { id: 'el', tag: 'Ⅰ' },                         // 12지구01-05
+                    { id: 'land', tag: 'Ⅱ' },                       // 12지구02-01
+                    { id: 'sedimentary-structures', tag: 'Ⅱ' },     // 12지구02-02
+                    { id: 'overturned-cross-bedding', tag: 'Ⅱ' },   // 12지구02-02
+                    { id: 'geologic-time-game', tag: 'Ⅱ' },         // 12지구02-02
+                    { id: 'spaceboom', tag: 'Ⅲ' }                   // 12지구03-05
+                ]
+            },
+            {
+                id: 'system', name: '지구시스템과학',
+                units: ['지구 탄생과 생동하는 지구', '해수의 운동', '강수 과정과 대기의 운동'],
+                items: [
+                    { id: 'campus-quake', tag: 'Ⅰ' },               // 12지시01-05
+                    { id: 'windspin', tag: 'Ⅲ' }                    // 12지시03-05
+                ]
+            },
+            {
+                id: 'space', name: '행성우주과학',
+                units: ['우주 탐사와 행성계', '태양과 별의 관측', '은하와 우주'],
+                items: [
+                    { id: 'eccentricity', tag: 'Ⅰ-02' },            // 12행우01-03
+                    { id: 'exoplanets', tag: 'Ⅰ-04' },              // 12행우01-05
+                    { id: 'sun', tag: 'Ⅱ-01' },                     // 12행우02-01
+                    { id: 'sun-rotation', tag: 'Ⅱ-01' },            // 12행우02-01
+                    { id: 'sunspot-hunters', tag: 'Ⅱ-01' },         // 12행우02-01
+                    { id: 'star-distance', tag: 'Ⅱ-02' },           // 12행우02-02
+                    { id: 'sand', tag: 'Ⅱ-02' },                    // 12행우02-02
+                    { id: 'star-motion', tag: 'Ⅱ-02' },             // 12행우02-03
+                    { id: 'variable-stars', tag: 'Ⅱ-04' },          // 12행우02-05
+                    { id: 'redshift-lab', tag: 'Ⅱ-04' },            // 12행우02-05
+                    { id: 'sextant', tag: 'Ⅱ' },                    // 딱 맞는 성취기준은 없다 (천체 관측)
+                    { id: 'phone-sextant', tag: 'Ⅱ' },              // 딱 맞는 성취기준은 없다 (천체 관측)
+                    { id: 'cluster-cmd', tag: 'Ⅲ-01' },             // 12행우03-01
+                    { id: 'milky-way', tag: 'Ⅲ-01' },               // 12행우03-01
+                    { id: 'dust', tag: 'Ⅲ-02' },                    // 12행우03-02
+                    { id: 'redshift-survey', tag: 'Ⅲ-04' },         // 12행우03-04
+                    { id: 'cosmic-web', tag: 'Ⅲ-04' }               // 12행우03-05
+                ]
+            },
+            {
+                id: 'etc', name: '그 밖의 것', units: [],
+                items: [{ id: 'seats' }, { id: 'haidilao-preorder' }]
+            }
         ];
 
         // 시뮬레이션 목록 — 만들어진 순서(오래된 것 → 최근 것)로 둔다.
-        // 새로 만든 시뮬레이션은 이 배열 맨 아래에 추가하면 된다.
-        //   category: 위 categories 의 id
+        // 새로 만든 시뮬레이션은 이 배열 맨 아래에 추가하고, 위 subjects 의 알맞은 단원 자리에 id 를 끼워 넣는다.
+        //   name:     '이름 · 부제' 로 적으면 카드에서 이름은 굵게, 부제는 아랫줄에 나온다
         //   desc:     카드에 작게 나오는 한 줄 설명
+        //   activity: true 면 '활동 수업' 탭에도 나온다
         //   phone:    true 면 '폰으로' 표시 (카메라·센서·야외 활동)
+        // 카드 그림은 home/icons.js 에 같은 id 로 그린다. 아직 없으면 과목 표시가 대신 나온다.
         // 맨 아래 NEW_COUNT 개는 자동으로 NEW 표시가 붙는다.
         const simulations = [
             {
@@ -346,128 +377,98 @@
                 name: '지질시대 온라인 게임',
                 desc: '화석·기후·대멸종을 익히고 친구와 실력 대결',
                 url: 'sims/geologic-game/',
-                icon: '🏜️',
-                category: 'geo'
             },
             {
                 id: 'sedimentary-structures',
                 name: '퇴적구조의 수직단면 층리면',
                 desc: '사층리·점이층리·연흔·건열을 단면과 층리면으로',
                 url: 'sims/sedimentary-structures.html',
-                icon: '🏜️',
-                category: 'geo'
             },
             {
                 id: 'cyclone',
                 name: '중위도 저기압',
                 desc: '정체 전선에서 전선이 갈라지기까지 3D로',
                 url: 'sims/cyclone.html',
-                icon: '🌪️',
-                category: 'air'
             },
             {
                 id: 'overturned-cross-bedding',
                 name: '사층리 역전',
                 desc: '사층리로 지층 역전과 옛 흐름 방향 읽기',
                 url: 'sims/overturned-cross-bedding.html',
-                icon: '🔄',
-                category: 'geo'
             },
             {
                 id: 'land',
                 name: '지사학 법칙',
                 desc: '누중·부정합·관입·동물군 천이를 3D 지층으로',
                 url: 'sims/land.html',
-                icon: '⛰️',
-                category: 'geo'
             },
             {
                 id: 'wind',
                 name: '중위도 저기압 풍향 변화',
                 desc: '저기압이 지나갈 때 관측소 A·B의 풍향 변화',
                 url: 'sims/wind.html',
-                icon: '🎏',
-                category: 'air'
             },
             {
                 id: 'windspin',
                 name: '상승기류 하강기류 회전 방향',
                 desc: '고기압·저기압 바람이 도는 방향, 북반구·남반구',
                 url: 'sims/windspin.html',
-                icon: '🔄',
-                category: 'air'
             },
             {
                 id: 'el',
                 name: '엘니뇨 라니냐 수직단면 및 비교표',
                 desc: '무역풍에 따라 바뀌는 워커 순환과 바다 단면',
                 url: 'sims/el.html',
-                icon: '🌊',
-                category: 'air'
             },
             {
                 id: 'sand',
                 name: '삼각함수 샌드위치',
                 desc: '작은 각에서 tan θ ≈ θ — 연주시차와 파섹',
                 url: 'sims/sand.html',
-                icon: '🥪',
-                category: 'space'
             },
             {
                 id: 'spaceboom',
                 name: '대폭발 우주론과 급팽창 우주론',
                 desc: '평탄성·지평선·자기 홀극 문제와 급팽창',
                 url: 'sims/spaceboom.html',
-                icon: '🌌',
-                category: 'space'
             },
             {
                 id: 'haidilao-preorder',
                 name: '하이디라오 주문 시뮬레이터',
                 desc: '육수와 메뉴를 골라 주문 내역서 만들기',
                 url: 'sims/haidilao/',
-                icon: '🍲',
-                category: 'etc'
             },
             {
                 id: 'eccentricity',
                 name: '이심률에 따른 궤도 형태',
                 desc: '이심률을 0에서 1 너머까지 바꾸며 궤도 보기',
                 url: 'sims/eccentricity.html',
-                icon: '🪐',
-                category: 'activity'
+                activity: true
             },
             {
                 id: 'sextant',
                 name: '육분의 광학 시뮬레이터',
                 desc: '거울 두 장의 빛 경로로 고도를 재는 원리',
                 url: 'sims/sextant.html',
-                icon: '🔭',
-                category: 'space'
             },
             {
                 id: 'exoplanets',
                 name: '외계행성 탐사 · 별빛에 남은 흔적',
                 desc: '시선 속도·식현상·미세 중력 렌즈·직접 관측',
                 url: 'sims/exoplanets/',
-                icon: '✨',
-                category: 'space'
             },
             {
                 id: 'variable-stars',
                 name: '변광성 실험실 · 광도 곡선으로 읽는 별과 우주',
                 desc: '광도 곡선, 맥동의 원리, 세페이드로 거리 재기, Ia형 초신성',
                 url: 'sims/variables/',
-                icon: '🌟',
-                category: 'space'
             },
             {
                 id: 'campus-quake',
-                name: '야외수업 · 캠퍼스 지진, 진앙을 찾아라',
+                name: '캠퍼스 지진, 진앙을 찾아라 · 야외수업',
                 desc: '모두의 휴대폰이 관측소 — PS시로 진앙 찾기',
                 url: 'sims/quake/',
-                icon: '📡',
-                category: 'activity',
+                activity: true,
                 phone: true
             },
             {
@@ -475,8 +476,7 @@
                 name: '폰 육분의 · 해와 별의 고도로 내 위치 찾기',
                 desc: '카메라·기울기 센서로 해·달·별의 고도 재기',
                 url: 'sims/phone-sextant/',
-                icon: '🧭',
-                category: 'activity',
+                activity: true,
                 phone: true
             },
             {
@@ -484,72 +484,55 @@
                 name: '태양 관측소 · 광구와 대기, 흑점과 태양 활동',
                 desc: '쌀알 무늬·흑점, 차등 자전, 파장별 태양, 11년 주기',
                 url: 'sims/sun/',
-                icon: '☀️',
-                category: 'space'
             },
             {
                 id: 'star-distance',
                 name: '별까지의 거리 · 연주 시차와 거리 지수',
                 desc: '연주 시차, 포그슨 공식, 절대 등급과 거리 지수',
                 url: 'sims/star-distance/',
-                icon: '📏',
-                category: 'space'
             },
             {
                 id: 'star-motion',
                 name: '별의 공간 운동 · 고유 운동에서 별자리의 미래까지',
                 desc: '고유 운동·시선 속도·공간 속도·북두칠성의 변화',
                 url: 'sims/star-motion/',
-                icon: '🌠',
-                category: 'space'
             },
             {
                 id: 'cluster-cmd',
                 name: '성단 C-M도 실험실 · 성단의 나이와 거리 읽기',
                 desc: '산개·구상 성단, 색지수, 전향점, 주계열 맞추기',
                 url: 'sims/cluster-cmd/',
-                icon: '💫',
-                category: 'space'
             },
             {
                 id: 'milky-way',
                 name: '우리은하 지도 · 구상 성단으로 찾은 은하의 중심',
                 desc: '구조, 오메가 센타우리, 은하 중심, 거리 재는 방법',
                 url: 'sims/milky-way/',
-                icon: '🌀',
-                category: 'space'
             },
             {
                 id: 'dust',
                 name: '성간 티끌 실험실 · 별빛을 가리고 붉게 바꾸는 티끌',
                 desc: '성운·성간 소광·성간 적색화·거리 보정',
                 url: 'sims/dust/',
-                icon: '🌫️',
-                category: 'space'
             },
             {
                 id: 'redshift-survey',
                 name: '은하 적색 편이 탐사 · 우주의 3차원 지도',
                 desc: '은하의 집단, 스펙트럼으로 거리 재기, SDSS 지도',
                 url: 'sims/redshift-survey/',
-                icon: '🗺️',
-                category: 'space'
             },
             {
                 id: 'cosmic-web',
                 name: '우주거대구조 모의실험 · 중력이 짜는 우주의 그물',
                 desc: '밀도 차이의 성장, 은하단과 보이드, 우주 모형 비교',
                 url: 'sims/cosmic-web/',
-                icon: '🕸️',
-                category: 'space'
             },
             {
                 id: 'seats',
                 name: '자리 배치 시뮬레이션 · 모두의 바람이 가장 잘 맞는 자리',
                 desc: '폰으로 친구·자리 바람 내기 → 실시간으로 자리 맞추기',
                 url: 'sims/seats/',
-                icon: '🪑',
-                category: 'activity',
+                activity: true,
                 phone: true
             },
             {
@@ -557,8 +540,7 @@
                 name: '흑점 헌터스 · 다 같이 태양 관측 (온라인 3D)',
                 desc: '들어오면 모두 같은 3D 관측소 — 망원경 맞추고 흑점 사냥 → 자전 주기',
                 url: 'sims/sunspot/',
-                icon: '🔭',
-                category: 'activity',
+                activity: true,
                 phone: true
             },
             {
@@ -566,30 +548,38 @@
                 name: '흑점은 동→서, 자전은 서→동? · 3D로 보는 태양의 자전 방향',
                 desc: '위에서·서울에서·마주 보는 면에서 — 태양의 동서와 하늘의 동서',
                 url: 'sims/sun-rotation/',
-                icon: '🌞',
-                category: 'space'
             },
             {
                 id: 'redshift-lab',
                 name: '적색 편이 실험실 · 가까운 초신성은 왜 ‘멀게’, 먼 초신성은 왜 ‘가깝게’ 찍힐까?',
                 desc: '용수철 → 걸린 시간 → 출발한 곳 → 보충 자료 그래프, 4장면으로 다시 읽는 Ia형 초신성 그래프',
                 url: 'sims/redshift-lab/',
-                icon: '💥',
-                category: 'space'
             }
         ];
         const NEW_COUNT = 9;
 
-        // 시험 범위 카드: id 로 시뮬레이션을 찾아 tag 를 덧붙인다 (없는 id 는 건너뛴다)
-        const classItems = currentClass.items
-            .map(it => ({ ...simulations.find(s => s.id === it.id), ...it }))
-            .filter(it => it.url);
+        // 카드에 그릴 값 = 시뮬레이션 + 단원 표시(tag) + 과목(subject). 없는 id 는 건너뛴다.
+        const byId = new Map(simulations.map(s => [s.id, s]));
+        const toCards = (list, subject) => list
+            .filter(it => byId.has(it.id))
+            .map(it => ({ ...byId.get(it.id), tag: it.tag, subject }));
+        // 어느 과목에도 안 적은 시뮬레이션이 화면에서 사라지지 않게 맨 끝 과목('그 밖의 것')에 붙인다
+        const listed = new Set(subjects.flatMap(sub => sub.items.map(it => it.id)));
+        const unlisted = simulations.filter(s => !listed.has(s.id));
+        const groups = subjects.map((sub, i) => ({
+            ...sub,
+            cards: toCards(i === subjects.length - 1 ? [...sub.items, ...unlisted] : sub.items, sub.id)
+        }));
+        const cardOf = new Map(groups.flatMap(g => g.cards.map(c => [c.id, c])));
+        const classCards = currentClass.items
+            .filter(it => cardOf.has(it.id))
+            .map(it => ({ ...cardOf.get(it.id), tag: it.tag }));
+        // 찾은 실험과 활동 수업은 최근에 만든 것부터 보여 준다
+        const newestFirst = simulations.map(s => cardOf.get(s.id)).reverse();
 
         // 주소(#아이디)로 열 수 있는 모든 화면
         const items = [pinnedItem, ...simulations];
         const newIds = new Set(simulations.slice(-NEW_COUNT).map(s => s.id));
-        // 화면에는 최근에 만든 것부터 보여 준다
-        const newestFirst = [...simulations].reverse();
 
         const homeView = document.getElementById('home-view');
         const simView = document.getElementById('sim-view');
@@ -604,107 +594,134 @@
         const mainHeader = document.getElementById('main-header');
         const mainFooter = document.getElementById('main-footer');
 
-        document.querySelector('.ws-banner').onclick = e => {
+        const wsBanner = document.querySelector('.ws-banner');
+        wsBanner.onclick = e => {
             e.preventDefault();
             openSimulation(pinnedItem);
         };
 
         // --- 목록 그리기 ---
-        let activeCat = 'all';
+        let activeTab = 'all';
 
         const escapeHtml = s => s.replace(/[&<>"']/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[c]));
         // 띄어쓰기·가운뎃점은 무시하고 찾는다 ('엘니뇨라니냐', '육분의' 모두 걸리도록)
         const normalize = s => s.toLowerCase().replace(/[\s·,]/g, '');
 
+        // 그림 파일을 못 읽어도 목록은 나오게 한다
+        const icons = typeof ICONS === 'object' ? ICONS : { scene: () => '', glyph: () => '' };
+
+        // 로마 숫자는 교과서처럼 획 끝에 삐침이 있는 글자로 바꾼다 (escapeHtml 을 거친 글에만 쓴다)
+        const ROMAN = { 'Ⅰ': 'I', 'Ⅱ': 'II', 'Ⅲ': 'III', 'Ⅳ': 'IV' };
+        const roman = html => html.replace(/[Ⅰ-Ⅳ]/g, c => `<span class="ro">${ROMAN[c]}</span>`);
+        // '동→서' 처럼 붙여 쓴 화살표 앞뒤에서는 줄을 바꾸지 않는다
+        const tidy = text => escapeHtml(text).replace(/(\S)→(\S)/g, '$1\u2060→\u2060$2');
+
+        // '이름 · 부제' 를 나눠 담는다. end 는 이름 끝에 붙일 표시(NEW)이고,
+        // 표시만 다음 줄로 떨어지지 않게 마지막 낱말과 묶는다.
+        function nameHtml(name, dot = ' ', end = '') {
+            const [main, ...rest] = name.split(' · ');
+            const cut = end ? main.lastIndexOf(' ') + 1 : main.length;
+            const tail = end ? `<span class="nb">${tidy(main.slice(cut))}${end}</span>` : '';
+            const sub = rest.length ? `${dot}<span class="name-sub">${tidy(rest.join(' · '))}</span>` : '';
+            return `<span class="name-main">${tidy(main.slice(0, cut))}${tail}</span>${sub}`;
+        }
+
         function makeCard(sim) {
             const card = document.createElement('button');
             card.type = 'button';
-            card.className = `card cat-${sim.category}`;
+            card.className = 'card';
+            const picture = icons.scene(sim.id);
+            const isNew = newIds.has(sim.id) ? '<span class="badge-new">NEW</span>' : '';
             const badges =
-                (sim.tag ? `<span class="badge badge-tag">${escapeHtml(sim.tag)}</span>` : '') +
-                (newIds.has(sim.id) ? '<span class="badge badge-new">NEW</span>' : '') +
-                (sim.phone ? '<span class="badge badge-phone">📱 폰으로</span>' : '');
+                (sim.phone ? `<span class="badge-phone">${icons.glyph('phone')}폰으로</span>` : '') +
+                // 소단원 번호 없이 'Ⅱ' 만 적은 것은 'Ⅱ단원' 으로 보여 준다
+                (sim.tag ? `<span class="badge-tag">${roman(escapeHtml(sim.tag))}${sim.tag.includes('-') ? '' : '단원'}</span>` : '');
             card.innerHTML = `
-                <span class="card-icon" aria-hidden="true">${sim.icon}</span>
+                <span class="card-icon${picture ? '' : ' card-icon-plain'}" aria-hidden="true">${picture || icons.glyph(sim.subject)}</span>
                 <span class="card-text">
-                    <span class="card-name">${escapeHtml(sim.name)}${badges ? `<span class="badges">${badges}</span>` : ''}</span>
+                    <span class="card-name">${nameHtml(sim.name, ' ', isNew)}${badges}</span>
                     <span class="card-desc">${escapeHtml(sim.desc || '')}</span>
-                </span>
-                <span class="card-arrow" aria-hidden="true">›</span>`;
+                </span>`;
             card.onclick = () => openSimulation(sim);
             return card;
         }
 
-        function makeSection(title, list, note, extraClass) {
+        // glyph: 제목 앞의 작은 표시, note: 제목 옆 설명(단원 이름), count: 개수
+        function makeSection({ title, glyph, note, count, list, className }) {
             const section = document.createElement('section');
-            section.className = 'section' + (extraClass ? ' ' + extraClass : '');
-            if (title) {
-                const head = document.createElement('h2');
-                head.className = 'section-head';
-                head.innerHTML = `<span class="section-title">${title}</span> <small>${note ? escapeHtml(note) : list.length}</small>`;
-                section.appendChild(head);
-            }
+            section.className = 'section' + (className ? ' ' + className : '');
+            const head = document.createElement('h2');
+            head.className = 'section-head';
+            head.innerHTML =
+                `<span class="section-title">${glyph ? icons.glyph(glyph) : ''}${escapeHtml(title)}</span>` +
+                (count ? ` <small class="section-count">${count}</small>` : '') +
+                // 폰에서 단원 이름 가운데가 끊기지 않게 단원마다 한 덩어리로 묶는다
+                (note ? ` <small class="section-note">${note.split(' · ').map(u => `<span class="nb">${roman(escapeHtml(u))}</span>`).join(' · ')}</small>` : '');
             const grid = document.createElement('div');
             grid.className = 'grid';
             list.forEach(sim => grid.appendChild(makeCard(sim)));
-            section.appendChild(grid);
+            section.append(head, grid);
             return section;
         }
 
-        function renderChips() {
-            const tabs = [{ id: 'all', name: '전체', count: simulations.length },
-                ...categories.map(c => ({ ...c, count: simulations.filter(s => s.category === c.id).length }))
-                    .filter(c => c.count > 0)];
-            // 찾는 중에는 분류와 상관없이 전부에서 찾으므로 탭 선택을 꺼 둔다
-            const searching = normalize(searchInput.value) !== '';
-            chipsBox.innerHTML = '';
-            tabs.forEach(t => {
-                const chip = document.createElement('button');
-                chip.type = 'button';
-                chip.className = 'chip';
-                chip.setAttribute('role', 'tab');
-                chip.setAttribute('aria-selected', String(!searching && t.id === activeCat));
-                chip.innerHTML = `${t.icon ? t.icon + ' ' : ''}${t.name}<small>${t.count}</small>`;
-                chip.onclick = () => {
-                    activeCat = t.id;
-                    searchInput.value = '';
-                    renderChips();
-                    renderList();
-                };
-                chipsBox.appendChild(chip);
-            });
-        }
+        // 과목 이름 옆 설명: 실험이 있는 단원만 'Ⅰ. 이름 · Ⅱ. 이름' 으로 적는다
+        const unitNote = g => Object.keys(ROMAN)
+            .map((n, i) => g.cards.some(c => (c.tag || '').startsWith(n)) ? `${n}. ${g.units[i]}` : '')
+            .filter(Boolean).join(' · ');
+
+        // 탭은 처음 한 번만 만든다. 다시 만들면 폰에서 옆으로 밀어 둔 자리가 처음으로 돌아간다
+        [
+            { id: 'all', name: '전체', count: simulations.length },
+            ...groups.map(g => ({ id: g.id, name: g.name, count: g.cards.length })),
+            { id: 'activity', name: '활동 수업', count: simulations.filter(s => s.activity).length, apart: true }
+        ].filter(t => t.count > 0).forEach(t => {
+            const chip = document.createElement('button');
+            chip.type = 'button';
+            chip.className = 'chip' + (t.apart ? ' chip-apart' : '');
+            chip.dataset.tab = t.id;
+            chip.setAttribute('role', 'tab');
+            chip.innerHTML = `${icons.glyph(t.id)}${escapeHtml(t.name)}<small>${t.count}</small>`;
+            chip.onclick = () => {
+                activeTab = t.id;
+                searchInput.value = '';
+                renderList();
+            };
+            chipsBox.appendChild(chip);
+        });
 
         function renderList() {
             const q = normalize(searchInput.value);
-            cardContainer.innerHTML = '';
-
-            const inCat = s => q || activeCat === 'all' || s.category === activeCat;
-            const matches = s => !q || normalize(`${s.name} ${s.desc || ''}`).includes(q);
-            const shown = newestFirst.filter(s => inCat(s) && matches(s));
-
+            const sections = [];
             if (q) {
                 // 찾는 중에는 묶지 않고 한 덩어리로 보여 준다
-                if (shown.length) cardContainer.appendChild(makeSection(`찾은 실험`, shown));
+                const found = newestFirst.filter(s => normalize(`${s.name} ${s.desc || ''}`).includes(q));
+                sections.push({ title: '찾은 실험', count: found.length, list: found });
+            } else if (activeTab === 'activity') {
+                const list = newestFirst.filter(s => s.activity);
+                sections.push({ title: '활동 수업', glyph: 'activity', count: list.length, list });
             } else {
-                // '전체' 에서는 시험 범위 묶음을 맨 위에 따로 보여 주고, 아래 분류에도 그대로 둔다
-                if (activeCat === 'all' && classItems.length > 0) {
-                    cardContainer.appendChild(makeSection(`📌 ${currentClass.title}`, classItems, currentClass.note, 'section-class'));
+                // '전체' 에서는 시험 범위 묶음을 맨 위에 따로 보여 주고, 아래 과목에도 그대로 둔다
+                if (activeTab === 'all') {
+                    sections.push({ title: currentClass.title, glyph: 'pin', note: currentClass.note, list: classCards, className: 'section-class' });
                 }
-                categories.forEach(c => {
-                    const list = shown.filter(s => s.category === c.id);
-                    if (list.length) cardContainer.appendChild(makeSection(`${c.icon} ${c.name}`, list));
-                });
+                groups.filter(g => activeTab === 'all' || g.id === activeTab).forEach(g =>
+                    sections.push({ title: g.name, glyph: g.id, count: g.cards.length, note: unitNote(g), list: g.cards }));
             }
+
+            const shown = sections.filter(s => s.list.length > 0);
+            cardContainer.innerHTML = '';
+            shown.forEach(s => cardContainer.appendChild(makeSection(s)));
             emptyMsg.hidden = shown.length > 0;
+            // 찾는 중에는 분류와 상관없이 전부에서 찾으므로 탭 선택을 꺼 둔다
+            chipsBox.querySelectorAll('.chip').forEach(chip =>
+                chip.setAttribute('aria-selected', String(!q && chip.dataset.tab === activeTab)));
+            // 목록을 한참 내려 둔 채 탭을 누르거나 찾으면 새 목록의 첫머리부터 보여 준다
+            const top = wsBanner.offsetTop + wsBanner.offsetHeight;
+            if (homeView.scrollTop > top) homeView.scrollTop = top;
         }
 
         document.getElementById('sim-count').textContent = `실험 ${simulations.length}개`;
-        searchInput.addEventListener('input', () => {
-            renderChips();
-            renderList();
-        });
-        renderChips();
+        searchInput.addEventListener('input', renderList);
         renderList();
 
         // --- 화면 전환 (실제 렌더링) ---
@@ -725,7 +742,7 @@
         }
 
         function showSim(sim) {
-            currentSimTitle.innerText = sim.name;
+            currentSimTitle.innerHTML = nameHtml(sim.name, '<span class="dot"> · </span>');
             setViewerUrl(sim.url);
             document.title = `${sim.name} · ${HOME_TITLE}`;
 
@@ -801,6 +818,6 @@
         }, { passive: false });
     </script>
     <!-- 세화여고 체육대회 우천 레이더 (날짜는 widgets/sportsday-rain.js 의 EVENT 에서 바꾼다) -->
-    <script src="widgets/sportsday-rain.js?v=1"></script>
+    <script src="widgets/sportsday-rain.js?v=2"></script>
 </body>
 </html>

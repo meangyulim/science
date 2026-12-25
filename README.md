@@ -6,7 +6,8 @@
 
 | 폴더 | 들어 있는 것 |
 |---|---|
-| `index.html` | 첫 화면. 맨 위에 '시험 범위' 묶음(`currentClass`), 그 아래 분류(활동 수업·지질·대기해양·천체우주·그 밖의 것)별 목록. 검색창과 분류 탭이 있습니다. 목록은 `simulations` 배열. |
+| `index.html` | 첫 화면. 맨 위에 '시험 범위' 묶음(`currentClass`), 그 아래 2022 개정 교육과정 과목별 목록(`subjects`: 지구과학·지구시스템과학·행성우주과학·그 밖의 것, 단원 순서). 검색창과 과목 탭이 있고, 탭 줄 끝의 '활동 수업'은 `activity: true` 인 것만 모아 보여 줍니다. 시뮬레이션은 `simulations` 배열. |
+| `home/` | 첫 화면과 학습지 화면이 함께 쓰는 모양. `look.css`는 색·글꼴(색은 여기만 고치면 두 화면이 같이 바뀝니다), `icons.js`는 실험 그림과 작은 표시(이모지 대신 직접 그린 SVG). 고친 뒤에는 `index.html`과 `worksheets/index.html`에서 부르는 주소 뒤 `?v=` 숫자를 하나 올립니다. 실험(`sims/`)과 물리(`physics/`)는 쓰지 않습니다 |
 | `worksheets/` | 학습지 페이지(`index.html`), 학습지 목록 `worksheets-data.js`, 공지 `notices.txt`, PDF 파일 |
 | `sims/` | 시뮬레이션. 파일 하나짜리는 `sims/이름.html`, 여러 파일짜리는 `sims/이름/` 폴더 |
 | `sims/quake/` | 야외수업 「캠퍼스 지진」. Firebase 규칙은 `database.rules.json` (자리 배치·흑점 헌터스와 같이 쓰는 파일 — 콘솔에는 이 파일 전체를 붙여 넣습니다) |
@@ -26,6 +27,6 @@
 ## 자주 하는 일
 
 - **공지 올리기**: `worksheets/notices.txt`에 `날짜 | 내용` 한 줄
-- **학습지 올리기**: PDF를 `worksheets/`에 올리고 `worksheets/worksheets-data.js`에 한 항목 추가
+- **학습지 올리기**: PDF를 `worksheets/`에 올리고 `worksheets/worksheets-data.js`에 한 항목 추가. `pic`에 `home/icons.js`의 그림 이름(예: `sun`)을 적으면 카드의 종이 위에 그 그림이 붙고, 빼면 글줄만 있는 종이가 나옵니다.
 - **시험 범위 바꾸기**: `index.html`의 `currentClass` 블록에서 제목과 `items`(시뮬레이션 id, 단원 순서)를 바꿉니다. 시험 범위가 바뀌면 여기만 고치면 됩니다.
-- **새 시뮬레이션**: `sims/`에 넣고 `index.html`의 `simulations` 배열 맨 아래에 추가. `category`(분류)와 `desc`(한 줄 설명)를 적고, 폰 센서·야외 활동이면 `phone: true`. 맨 아래 `NEW_COUNT`개(지금 9개)에는 NEW 표시가 자동으로 붙습니다.
+- **새 시뮬레이션**: `sims/`에 넣고 `index.html`에서 두 곳에 적습니다. ① `simulations` 배열 맨 아래에 추가 — `name`은 '이름 · 부제', `desc`는 한 줄 설명, 활동 수업이면 `activity: true`, 폰 센서·야외 활동이면 `phone: true`. ② `subjects`에서 알맞은 과목의 `items`에 `id`와 단원 `tag`를 단원 순서에 맞게 끼워 넣기(안 적으면 '그 밖의 것'으로 갑니다). 카드 그림은 `home/icons.js`에 같은 `id`로 그립니다(없으면 과목 표시가 대신 나옵니다). 맨 아래 `NEW_COUNT`개(지금 9개)에는 NEW 표시가 자동으로 붙습니다. 빠뜨린 것은 `node --test tests/home.test.cjs`가 알려 줍니다.
