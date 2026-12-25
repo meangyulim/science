@@ -36,10 +36,9 @@
     const ruler = document.createElement('canvas').getContext('2d');
     /** 글자 폭(css px). 배치할 때 이름표·제목의 폭을 재는 데 쓴다 */
     const textW = (t, px, wt) => { ruler.font = `${wt || 600} ${px}px ${KR}`; return ruler.measureText(t).width; };
-    /** 쓰는 글꼴을 모두 부른다(수식 글꼴 + 이름에 나오는 한글). title = 큰 제목에 쓰는 글자 */
-    function loadFonts(file, text, title) {
+    /** 쓰는 글꼴을 모두 부른다(수식 글꼴 + 이름에 나오는 한글) */
+    function loadFonts(file, text) {
       const jobs = file.fonts.map(f => { const [st, fam] = f.split('|'); return document.fonts.load(`${st}20px "${fam}"`, fam[0] === 'N' ? text : 'x'); });
-      if (title) jobs.push(document.fonts.load('400 20px "Black Han Sans"', title));
       for (const w of ['400', '600', '700']) jobs.push(document.fonts.load(`${w} 20px "Noto Sans KR"`, text));
       return Promise.all(jobs.map(j => j.catch(() => {}))).then(() => { sprites.clear(); spritePx = 0; ver++; });
     }
@@ -169,7 +168,7 @@
         c.beginPath(); c.roundRect(r.x + 14, r.y - h / 2, w, h, h / 2); c.fill(); c.stroke();
         c.fillStyle = r.strong ? u.on : u.ink; c.fillText(r.text, r.x + 14 + fs * .65, r.y + fs * .36);
       } else if (r.kind === 'title') {                // 과목 하나: 맨 위 과목 이름
-        const fs = Math.min(64, Math.max(36, 15 / k)); c.font = `400 ${fs}px "Black Han Sans",${KR}`; c.fillStyle = u.ink; c.fillText(r.text, r.x + 6, r.y + 58);
+        const fs = Math.min(64, Math.max(36, 15 / k)); c.font = `700 ${fs}px ${KR}`; c.fillStyle = u.ink; c.fillText(r.text, r.x + 6, r.y + 58);
         const w = c.measureText(r.text).width, f2 = Math.min(30, Math.max(14.5, 9 / k)); c.font = `400 ${f2}px ${KR}`; c.fillStyle = T.muted;
         const two = r.w < 560, y1 = r.y + (two ? 101 : 78);           // 좁으면 설명을 다음 줄에
         if (two) c.fillText(r.sub, r.x + 7, r.y + 83, r.w - 12); else c.fillText(r.sub, r.x + w + 22, r.y + 57, r.w - w - 28);
