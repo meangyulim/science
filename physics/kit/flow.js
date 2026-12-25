@@ -156,6 +156,8 @@
   const rt = t => `<span class="rt"><span class="sr">루트 </span>${t}</span>`;
   const tint = (c, t) => `<i style="color:${c}">${t}</i>`;
   const esc = s => String(s).replace(/[&<>"]/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;'}[c]));
+  /* 10⁻¹⁵ 같은 지수는 글꼴마다 크기가 달라서 위첨자로 바꾼다. m/s² 은 그대로 둔다 */
+  const raise = t => t.replace(/[⁰¹²³⁴-⁹⁻⁺]*[⁰⁴-⁹⁻⁺][⁰¹²³⁴-⁹⁻⁺]*/g, q => `<sup>${[...q].map(c => '0123456789−+'['⁰¹²³⁴⁵⁶⁷⁸⁹⁻⁺'.indexOf(c)]).join('')}</sup>`);
 
   /* ── 실험 하나의 상태 ──
      m.s 지금 값, m.b 처음 값(회색), m.act 지금 바꾸는 값, m.ui 장면에서 켜 둔 것, m.mem 장면이 기억하는 것 */
@@ -418,7 +420,12 @@
       if (!n.fmt && abs(x) < .5 * 10 ** -(n.d || 0) && abs(y) > abs(x)) return '거의 0';
       return x / y < 0 ? '' : times(x / y);
     };
-    const put = (e, t) => { if (e.textContent !== t) e.textContent = t; };
+    const put = (e, t) => {
+      if (e.t === t) return;
+      e.t = t;
+      const h = raise(esc(t));
+      if (h === t) e.textContent = t; else e.innerHTML = h;
+    };
     const paint = () => {
       const S = m.show, lit = m.lit;
       const same = !Object.keys(X.n).some(k => X.n[k].i && abs(m.s[k] - m.b[k]) > 1e-9);
@@ -450,7 +457,7 @@
           ip.style.setProperty('--p', clamp((x - n.min) / (n.max - n.min), 0, 1));
           ip.setAttribute('aria-valuetext', `${n.fmt ? n.fmt(x, m.s) : num(x, n.d || 0)} ${n.un ? n.un(m.s) : n.u || ''}`);
         }
-        if (eq) { const t = see && n.e ? n.e(m.s, m) : ''; if (eq.dataset.t !== t) { eq.dataset.t = t; eq.innerHTML = t; } }
+        if (eq) { const t = see && n.e ? n.e(m.s, m) : ''; if (eq.t !== t) { eq.t = t; eq.innerHTML = raise(t); } }
         if (mg) { if (see) mini(mg, m, id); mg.style.visibility = see ? '' : 'hidden'; }
       }
       let up = false;
@@ -497,7 +504,7 @@
     const fill = (e, t) => {
       if (e.dataset.t === t) return;
       e.dataset.t = t;
-      e.innerHTML = t.replace(/([\d⁰¹²³⁴-⁹]) (?=(?:m|cm|mm|km|kg|g|초|eV|J|kJ|V|A|W|T|N|Ω|C|Hz|K|L|Pa|°C)(?![A-Za-z]))/g, '$1\u00a0').replace(/(\d) × (?=\d)/g, '$1\u00a0×\u00a0');
+      e.innerHTML = raise(t).replace(/([\d⁰¹²³⁴-⁹]) (?=(?:m|cm|mm|km|kg|g|초|eV|J|kJ|V|A|W|T|N|Ω|C|Hz|K|L|Pa|°C)(?![A-Za-z]))/g, '$1\u00a0').replace(/(\d) × (?=\d)/g, '$1\u00a0×\u00a0');
     };
     let k = 0, i = 0, j = 0, P, m, paint, line, st = null, done = false, say = ['', ''], hint = '', wait = 0;
 

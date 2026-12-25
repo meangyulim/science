@@ -57,7 +57,7 @@ canvas{display:block}
 .op{display:grid;gap:8px;margin-top:16px;max-width:330px}
 .op:empty{display:none}
 .op.two{grid-template-columns:1fr 1fr}
-.op button{min-height:48px;padding:0 18px;border-radius:10px;background:#fff;font-size:17px;font-weight:500;text-align:left;box-shadow:0 1px 3px rgba(30,50,70,.2)}
+.op button{min-height:48px;padding:0 18px;border-radius:10px;background:#fff;font-size:17px;font-weight:500;text-align:left;word-break:keep-all;box-shadow:0 1px 3px rgba(30,50,70,.2)}
 .op button:hover:not(:disabled){background:#e6edf2}
 .op button:disabled{cursor:default;opacity:.62}
 .op .yes:disabled{opacity:1;background:var(--ink);color:#fff}
