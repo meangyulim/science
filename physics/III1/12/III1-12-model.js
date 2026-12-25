@@ -26,6 +26,9 @@
     return (lo + hi) / 2;
   }
 
+  // 스크린이 아주 멀 때 밝은 줄 사이의 간격 λL/d. 파장 nm, 틈 사이 mm, 스크린까지 m → mm
+  const fringeGap = (nm, d, L) => nm * 1e-3 / d * L;
+
   /* ── 얇은 막 ───────────────────────────────────────── */
   const refl = (na, nb) => (na - nb) / (na + nb);    // 진폭 반사 계수(음수면 반사할 때 반 파장 뒤집힘)
   // ② 가 ① 보다 늦은 위상(라디안): 막 속 왕복 거리 + 두 반사의 뒤집힘 차이
@@ -34,6 +37,8 @@
     const flip = (refl(n1, n2) < 0) !== (refl(n2, n3) < 0) ? Math.PI : 0;
     return TAU * 2 * n2 * t * ct / lambda + flip;
   }
+  // ② 가 막 속을 다녀온 길을 공기 속 길이로 셈한 값: 2 n t cos(막 속의 각). theta 는 바깥에서 본 각(라디안)
+  const filmPath = (t, n, theta = 0) => 2 * n * t * Math.sqrt(1 - (Math.sin(theta) / n) ** 2);
   // 두 반사광의 위상 관계: con 같은 위상(보강) · des 반대 위상(상쇄) · mid
   function phaseJudge(delta, tol = 0.06) {
     const fr = ((delta / TAU) % 1 + 1) % 1;
@@ -93,7 +98,7 @@
     return best;
   }
 
-  const api = {TAU, slitR, slitDiff, judge, brightness, wave, yOfDiff, refl, filmDelta, phaseJudge, twoBeam, reflectance,
+  const api = {TAU, slitR, slitDiff, judge, brightness, wave, yOfDiff, fringeGap, refl, filmDelta, filmPath, phaseJudge, twoBeam, reflectance,
     cmf, spectrumRGB, waveRGB, USES, useKind, noise, antiNoise, pulsePeak};
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.III1_12 = api;
