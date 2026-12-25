@@ -17,6 +17,8 @@ var CURRENT_EXAM = '기말고사';
 
 // 학습지 목록. 자료를 추가할 때는 이 배열에 한 줄만 더 쓰면 된다.
 //   file      : 이 worksheets 폴더 안의 PDF 파일 이름 (영문 이름 — 서버·브라우저에서 안전하다)
+//   pic       : 카드 왼쪽 종이 위에 얹을 그림 (없으면 빼도 된다 — 글줄만 있는 종이가 나온다).
+//               home/icons.js 에 있는 이름을 적는다. 실험 그림과 이름이 같다 (예: 'sun', 'milky-way').
 //   saveAs    : 학생이 저장할 때 보이는 파일 이름 (한글로 써도 된다)
 //   added     : 올린 날짜 (YYYY-MM-DD). 이 날짜로 위쪽 '공지 및 변경사항' 이
 //               자동으로 만들어지고, 최근 항목에는 NEW 표시가 붙는다.
@@ -43,6 +45,7 @@ var worksheets = [
     no:     1,
     exam:   '중간고사',
     file:   '01-solar-system-exploration.pdf',
+    pic:    'probe',
     added:  '2026-09-07',
     saveAs: '행성우주과학_태양계 탐사와 우주 위험 감시.pdf',
     pages:  3,
@@ -55,6 +58,7 @@ var worksheets = [
     no:     2,
     exam:   '중간고사',
     file:   '02-kepler-laws.pdf',
+    pic:    'eccentricity',
     added:  '2026-09-08',
     saveAs: '행성우주과학_케플러 법칙 궤도의 모양과 속도.pdf',
     pages:  5,
@@ -67,6 +71,7 @@ var worksheets = [
     no:     3,
     exam:   '중간고사',
     file:   '03-harmonic-law-gravity.pdf',
+    pic:    'harmonic',
     added:  '2026-09-09',
     saveAs: '행성우주과학_조화 법칙과 태양의 중력.pdf',
     pages:  5,
@@ -79,6 +84,7 @@ var worksheets = [
     no:     4,
     exam:   '중간고사',
     file:   '04-exoplanet-detection.pdf',
+    pic:    'exoplanets',
     added:  '2026-09-15',
     updates: ['2026-09-22'],
     saveAs: '행성우주과학_외계 행성계 탐사 방법.pdf',
@@ -92,6 +98,7 @@ var worksheets = [
     no:     5,
     exam:   '중간고사',
     file:   '05-habitable-zone.pdf',
+    pic:    'habitable',
     added:  '2026-09-18',
     saveAs: '행성우주과학_생명 가능 지대와 생명체.pdf',
     pages:  4,
@@ -104,6 +111,7 @@ var worksheets = [
     no:     6,
     exam:   '중간고사',
     file:   '06-planets-small-bodies.pdf',
+    pic:    'comet',
     videos: [
       { label: 'Teams 영상',   url: 'https://sen1347.sharepoint.com/:v:/s/msteams_c3a52c/IQDc8b8o1iDfQZWISXBoWpbqAVnv2bwmEE7zVowDyiEKFcE' },
       { label: '드라이브 영상', url: 'https://drive.google.com/file/d/1yYMatQ2h9VI41Rha4wC_44QntCJDT1CT/view?usp=drivesdk' }
@@ -120,6 +128,7 @@ var worksheets = [
     title:  '1단원 심화 개념 정리',
     note:   '심화 개념 정리',
     file:   '07-unit1-advanced-concepts.pdf',
+    pic:    'advanced',
     added:  '2026-09-22',
     saveAs: '행성우주과학_1단원 심화 개념 정리.pdf',
     pages:  2,
@@ -132,6 +141,7 @@ var worksheets = [
     no:     1,
     exam:   '기말고사',
     file:   'final-01-sun-photosphere.pdf',
+    pic:    'sun',
     added:  '2026-10-18',
     saveAs: '행성우주과학_태양의 광구와 대기 관측.pdf',
     pages:  3,
@@ -144,6 +154,7 @@ var worksheets = [
     no:     2,
     exam:   '기말고사',
     file:   'final-02-star-distance.pdf',
+    pic:    'star-distance',
     added:  '2026-10-19',
     saveAs: '행성우주과학_별까지의 거리 측정.pdf',
     pages:  4,
@@ -156,6 +167,7 @@ var worksheets = [
     no:     3,
     exam:   '기말고사',
     file:   'final-03-stellar-motion.pdf',
+    pic:    'star-motion',
     added:  '2026-10-20',
     saveAs: '행성우주과학_별의 공간 운동.pdf',
     pages:  3,
@@ -168,6 +180,7 @@ var worksheets = [
     no:     4,
     exam:   '기말고사',
     file:   'final-04-variable-stars.pdf',
+    pic:    'variable-stars',
     added:  '2026-10-27',
     saveAs: '행성우주과학_변광성의 광도 곡선 특징.pdf',
     pages:  5,
@@ -180,6 +193,7 @@ var worksheets = [
     no:     5,
     exam:   '기말고사',
     file:   'final-05-milky-way-structure.pdf',
+    pic:    'milky-way',
     added:  '2026-11-05',
     saveAs: '행성우주과학_우리은하의 중심과 구조.pdf',
     pages:  3,
@@ -192,6 +206,7 @@ var worksheets = [
     no:     6,
     exam:   '기말고사',
     file:   'final-06-star-clusters-cm.pdf',
+    pic:    'cluster-cmd',
     added:  '2026-11-10',
     saveAs: '행성우주과학_성단과 C-M도.pdf',
     pages:  4,
@@ -204,6 +219,7 @@ var worksheets = [
     no:     7,
     exam:   '기말고사',
     file:   'final-07-interstellar-extinction.pdf',
+    pic:    'dust',
     added:  '2026-11-17',
     saveAs: '행성우주과학_성간 소광과 성간 티끌.pdf',
     pages:  4,
@@ -217,6 +233,7 @@ var worksheets = [
     sub:    1,
     exam:   '기말고사',
     file:   'final-04-1-supernova-expansion.pdf',
+    pic:    'redshift-lab',
     added:  '2026-11-17',
     saveAs: '행성우주과학_보충 자료_Ia형 초신성 그래프 한 장으로 읽기.pdf',
     pages:  1,
@@ -229,6 +246,7 @@ var worksheets = [
     no:     8,
     exam:   '기말고사',
     file:   'final-08-galaxy-distribution.pdf',
+    pic:    'cosmic-web',
     added:  '2026-11-29',
     saveAs: '행성우주과학_은하의 공간 분포와 우주 거대 구조.pdf',
     pages:  2,

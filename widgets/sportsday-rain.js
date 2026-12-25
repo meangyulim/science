@@ -295,10 +295,20 @@
     return res.json();
   }
 
+  // 이 위젯의 모양은 Tailwind 클래스로 잡는다. 첫 화면은 Tailwind 를 쓰지 않으므로
+  // 위젯이 뜨는 동안에만 여기서 불러온다 (행사가 끝나면 부르지 않는다).
+  function loadTailwind() {
+    if (window.tailwind) return;
+    const s = document.createElement('script');
+    s.src = 'https://cdn.tailwindcss.com';
+    document.head.append(s);
+  }
+
   function start() {
     if (phase(new Date(), EVENT) === 'over') return;
     const container = document.querySelector('#home-view > div');
     if (!container) return;
+    loadTailwind();
     const ui = mount(container);
     let state = load();
     let shown = null;
