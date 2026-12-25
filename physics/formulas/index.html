@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>공식 지도 · 물리 실험실</title>
-<meta name="description" content="2022 개정 교육과정의 물리 과목(물리학 · 역학과 에너지 · 전자기와 양자)마다 공식을 유도 관계로 이은 지도. 공식을 누르면 출발점부터 유도 과정을 한 줄씩 펼쳐 볼 수 있어요. 임용을 켜면 전공 물리 공식까지 이어져요.">
+<meta name="description" content="2022 개정 교육과정의 물리 과목(물리학 · 역학과 에너지 · 전자기와 양자 · 고급 물리학)마다 공식을 유도 관계로 이은 지도. 공식을 누르면 출발점부터 유도 과정을 한 줄씩 펼쳐 볼 수 있어요. 임용을 켜면 전공 물리 공식까지 이어져요.">
 <script>
   // 어둡게 보기를 골라 두었으면 그리기 전에 붙인다(깜빡임 방지)
   try { if (localStorage.getItem('formulas.theme') === 'dark') document.documentElement.dataset.theme = 'dark'; } catch (e) {}
@@ -22,11 +22,12 @@
   <a class="fm-back" href="../" aria-label="물리 실험실로"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg><span>물리 실험실</span></a>
   <h1>공식 지도</h1>
   <div class="fm-subj" id="subjTabs" role="group" aria-label="2022 개정 과목">
-    <button type="button" class="c1" data-subj="P" aria-pressed="true">물리학</button>
-    <button type="button" class="c3" data-subj="M" aria-pressed="false">역학과 에너지</button>
-    <button type="button" class="c2" data-subj="E" aria-pressed="false">전자기와 양자</button>
-    <button type="button" class="c4" data-subj="X" aria-pressed="false" hidden><span>임용<span class="lg"> 물리</span></span></button>
-    <button type="button" class="c0" data-subj="A" aria-pressed="false" title="모든 과목을 한 지도에 이어서 보기">전체</button>
+    <button type="button" data-subj="P" aria-pressed="true">물리학</button>
+    <button type="button" data-subj="M" aria-pressed="false"><span>역학<span class="x">과 에너지</span></span></button>
+    <button type="button" data-subj="E" aria-pressed="false"><span>전자기<span class="x">와 양자</span></span></button>
+    <button type="button" data-subj="G" aria-pressed="false"><span>고급<span class="x"> 물리학</span></span></button>
+    <button type="button" data-subj="X" aria-pressed="false" hidden><span>임용<span class="lg"> 물리</span></span></button>
+    <button type="button" data-subj="A" aria-pressed="false" title="모든 과목을 한 지도에 이어서 보기">전체</button>
   </div>
   <div class="fm-search" role="search">
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5" stroke-linecap="round"/></svg>

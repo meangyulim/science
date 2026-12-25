@@ -1,11 +1,11 @@
 /* 공식 지도 — 그래프 계산(순수 함수). 화면(map.js · paint.js), 첫 화면 입구, 테스트(tests/formulas-*.test.cjs)가 같이 쓴다.
    데이터
-     compose(data/formulas.json, data/formulas-exam.json 또는 null)  2022 개정 세 과목 + (임용 키를 켜면) 임용 물리. 임용 공식에는 ext: true 가 붙는다
+     compose(data/formulas.json, data/formulas-exam.json 또는 null)  2022 개정 네 과목 + (임용 키를 켜면) 임용 물리. 임용 공식에는 ext: true 가 붙는다
      pick(합친 것, 과목 id)  과목 하나만. 다른 과목에서 들어오는 선은 inherit 에 따로 담는다
    배치
      pageLayout()  과목 하나 · 단원별: 화면 폭에 맞춰 영역 → 성취기준 상자를 위아래로 늘어놓는다. 상자 밖에서 온 공식은 상자 맨 위에 작은 이름표(refs)로
      layout()      전체 · 단원별: 과목 = 세로 줄 → 영역 = 가로 띠(같은 번호끼리 같은 높이) → 성취기준 = 상자 → 상자 안에서 유도 깊이대로
-     fieldLayout() 분야별: 분야 = 세로 레인. 위에서 아래로 출발점 띠 · 유도 · 응용, 그 아래 ext 공식(임용 칸). 임용 키를 켜도 고교 공식의 자리는 바뀌지 않는다
+     fieldLayout() 분야별: 분야 = 세로 레인. 위에서 아래로 출발점 띠 · 유도 · 응용. 전체를 볼 때는 그 아래에 고급 물리학 칸, 임용 칸. 임용 키를 켜도 다른 공식의 자리는 바뀌지 않는다
      sheetLayout() 공식표: 화면 폭에 맞춰 차례로 늘어놓는다(위아래로만 넘긴다)
      chainLayout() 한 공식의 뿌리(출발점까지)와 바로 이어지는 공식만 모은다 */
 (function (root) {
@@ -18,7 +18,7 @@
     subjTop: 170, subjGap: 220,
   };
 
-  /** 임용 키: 꺼짐(exam 없음) = 2022 개정 세 과목 / 켜짐 = 임용 물리까지 */
+  /** 임용 키: 꺼짐(exam 없음) = 2022 개정 네 과목 / 켜짐 = 임용 물리까지 */
   function compose(data, exam) {
     if (!exam) return data;
     return Object.assign({}, data, {
@@ -26,6 +26,12 @@
       nodes: data.nodes.concat(exam.nodes.map(n => Object.assign({ext: true, level: 'exam'}, n))),
       edges: data.edges.concat(exam.edges),
     });
+  }
+
+  /** 여러 과목을 섞어 볼 때의 층: 0 고교 세 과목 · 1 고급 물리학(subjects[].adv) · 2 임용(ext). 과목 하나만 보면 모두 0. 층이 높은 공식은 낮은 층의 공식에만 기댄다 */
+  function layerOf(data) {
+    const adv = new Set(data.subjects.filter(s => s.adv).map(s => s.id)), bs = new Set(data.bigUnits.filter(b => adv.has(b.subject)).map(b => b.id)), us = new Set(data.units.filter(u => bs.has(u.big)).map(u => u.code));
+    return data.subjects.length < 2 ? n => n.ext ? 2 : 0 : n => n.ext ? 2 : us.has(n.unit) ? 1 : 0;
   }
 
   /** 과목 하나(sid)만 뽑는다. edges = 과목 안의 선, inherit = 다른 과목의 공식에서 이 과목으로 들어오는 선 */
@@ -511,12 +517,13 @@
    * 돌려주는 것: nodes{id:{x,y,w,h}}, lanes{분야 id:{x,y,w,h,group,basis,derived,applied}}, groups{묶음 id:{x,y,w,h}},
    *            order[분야 id], line{id: 줄 번호}, B(출발점 띠의 줄 수), lines(고교 줄 수), bounds,
    *            refs · links(과목 하나만 볼 때 다른 과목에서 온 공식의 이름표와 그 선. pageLayout 과 같은 모양)
-   * ext 공식(임용 · 2022 밖)이 있으면 고교 공식을 먼저 똑같이 놓고, 레인마다 그 아래에 이어 붙인다(lanes[].ext).
+   * 여러 과목을 섞어 볼 때는 고교 공식을 먼저 놓고, 레인마다 그 아래에 고급 물리학(lanes[].adv), 그 아래에 임용(lanes[].ext)을 이어 붙인다.
    */
   function fieldLayout(all, size, opt) {
     const o = Object.assign({}, GF, opt || {});
-    const extIds = new Set(all.nodes.filter(n => n.ext).map(n => n.id));
-    const data = extIds.size ? Object.assign({}, all, {nodes: all.nodes.filter(n => !n.ext), edges: all.edges.filter(e => !extIds.has(e.from) && !extIds.has(e.to))}) : all;
+    const layer = layerOf(all), lv = new Map(all.nodes.map(n => [n.id, layer(n)]));
+    const upTo = k => all.nodes.every(n => lv.get(n.id) <= k) ? all : Object.assign({}, all, {nodes: all.nodes.filter(n => lv.get(n.id) <= k), edges: all.edges.filter(e => lv.get(e.from) <= k && lv.get(e.to) <= k)});
+    const data = upTo(0);
     const ix = index(data), dep = depths(data), sec = sections(data, ix), ad = appliedDepths(data, ix, sec);
     const fields = data.fields, fi = new Map(fields.map((f, i) => [f.id, i]));
     const ord0 = new Map(data.nodes.map((n, i) => [n.id, i]));
@@ -686,29 +693,31 @@
     });
     const refAt = new Map(refs.map(r => [r.field + '|' + r.id, r]));
     const links = (data.inherit || []).map(e => ({from: e.from, to: e.to, kind: e.kind, a: refAt.get(ix.byId.get(e.to).field + '|' + e.from), b: pos[e.to], ref: true}));
-    if (extIds.size) placeExt();
+    const low = fields.map((f, i) => Math.max(res.B, ...members[i].map(id => res.line.get(id) + 1)));      // 레인마다 다음 층이 시작할 줄
+    let at = cur;
+    ['adv', 'ext'].forEach((sec, i) => { if (all.nodes.some(n => lv.get(n.id) === i + 1)) at = placeLayer(sec, i + 1, at); });
     const bottom = Math.max(...fields.map(F => lanes[F.id].y + lanes[F.id].h)) + o.groupPadBottom;
     for (const g of Object.values(groups)) g.h = bottom - g.y;
     const bounds = {x: 0, y: 0, w: groups[prevG].x + groups[prevG].w, h: bottom};
 
-    /** 임용 칸: 레인마다 고교 공식이 끝난 다음 줄부터, 부모보다 아래 줄 가운데 자리가 남는 첫 줄에. 고교 공식의 자리는 건드리지 않는다 */
-    function placeExt() {
-      const ixA = index(all), depA = depths(all), ordA = new Map(all.nodes.map((n, i) => [n.id, i]));
-      const ext = all.nodes.filter(n => n.ext).sort((a, b) => depA.get(a.id) - depA.get(b.id) || ordA.get(a.id) - ordA.get(b.id));
-      const start = fields.map((f, i) => Math.max(res.B, ...members[i].map(id => res.line.get(id) + 1))), used = fields.map(() => []), rowsE = new Map();
-      for (const n of ext) {
+    /** 층 하나(고급 물리학 · 임용)를 아래에 이어 붙인다: 레인마다 앞 층이 끝난 다음 줄부터, 부모보다 아래 줄 가운데 자리가 남는 첫 줄에. 앞 층의 자리는 건드리지 않는다 */
+    function placeLayer(sec, k0, from) {
+      const D = upTo(k0), ixA = index(D), depA = depths(D), ordA = new Map(D.nodes.map((n, i) => [n.id, i]));
+      const ns = D.nodes.filter(n => lv.get(n.id) === k0).sort((a, b) => depA.get(a.id) - depA.get(b.id) || ordA.get(a.id) - ordA.get(b.id));
+      const used = fields.map(() => []), rowsE = new Map(), first = low.slice();
+      for (const n of ns) {
         const f = fi.get(n.field), w = size(n.id).w, u = used[f];
-        let k = start[f];
+        let k = first[f];
         for (const e of ixA.inE.get(n.id)) k = Math.max(k, line[e.from] + 1);
         while (u[k] && u[k] + o.cardGapX + w > cap[f]) k++;
-        u[k] = (u[k] ? u[k] + o.cardGapX : 0) + w; line[n.id] = k;
+        u[k] = (u[k] ? u[k] + o.cardGapX : 0) + w; line[n.id] = k; low[f] = Math.max(low[f], k + 1);
         const key = n.field + '|' + k;
-        if (!rowsE.has(key)) rowsE.set(key, {f, k, ids: [], sec: 'ext'});
+        if (!rowsE.has(key)) rowsE.set(key, {f, k, ids: [], sec});
         rowsE.get(key).ids.push(n.id);
       }
-      const W2 = id => size(id).w, X2 = new Map(X), c = id => X2.get(id) + W2(id) / 2;
+      const W2 = id => size(id).w, c = id => X.get(id) + W2(id) / 2;
       const list = [...rowsE.values()].sort((a, b) => a.k - b.k);
-      for (const r of list) { const [x0, x1] = span(r); let xx = (x0 + x1 - r.ids.reduce((a, id) => a + W2(id) + o.cardGapX, -o.cardGapX)) / 2; for (const id of r.ids) { X2.set(id, xx); xx += W2(id) + o.cardGapX; } }
+      for (const r of list) { const [x0, x1] = span(r); let xx = (x0 + x1 - r.ids.reduce((a, id) => a + W2(id) + o.cardGapX, -o.cardGapX)) / 2; for (const id of r.ids) { X.set(id, xx); xx += W2(id) + o.cardGapX; } }
       const pull = (rs, up, down) => {
         for (const r of rs) {
           const t = new Map(r.ids.map(id => {
@@ -717,28 +726,30 @@
           }));
           r.ids.sort((a, b) => t.get(a) - t.get(b) || ordA.get(a) - ordA.get(b));
           const [x0, x1] = span(r);
-          for (const [id, v] of placeRow(r.ids, W2, id => t.get(id), x0, x1, o.cardGapX)) X2.set(id, v);
+          for (const [id, v] of placeRow(r.ids, W2, id => t.get(id), x0, x1, o.cardGapX)) X.set(id, v);
         }
       };
       const back = list.slice().reverse();
       for (let s = 0; s < o.sweeps; s++) { pull(list, true, false); pull(back, false, true); }
       pull(list, true, true);
-      const curE = settle(list, cur.map(y => y + o.extGap), ixA, size);
-      for (const n of ext) { const s = size(n.id); pos[n.id] = {x: X2.get(n.id), y: box.get(n.id).y, w: s.w, h: s.h}; }
+      const has = new Set(list.map(r => r.f)), to = settle(list, from.map((y, f) => has.has(f) ? y + o.extGap : y), ixA, size);
+      for (const n of ns) { const s = size(n.id); pos[n.id] = {x: X.get(n.id), y: box.get(n.id).y, w: s.w, h: s.h}; }
       fields.forEach((F, f) => {
         const L = lanes[F.id], q = list.filter(r => r.f === f);
-        L.counts.ext = q.reduce((a, r) => a + r.ids.length, 0);
+        L.counts[sec] = q.reduce((a, r) => a + r.ids.length, 0);
         if (!q.length) return;
-        const y = cur[f] - o.lineGap + o.lanePadBottom, end = curE[f] - o.lineGap + o.lanePadBottom;
-        L.ext = {y, h: end - y}; L.h = end - L.y;
+        const y = L.y + L.h, end = to[f] - o.lineGap + o.lanePadBottom;
+        L[sec] = {y, h: end - y}; L.h = end - L.y;
       });
+      return to;
     }
     return {nodes: pos, lanes, groups, refs, links, order: order.map(i => fields[i].id), line, B: res.B, lines: res.lines, bounds};
   }
 
   // ───────── 공식표 · 뿌리 모아 보기 ─────────
-  /** 차례: 출발점 → 유도 → 응용 → 임용 */
-  const tierOf = n => n.ext ? 3 : n.role === 'basis' ? 0 : n.role === 'derived' ? 1 : 2;
+  /** 차례: 출발점 → 유도 → 응용. 여러 과목을 섞어 보면 그 뒤에 고급 물리학 → 임용 */
+  const roleTier = n => n.role === 'basis' ? 0 : n.role === 'derived' ? 1 : 2;
+  function tierOf(data) { const layer = layerOf(data); return n => layer(n) ? 2 + layer(n) : roleTier(n); }
 
   /**
    * 공식표: 묶음(order 차례)마다 제목 한 줄 + 카드들. 묶음은 분야(opt.by = 'field') 또는 성취기준('unit'). 폭 w 안에서 줄을 바꾸고 줄마다 카드를 늘려 양 끝을 맞춘다.
@@ -746,10 +757,10 @@
    */
   function sheetLayout(data, size, w, order, opt) {
     const o = Object.assign({by: 'field', pad: 16, gap: 12, head: 62, secGap: 26, grow: 1.35}, opt || {});
-    const pos = {}, heads = [], ord = new Map(data.nodes.map((n, i) => [n.id, i])), dep = depths(data), W = Math.max(200, w - 2 * o.pad);
+    const pos = {}, heads = [], ord = new Map(data.nodes.map((n, i) => [n.id, i])), dep = depths(data), W = Math.max(200, w - 2 * o.pad), tier = tierOf(data);
     let y = o.pad;
     for (const f of order) {
-      const ns = data.nodes.filter(n => n[o.by] === f).sort((a, b) => tierOf(a) - tierOf(b) || (tierOf(a) ? dep.get(a.id) - dep.get(b.id) : 0) || ord.get(a.id) - ord.get(b.id));
+      const ns = data.nodes.filter(n => n[o.by] === f).sort((a, b) => tier(a) - tier(b) || (tier(a) ? dep.get(a.id) - dep.get(b.id) : 0) || ord.get(a.id) - ord.get(b.id));
       if (!ns.length) continue;
       const hd = {id: f, x: o.pad, y, w: W, h: 0};
       heads.push(hd); y += o.head;
@@ -869,6 +880,6 @@
   }
 
   const api = {texKey, G, GF, index, findCycle, ancestors, descendants, depths, unitRows, layout, edgePath, search, allTex, norm,
-    appliedDepths, fieldWeights, orderCost, laneOrder, placeRow, refRows, fieldLayout, compose, pick, tierOf, pageLayout, sheetLayout, chainLayout, GP, GP_PHONE};
+    appliedDepths, fieldWeights, orderCost, laneOrder, placeRow, refRows, fieldLayout, compose, layerOf, pick, tierOf, pageLayout, sheetLayout, chainLayout, GP, GP_PHONE};
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.FormulaGraph = api;
 })(typeof self !== 'undefined' ? self : this);

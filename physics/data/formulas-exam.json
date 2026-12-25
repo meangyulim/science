@@ -1,19 +1,15 @@
 {
  "meta": {
   "title": "물리 공식 지도 데이터 — 임용 물리",
-  "about": "화면의 「임용」 키를 켤 때만 불러와 formulas.json 뒤에 붙인다(formulas-graph.js 의 compose). 고교 공식에서 유도가 이어진다. 미적분 · 벡터 해석을 쓴다.",
-  "exam": "exam: 그 공식을 소재로 쓴 중등 임용 1차 물리 전공A · B (예: 2021A = 2021학년도 전공A). 문항 원문은 싣지 않는다",
-  "scope": {
-   "out": "예전 교육과정에는 있었지만 2022 개정 물리 세 과목에는 없는 고교 수준의 식. 관련된 임용 단원에 둔다. why 에 까닭을 적는다"
-  }
+  "about": "화면의 「임용」 키를 켤 때만 불러와 formulas.json 뒤에 붙인다(formulas-graph.js 의 compose). 고교 · 고급 물리학의 공식에서 유도가 이어진다. 미적분 · 벡터 해석을 쓴다.",
+  "exam": "exam: 그 공식을 소재로 쓴 중등 임용 1차 물리 전공A · B (예: 2021A = 2021학년도 전공A). 문항 원문은 싣지 않는다"
  },
  "subjects": [
   {
    "id": "X",
    "name": "임용 물리",
    "short": "임용",
-   "kind": "대학 수준",
-   "color": 4
+   "kind": "대학 수준"
   }
  ],
  "bigUnits": [
@@ -22,35 +18,35 @@
    "subject": "X",
    "roman": "Ⅰ",
    "name": "고전역학",
-   "color": 4
+   "tone": "mech"
   },
   {
    "id": "X2",
    "subject": "X",
    "roman": "Ⅱ",
    "name": "전자기학",
-   "color": 4
+   "tone": "em"
   },
   {
    "id": "X3",
    "subject": "X",
    "roman": "Ⅲ",
    "name": "열 · 통계물리",
-   "color": 4
+   "tone": "heat"
   },
   {
    "id": "X4",
    "subject": "X",
    "roman": "Ⅳ",
    "name": "파동과 광학",
-   "color": 4
+   "tone": "wave"
   },
   {
    "id": "X5",
    "subject": "X",
    "roman": "Ⅴ",
    "name": "상대론과 양자물리",
-   "color": 4
+   "tone": "modern"
   }
  ],
  "units": [
@@ -203,73 +199,6 @@
    ]
   },
   {
-   "id": "X11.drag",
-   "unit": "X11",
-   "field": "motion",
-   "name": "속력에 비례하는 저항과 종단 속도",
-   "role": "derived",
-   "tex": "v = v_t\\left(1 - e^{-bt/m}\\right),\\quad v_t = \\frac{mg}{b}",
-   "steps": [
-    {
-     "tex": "m\\frac{dv}{dt} = mg - bv",
-     "say": "정지에서 떨어질 때, 아래를 +로 잡고 중력과 저항력 −bv 를 넣는다.",
-     "uses": [
-      "I1.newton2",
-      "I1.weight"
-     ]
-    },
-    {
-     "tex": "v_t = \\frac{mg}{b}",
-     "say": "가속도가 0 이 되는 속력이 종단 속도다."
-    },
-    {
-     "tex": "\\int_0^v \\frac{dv}{v_t - v} = \\frac{b}{m}\\int_0^t dt \\;\\Rightarrow\\; v = v_t(1 - e^{-bt/m})",
-     "say": "변수를 나누어 적분한다. m/b 가 시간 상수다."
-    }
-   ],
-   "concepts": [],
-   "keys": [
-    "종단 속력",
-    "공기 저항",
-    "시간 상수"
-   ]
-  },
-  {
-   "id": "X11.noninertial",
-   "unit": "X11",
-   "field": "force",
-   "name": "회전 좌표계의 겉보기 힘",
-   "role": "derived",
-   "tex": "m\\vec a' = \\vec F - 2m\\,\\vec\\omega\\times\\vec v' - m\\,\\vec\\omega\\times(\\vec\\omega\\times\\vec r')",
-   "steps": [
-    {
-     "tex": "\\left(\\frac{d\\vec A}{dt}\\right)_{\\text{고정}} = \\left(\\frac{d\\vec A}{dt}\\right)_{\\text{회전}} + \\vec\\omega\\times\\vec A",
-     "say": "회전 좌표축의 단위 벡터가 ω 로 도는 만큼을 더한다.",
-     "uses": [
-      "A1.omega"
-     ]
-    },
-    {
-     "tex": "\\vec a = \\vec a' + 2\\vec\\omega\\times\\vec v' + \\vec\\omega\\times(\\vec\\omega\\times\\vec r')",
-     "say": "위치 벡터에 두 번 적용한다(ω 일정)."
-    },
-    {
-     "tex": "-2m\\vec\\omega\\times\\vec v'\\ (\\text{코리올리}),\\quad -m\\vec\\omega\\times(\\vec\\omega\\times\\vec r')\\ (\\text{원심})",
-     "say": "회전하는 관찰자가 뉴턴 제2법칙을 쓰려면 더해야 하는 관성력이다. 북반구에서 움직이는 물체는 오른쪽으로 휜다.",
-     "uses": [
-      "A1.fict"
-     ]
-    }
-   ],
-   "concepts": [],
-   "keys": [
-    "코리올리 힘",
-    "전향력",
-    "원심력",
-    "비관성계"
-   ]
-  },
-  {
    "id": "X11.rocket",
    "unit": "X11",
    "field": "momentum",
@@ -298,38 +227,6 @@
     "추진력",
     "가변 질량",
     "치올콥스키"
-   ]
-  },
-  {
-   "id": "X11.potential",
-   "unit": "X11",
-   "field": "energy",
-   "name": "보존력과 퍼텐셜",
-   "role": "derived",
-   "tex": "\\vec F = -\\nabla U,\\quad \\nabla\\times\\vec F = 0",
-   "steps": [
-    {
-     "tex": "dU = -\\vec F\\cdot d\\vec r",
-     "say": "보존력이 한 일만큼 퍼텐셜 에너지가 준다.",
-     "uses": [
-      "I2.wcons"
-     ]
-    },
-    {
-     "tex": "dU = \\frac{\\partial U}{\\partial x}dx + \\frac{\\partial U}{\\partial y}dy + \\frac{\\partial U}{\\partial z}dz",
-     "say": "전미분과 비교하면 힘은 퍼텐셜의 기울기에 음의 부호를 붙인 것이다."
-    },
-    {
-     "tex": "\\nabla\\times\\vec F = -\\nabla\\times\\nabla U = 0",
-     "say": "기울기의 회전은 늘 0 이다. 어떤 힘이 보존력인지 가리는 조건으로 쓴다."
-    }
-   ],
-   "concepts": [],
-   "keys": [
-    "기울기",
-    "회전",
-    "보존장",
-    "퍼텐셜 에너지"
    ]
   },
   {
@@ -362,247 +259,6 @@
     "질량 중심",
     "상대 운동",
     "두 물체"
-   ]
-  },
-  {
-   "id": "X12.angmom",
-   "unit": "X12",
-   "field": "circular",
-   "name": "각운동량",
-   "role": "basis",
-   "tex": "\\vec L = \\vec r\\times\\vec p",
-   "basis": {
-    "type": "정의",
-    "what": "기준점에서 잰 위치 벡터와 운동량의 벡터곱으로 정한다. 크기는 mvr sinθ. 기준점을 바꾸면 값이 달라진다.",
-    "check": "외력이 없이 직선으로 가는 물체도 L = mv × (기준점에서 직선까지 거리)로 일정하다. 단위는 kg·m²/s = J·s."
-   },
-   "concepts": [],
-   "keys": [
-    "회전 운동량"
-   ]
-  },
-  {
-   "id": "X12.torqueL",
-   "unit": "X12",
-   "field": "circular",
-   "name": "돌림힘과 각운동량",
-   "role": "derived",
-   "tex": "\\vec\\tau = \\frac{d\\vec L}{dt}",
-   "steps": [
-    {
-     "tex": "\\frac{d\\vec L}{dt} = \\frac{d\\vec r}{dt}\\times\\vec p + \\vec r\\times\\frac{d\\vec p}{dt}",
-     "say": "각운동량을 미분한다.",
-     "uses": [
-      "X12.angmom"
-     ]
-    },
-    {
-     "tex": "\\vec v\\times m\\vec v = 0,\\quad \\frac{d\\vec p}{dt} = \\vec F",
-     "say": "첫 항은 나란한 벡터라 0 이고 둘째 항에 가속도 법칙을 쓴다.",
-     "uses": [
-      "I1.newton2"
-     ]
-    },
-    {
-     "tex": "\\frac{d\\vec L}{dt} = \\vec r\\times\\vec F = \\vec\\tau",
-     "say": "돌림힘은 각운동량이 바뀌는 비율이다(직선 운동의 F = dp/dt 에 해당).",
-     "uses": [
-      "A1.torque"
-     ]
-    }
-   ],
-   "concepts": [],
-   "keys": [
-    "토크",
-    "회전 운동 방정식"
-   ]
-  },
-  {
-   "id": "X12.Lcons",
-   "unit": "X12",
-   "field": "circular",
-   "name": "각운동량 보존",
-   "role": "derived",
-   "tex": "\\vec\\tau_{\\text{외}} = 0 \\;\\Rightarrow\\; I_1\\omega_1 = I_2\\omega_2",
-   "steps": [
-    {
-     "tex": "\\frac{d\\vec L}{dt} = \\vec\\tau_{\\text{외}} = 0",
-     "say": "외부 돌림힘의 합이 0 이면 각운동량이 일정하다. 내력의 돌림힘은 둘씩 지워진다.",
-     "uses": [
-      "X12.torqueL"
-     ]
-    },
-    {
-     "tex": "I_1\\omega_1 = I_2\\omega_2",
-     "say": "고정축 회전이면 L = Iω. 팔을 오므리면 I 가 줄고 빨라진다. 막대나 원판에 물체가 충돌할 때는 회전축에 대한 L 을 보존시킨다.",
-     "uses": [
-      "X12.inertia"
-     ]
-    }
-   ],
-   "concepts": [],
-   "keys": [
-    "회전 충돌",
-    "피겨 스케이팅"
-   ],
-   "exam": [
-    "2024A"
-   ]
-  },
-  {
-   "id": "X12.inertia",
-   "unit": "X12",
-   "field": "circular",
-   "name": "관성 모멘트",
-   "role": "basis",
-   "tex": "I = \\sum_i m_i r_i^2 = \\int r^2\\,dm",
-   "basis": {
-    "type": "정의",
-    "what": "회전축에서 거리 r 인 질량 조각의 mr² 을 모두 더한 값. 회전에서 질량의 노릇을 한다. 축이 바뀌면 값도 바뀐다.",
-    "check": "같은 돌림힘을 주고 각가속도를 잰다. 막대(중심) ML²/12, 원판 MR²/2, 얇은 고리 MR², 속이 찬 구 2MR²/5."
-   },
-   "forms": [
-    "I_{\\text{막대}} = \\frac{1}{12}ML^2",
-    "I_{\\text{원판}} = \\frac{1}{2}MR^2",
-    "I_{\\text{구}} = \\frac{2}{5}MR^2"
-   ],
-   "concepts": [],
-   "keys": [
-    "회전 관성"
-   ]
-  },
-  {
-   "id": "X12.parallel",
-   "unit": "X12",
-   "field": "circular",
-   "name": "평행축 정리",
-   "role": "derived",
-   "tex": "I = I_{cm} + Md^2",
-   "steps": [
-    {
-     "tex": "I = \\int|\\vec r\\,' + \\vec d|^2\\,dm = \\int r'^2\\,dm + 2\\vec d\\cdot\\int\\vec r\\,'\\,dm + d^2\\int dm",
-     "say": "질량 중심을 지나는 축에서 d 만큼 떨어진 나란한 축에 대해 계산한다.",
-     "uses": [
-      "X12.inertia"
-     ]
-    },
-    {
-     "tex": "\\int\\vec r\\,'\\,dm = 0",
-     "say": "질량 중심에서 잰 위치의 가중 평균은 0 이다.",
-     "uses": [
-      "A1.cm"
-     ]
-    },
-    {
-     "tex": "I = I_{cm} + Md^2",
-     "say": "서로 나란한 축 가운데 질량 중심을 지나는 축의 관성 모멘트가 가장 작다. 막대 끝이면 ML²/12 + M(L/2)² = ML²/3."
-    }
-   ],
-   "concepts": [],
-   "keys": [
-    "슈타이너 정리"
-   ]
-  },
-  {
-   "id": "X12.rotEq",
-   "unit": "X12",
-   "field": "circular",
-   "name": "고정축 회전의 운동 방정식",
-   "role": "derived",
-   "tex": "\\tau = I\\alpha",
-   "steps": [
-    {
-     "tex": "L = \\sum m_i r_i v_i = \\left(\\sum m_i r_i^2\\right)\\omega = I\\omega",
-     "say": "강체의 모든 점은 같은 각속도로 돈다. v = rω 를 넣는다.",
-     "uses": [
-      "X12.inertia",
-      "A1.circ"
-     ]
-    },
-    {
-     "tex": "\\tau = \\frac{dL}{dt} = I\\frac{d\\omega}{dt} = I\\alpha",
-     "say": "I 가 일정할 때 돌림힘과 각가속도의 관계가 된다.",
-     "uses": [
-      "X12.torqueL"
-     ]
-    }
-   ],
-   "concepts": [],
-   "keys": [
-    "각가속도",
-    "회전 운동"
-   ]
-  },
-  {
-   "id": "X12.rotK",
-   "unit": "X12",
-   "field": "energy",
-   "name": "회전 운동 에너지",
-   "role": "derived",
-   "tex": "K = \\frac{1}{2}I\\omega^2",
-   "steps": [
-    {
-     "tex": "K = \\sum\\frac{1}{2}m_i v_i^2 = \\frac{1}{2}\\left(\\sum m_i r_i^2\\right)\\omega^2",
-     "say": "질량 조각마다 운동 에너지를 더하고 v = rω 를 넣는다.",
-     "uses": [
-      "I2.ek",
-      "A1.circ"
-     ]
-    },
-    {
-     "tex": "K = \\frac{1}{2}I\\omega^2",
-     "say": "괄호 안이 관성 모멘트다.",
-     "uses": [
-      "X12.inertia"
-     ]
-    }
-   ],
-   "concepts": [],
-   "keys": [
-    "회전 에너지"
-   ]
-  },
-  {
-   "id": "X12.roll",
-   "unit": "X12",
-   "field": "energy",
-   "name": "미끄러지지 않고 구르는 운동",
-   "role": "applied",
-   "tex": "a = \\frac{g\\sin\\theta}{1 + I/(MR^2)}",
-   "steps": [
-    {
-     "tex": "v = R\\omega",
-     "say": "접촉점의 속력이 0 이라는 구름 조건이다.",
-     "uses": [
-      "A1.circ"
-     ]
-    },
-    {
-     "tex": "Mgh = \\frac{1}{2}Mv^2 + \\frac{1}{2}I\\omega^2 = \\frac{1}{2}Mv^2\\left(1 + \\frac{I}{MR^2}\\right)",
-     "say": "정지 마찰력은 일을 하지 않으므로 역학적 에너지가 보존된다.",
-     "uses": [
-      "I2.mconsG",
-      "X12.rotK"
-     ]
-    },
-    {
-     "tex": "v^2 = 2a\\frac{h}{\\sin\\theta} \\;\\Rightarrow\\; a = \\frac{g\\sin\\theta}{1 + I/(MR^2)}",
-     "say": "등가속도 식과 비교한다. I/MR² 이 작은 구가 가장 빠르고, 원판, 고리 순서다.",
-     "uses": [
-      "I1.v2"
-     ]
-    }
-   ],
-   "concepts": [],
-   "keys": [
-    "구름 운동",
-    "굴림 조건",
-    "원기둥",
-    "바퀴"
-   ],
-   "exam": [
-    "2021A",
-    "2023A"
    ]
   },
   {
@@ -672,40 +328,6 @@
    "keys": [
     "자이로스코프",
     "팽이"
-   ]
-  },
-  {
-   "id": "X13.areal",
-   "unit": "X13",
-   "field": "gravity",
-   "name": "넓이 속도 일정 (케플러 제2법칙)",
-   "role": "derived",
-   "tex": "\\frac{dA}{dt} = \\frac{L}{2m} = \\text{일정}",
-   "steps": [
-    {
-     "tex": "\\vec\\tau = \\vec r\\times F(r)\\hat r = 0",
-     "say": "중심력은 돌림힘을 만들지 않아 각운동량이 보존된다.",
-     "uses": [
-      "X12.Lcons"
-     ]
-    },
-    {
-     "tex": "dA = \\frac{1}{2}r\\cdot r\\,d\\theta",
-     "say": "짧은 시간 동안 쓸고 간 삼각형의 넓이다."
-    },
-    {
-     "tex": "\\frac{dA}{dt} = \\frac{1}{2}r^2\\dot\\theta = \\frac{L}{2m}",
-     "say": "L = mr²θ̇ 를 넣는다. 모든 중심력에서 성립한다.",
-     "uses": [
-      "X11.polar",
-      "X12.angmom"
-     ]
-    }
-   ],
-   "concepts": [],
-   "keys": [
-    "케플러 2법칙",
-    "면적 속도"
    ]
   },
   {
@@ -1306,176 +928,6 @@
    ]
   },
   {
-   "id": "X21.gauss",
-   "unit": "X21",
-   "field": "electric",
-   "name": "가우스 법칙",
-   "role": "derived",
-   "tex": "\\oint\\vec E\\cdot d\\vec A = \\frac{Q_{\\text{안}}}{\\varepsilon_0}",
-   "steps": [
-    {
-     "tex": "\\oint\\vec E\\cdot d\\vec A = \\frac{q}{4\\pi\\varepsilon_0r^2}\\cdot4\\pi r^2 = \\frac{q}{\\varepsilon_0}",
-     "say": "점전하를 중심으로 한 구면에서 전기 선속을 센다. 역제곱이라 r 이 지워진다.",
-     "uses": [
-      "B1.pointE"
-     ]
-    },
-    {
-     "tex": "\\frac{\\vec E\\cdot d\\vec A}{q/4\\pi\\varepsilon_0} = d\\Omega",
-     "say": "어떤 닫힌 면이든 전하가 안에 있으면 입체각의 합이 4π, 밖에 있으면 0 이다."
-    },
-    {
-     "tex": "\\nabla\\cdot\\vec E = \\frac{\\rho}{\\varepsilon_0}",
-     "say": "전하가 여럿이면 전기장을 겹치면 된다. 발산 정리로 바꾼 것이 미분형이다.",
-     "uses": [
-      "B1.Esum"
-     ]
-    }
-   ],
-   "forms": [
-    "\\nabla\\cdot\\vec E = \\frac{\\rho}{\\varepsilon_0}"
-   ],
-   "concepts": [],
-   "keys": [
-    "전기 선속",
-    "발산",
-    "맥스웰 제1식"
-   ]
-  },
-  {
-   "id": "X21.line",
-   "unit": "X21",
-   "field": "electric",
-   "name": "선전하 · 면전하의 전기장",
-   "role": "applied",
-   "tex": "E_{\\text{선}} = \\frac{\\lambda}{2\\pi\\varepsilon_0r},\\quad E_{\\text{면}} = \\frac{\\sigma}{2\\varepsilon_0}",
-   "steps": [
-    {
-     "tex": "E\\cdot2\\pi rL = \\frac{\\lambda L}{\\varepsilon_0}",
-     "say": "무한히 긴 선전하를 원통으로 감싼다. 윗면과 아랫면으로는 선속이 없다.",
-     "uses": [
-      "X21.gauss"
-     ]
-    },
-    {
-     "tex": "E\\cdot2A = \\frac{\\sigma A}{\\varepsilon_0}",
-     "say": "무한 평면은 납작한 원통으로 감싼다. 양쪽으로 똑같이 나간다."
-    },
-    {
-     "tex": "E_{\\text{도체 표면}} = \\frac{\\sigma}{\\varepsilon_0}",
-     "say": "도체는 안쪽 전기장이 0 이라 한쪽으로만 나가 두 배가 된다. 구멍 뚫린 평면은 평면에서 원판을 빼서 구한다.",
-     "uses": [
-      "B1.Esum"
-     ]
-    }
-   ],
-   "concepts": [],
-   "keys": [
-    "무한 평면",
-    "도체 표면",
-    "선전하 밀도"
-   ],
-   "exam": [
-    "2024B"
-   ]
-  },
-  {
-   "id": "X21.sphere",
-   "unit": "X21",
-   "field": "electric",
-   "name": "균일하게 대전된 구",
-   "role": "applied",
-   "tex": "E = \\frac{Qr}{4\\pi\\varepsilon_0R^3}\\ (r<R),\\quad \\frac{Q}{4\\pi\\varepsilon_0r^2}\\ (r>R)",
-   "steps": [
-    {
-     "tex": "Q_{\\text{안}} = Q\\frac{r^3}{R^3}",
-     "say": "반지름 r 안에 든 전하는 부피에 비례한다."
-    },
-    {
-     "tex": "E\\cdot4\\pi r^2 = \\frac{Q}{\\varepsilon_0}\\frac{r^3}{R^3} \\;\\Rightarrow\\; E = \\frac{Qr}{4\\pi\\varepsilon_0R^3}",
-     "say": "구 안에서는 중심에서의 거리에 비례한다.",
-     "uses": [
-      "X21.gauss"
-     ]
-    },
-    {
-     "tex": "E = \\frac{Q}{4\\pi\\varepsilon_0r^2}\\ (r > R)",
-     "say": "밖에서는 전하가 모두 중심에 모인 것과 같다. 도체 구라면 안쪽은 0 이다.",
-     "uses": [
-      "B1.pointE"
-     ]
-    }
-   ],
-   "concepts": [],
-   "keys": [
-    "구 대칭",
-    "도체 구"
-   ]
-  },
-  {
-   "id": "X21.gradV",
-   "unit": "X21",
-   "field": "electric",
-   "name": "전기 퍼텐셜",
-   "role": "derived",
-   "tex": "\\vec E = -\\nabla V,\\quad V(P) = -\\int_\\infty^P\\vec E\\cdot d\\vec l",
-   "steps": [
-    {
-     "tex": "dV = -\\vec E\\cdot d\\vec l",
-     "say": "전기력에 맞서 옮길 때 +1 C 당 한 일이 전위 차이다.",
-     "uses": [
-      "B1.volt"
-     ]
-    },
-    {
-     "tex": "\\vec E = -\\nabla V",
-     "say": "세 방향의 기울기로 넓힌다. 고교의 E = −ΔV/Δd 를 벡터로 쓴 것이다.",
-     "uses": [
-      "E11.equip"
-     ]
-    },
-    {
-     "tex": "\\nabla\\times\\vec E = 0",
-     "say": "정전기장은 보존장이라 전위를 정할 수 있다.",
-     "uses": [
-      "X11.potential"
-     ]
-    }
-   ],
-   "concepts": [],
-   "keys": [
-    "전위 기울기",
-    "정전기 퍼텐셜"
-   ]
-  },
-  {
-   "id": "X21.potpt",
-   "unit": "X21",
-   "field": "electric",
-   "name": "점전하 · 전하 분포의 전위",
-   "role": "derived",
-   "tex": "V = \\frac{1}{4\\pi\\varepsilon_0}\\int\\frac{dq}{r}",
-   "steps": [
-    {
-     "tex": "V = -\\int_\\infty^r\\frac{q}{4\\pi\\varepsilon_0r'^2}\\,dr' = \\frac{q}{4\\pi\\varepsilon_0r}",
-     "say": "무한히 먼 곳을 0 으로 잡고 점전하의 전기장을 적분한다.",
-     "uses": [
-      "B1.pointE",
-      "X21.gradV"
-     ]
-    },
-    {
-     "tex": "V = \\frac{1}{4\\pi\\varepsilon_0}\\int\\frac{dq}{r}",
-     "say": "전위는 스칼라라 방향을 따지지 않고 더한다. 고리의 축 위에서는 V = Q/(4πε₀√(z² + R²))."
-    }
-   ],
-   "concepts": [],
-   "keys": [
-    "전위 중첩",
-    "고리 전하"
-   ]
-  },
-  {
    "id": "X21.laplace",
    "unit": "X21",
    "field": "electric",
@@ -1541,205 +993,6 @@
    "keys": [
     "거울 전하",
     "접지 도체"
-   ]
-  },
-  {
-   "id": "X21.dipole",
-   "unit": "X21",
-   "field": "electric",
-   "name": "전기 쌍극자의 전위",
-   "role": "derived",
-   "tex": "V = \\frac{1}{4\\pi\\varepsilon_0}\\frac{\\vec p\\cdot\\hat r}{r^2},\\quad p = qd",
-   "steps": [
-    {
-     "tex": "V = \\frac{q}{4\\pi\\varepsilon_0}\\left(\\frac{1}{r_+} - \\frac{1}{r_-}\\right)",
-     "say": "+q 와 −q 가 d 만큼 떨어져 있다. p 는 −q 에서 +q 로 향하고, θ 는 p 와 r 이 이루는 각이다.",
-     "uses": [
-      "X21.potpt"
-     ]
-    },
-    {
-     "tex": "\\frac{1}{r_\\pm} \\approx \\frac{1}{r}\\left(1 \\pm \\frac{d}{2r}\\cos\\theta\\right)",
-     "say": "r ≫ d 로 전개한다."
-    },
-    {
-     "tex": "V = \\frac{p\\cos\\theta}{4\\pi\\varepsilon_0r^2} \\;\\Rightarrow\\; E \\propto \\frac{1}{r^3}",
-     "say": "먼 곳에서 두 전하가 거의 지워져 점전하보다 빨리 약해진다.",
-     "uses": [
-      "X21.gradV"
-     ]
-    }
-   ],
-   "concepts": [],
-   "keys": [
-    "쌍극자 모멘트",
-    "다중극"
-   ]
-  },
-  {
-   "id": "X21.dipT",
-   "unit": "X21",
-   "field": "electric",
-   "name": "전기장 속의 쌍극자",
-   "role": "derived",
-   "tex": "\\vec\\tau = \\vec p\\times\\vec E,\\quad U = -\\vec p\\cdot\\vec E",
-   "steps": [
-    {
-     "tex": "\\tau = 2\\cdot qE\\cdot\\frac{d}{2}\\sin\\theta = pE\\sin\\theta",
-     "say": "두 전하가 받는 힘은 크기가 같고 방향이 반대라 돌림힘만 남는다.",
-     "uses": [
-      "A1.torque",
-      "B1.efield"
-     ]
-    },
-    {
-     "tex": "U = -\\int\\tau_{\\text{복원}}\\,d\\theta = -pE\\cos\\theta",
-     "say": "전기장과 나란할 때 가장 안정하다.",
-     "uses": [
-      "X21.dipole"
-     ]
-    }
-   ],
-   "concepts": [],
-   "keys": [
-    "전기 쌍극자 에너지"
-   ]
-  },
-  {
-   "id": "X21.uE",
-   "unit": "X21",
-   "field": "electric",
-   "name": "전기장의 에너지 밀도",
-   "role": "derived",
-   "tex": "u_E = \\frac{1}{2}\\varepsilon_0E^2",
-   "steps": [
-    {
-     "tex": "U = \\frac{1}{2}CV^2,\\quad C = \\varepsilon_0\\frac{A}{d},\\quad V = Ed",
-     "say": "평행판 축전기에 저장된 에너지를 전기장으로 쓴다.",
-     "uses": [
-      "B1.capU",
-      "B1.plate",
-      "B1.uniform"
-     ]
-    },
-    {
-     "tex": "U = \\frac{1}{2}\\varepsilon_0E^2\\cdot Ad",
-     "say": "Ad 는 전기장이 있는 공간의 부피다."
-    },
-    {
-     "tex": "u_E = \\frac{1}{2}\\varepsilon_0E^2",
-     "say": "에너지가 전하가 아니라 장에 들어 있다고 볼 수 있다. 모든 전기장에서 성립한다."
-    }
-   ],
-   "concepts": [],
-   "keys": [
-    "장의 에너지"
-   ]
-  },
-  {
-   "id": "B1.capComb",
-   "unit": "X22",
-   "field": "electric",
-   "name": "축전기의 연결",
-   "role": "derived",
-   "scope": "out",
-   "why": "해설: 축전기의 연결은 포함하지 않는다.",
-   "tex": "C_{\\text{병렬}} = C_1 + C_2,\\quad \\frac{1}{C_{\\text{직렬}}} = \\frac{1}{C_1} + \\frac{1}{C_2}",
-   "steps": [
-    {
-     "tex": "Q = Q_1 + Q_2 = (C_1 + C_2)V",
-     "say": "병렬: 두 축전기의 전압이 같고 전하량이 더해진다.",
-     "uses": [
-      "B1.cap"
-     ]
-    },
-    {
-     "tex": "V = V_1 + V_2 = \\frac{Q}{C_1} + \\frac{Q}{C_2}",
-     "say": "직렬: 가운데 이어진 두 극판은 처음에 중성이었으므로(전하량 보존) 두 축전기에 같은 Q 가 모이고, 전압이 더해진다.",
-     "uses": [
-      "II1.charge"
-     ]
-    },
-    {
-     "say": "극판 넓이를 나눠 유전체를 넣으면 병렬, 간격을 나눠 넣으면 직렬로 계산한다."
-    }
-   ],
-   "concepts": [
-    "B1-12"
-   ],
-   "keys": [
-    "직렬",
-    "병렬"
-   ]
-  },
-  {
-   "id": "B1.share",
-   "unit": "X22",
-   "field": "electric",
-   "name": "축전기의 전하 재분배",
-   "role": "applied",
-   "scope": "out",
-   "why": "해설: 축전기의 연결은 포함하지 않는다.",
-   "tex": "V' = \\frac{C_1 V_0}{C_1 + C_2}",
-   "steps": [
-    {
-     "tex": "C_1 V_0 = (C_1 + C_2)\\,V'",
-     "say": "충전된 C₁ 을 빈 C₂ 와 병렬로 이으면 전하량이 보존된 채 같은 전압이 될 때까지 나뉜다.",
-     "uses": [
-      "II1.charge",
-      "B1.capComb"
-     ]
-    },
-    {
-     "tex": "\\Delta U = \\frac{1}{2}\\frac{C_1 C_2}{C_1 + C_2}V_0^2",
-     "say": "연결 전후 저장 에너지를 비교하면 이만큼 줄어든다(도선의 열·전자기파로 나감).",
-     "uses": [
-      "B1.capU"
-     ]
-    }
-   ],
-   "concepts": [
-    "B1-12"
-   ],
-   "keys": [
-    "재분배"
-   ]
-  },
-  {
-   "id": "X22.dfield",
-   "unit": "X22",
-   "field": "electric",
-   "name": "유전체의 가우스 법칙",
-   "role": "derived",
-   "tex": "\\oint\\vec D\\cdot d\\vec A = Q_{\\text{자유}},\\quad \\vec D = \\varepsilon_0\\vec E + \\vec P = \\varepsilon\\vec E",
-   "steps": [
-    {
-     "tex": "\\rho_b = -\\nabla\\cdot\\vec P,\\quad \\sigma_b = \\vec P\\cdot\\hat n",
-     "say": "분자들이 늘어서면 표면과 안에 속박 전하가 생긴다. P 는 부피당 쌍극자 모멘트다.",
-     "uses": [
-      "X21.dipole"
-     ]
-    },
-    {
-     "tex": "\\varepsilon_0\\nabla\\cdot\\vec E = \\rho_f - \\nabla\\cdot\\vec P \\;\\Rightarrow\\; \\nabla\\cdot(\\varepsilon_0\\vec E + \\vec P) = \\rho_f",
-     "say": "가우스 법칙에서 속박 전하를 왼쪽으로 옮긴다.",
-     "uses": [
-      "X21.gauss"
-     ]
-    },
-    {
-     "tex": "\\vec D = \\varepsilon\\vec E = \\kappa\\varepsilon_0\\vec E",
-     "say": "선형 유전체에서는 D 가 E 에 비례한다. 자유 전하만 알면 D 를 바로 구한다.",
-     "uses": [
-      "B1.kappa"
-     ]
-    }
-   ],
-   "concepts": [],
-   "keys": [
-    "전기 변위",
-    "속박 전하",
-    "편극"
    ]
   },
   {
@@ -1894,133 +1147,6 @@
    ]
   },
   {
-   "id": "X23.biot",
-   "unit": "X23",
-   "field": "magnetic",
-   "name": "비오–사바르 법칙",
-   "role": "basis",
-   "tex": "d\\vec B = \\frac{\\mu_0}{4\\pi}\\frac{I\\,d\\vec l\\times\\hat r}{r^2}",
-   "basis": {
-    "type": "실험 법칙",
-    "what": "전류의 짧은 조각이 만드는 자기장은 전류에 비례하고 거리의 제곱에 반비례하며, 전류와 거리 벡터 모두에 수직이다.",
-    "check": "긴 직선 · 원형 도선에 적분한 값이 실험으로 잰 고교 공식(B = kI/r, B = k′I/r)과 같다."
-   },
-   "concepts": [],
-   "keys": [
-    "전류 요소"
-   ]
-  },
-  {
-   "id": "X23.loop",
-   "unit": "X23",
-   "field": "magnetic",
-   "name": "원형 전류의 축 위 자기장",
-   "role": "applied",
-   "tex": "B(z) = \\frac{\\mu_0IR^2}{2(R^2 + z^2)^{3/2}}",
-   "steps": [
-    {
-     "tex": "dB_z = \\frac{\\mu_0}{4\\pi}\\frac{I\\,dl}{R^2 + z^2}\\cdot\\frac{R}{\\sqrt{R^2 + z^2}}",
-     "say": "축에 수직인 성분은 맞은편 조각끼리 지워지고 축 성분만 남는다.",
-     "uses": [
-      "X23.biot"
-     ]
-    },
-    {
-     "tex": "B(z) = \\frac{\\mu_0IR^2}{2(R^2 + z^2)^{3/2}}",
-     "say": "둘레 2πR 를 곱한다. z = 0 이면 고교의 원형 전류 중심 공식이 된다.",
-     "uses": [
-      "II2.Bloop"
-     ]
-    },
-    {
-     "tex": "\\left.\\frac{d^2B}{dz^2}\\right|_{z = R/2} = 0",
-     "say": "두 코일을 반지름만큼 떼어 놓으면 가운데 자기장이 고르다(헬름홀츠 코일).",
-     "uses": [
-      "II2.Bsum"
-     ]
-    }
-   ],
-   "concepts": [],
-   "keys": [
-    "헬름홀츠 코일",
-    "축상 자기장"
-   ],
-   "exam": [
-    "2021B"
-   ]
-  },
-  {
-   "id": "X23.ampere",
-   "unit": "X23",
-   "field": "magnetic",
-   "name": "앙페르 법칙",
-   "role": "derived",
-   "tex": "\\oint\\vec B\\cdot d\\vec l = \\mu_0I_{\\text{안}}",
-   "steps": [
-    {
-     "tex": "\\oint\\vec B\\cdot d\\vec l = \\frac{\\mu_0I}{2\\pi r}\\cdot2\\pi r = \\mu_0I",
-     "say": "긴 직선 전류를 원으로 감싸 한 바퀴 더한다. k = μ₀/2π 이다.",
-     "uses": [
-      "II2.Bwire"
-     ]
-    },
-    {
-     "tex": "\\nabla\\times\\vec B = \\mu_0\\vec J",
-     "say": "비오–사바르 법칙에서 일반적으로 나온다. 정상 전류일 때만 성립한다.",
-     "uses": [
-      "X23.biot"
-     ]
-    }
-   ],
-   "forms": [
-    "\\nabla\\times\\vec B = \\mu_0\\vec J"
-   ],
-   "concepts": [],
-   "keys": [
-    "회전",
-    "암페어 법칙"
-   ]
-  },
-  {
-   "id": "X23.toroid",
-   "unit": "X23",
-   "field": "magnetic",
-   "name": "토로이드와 솔레노이드",
-   "role": "applied",
-   "tex": "B_{\\text{토로이드}} = \\frac{\\mu_0NI}{2\\pi r},\\quad B_{\\text{솔레노이드}} = \\mu_0nI",
-   "steps": [
-    {
-     "tex": "B\\cdot2\\pi r = \\mu_0NI",
-     "say": "토로이드 안쪽을 원으로 돌면 N 번 감긴 전류를 모두 감싼다.",
-     "uses": [
-      "X23.ampere"
-     ]
-    },
-    {
-     "tex": "Bl = \\mu_0nlI",
-     "say": "솔레노이드는 한 변이 안에, 한 변이 밖에 있는 사각형을 쓴다. 밖은 0 이다.",
-     "uses": [
-      "II2.Bsol"
-     ]
-    },
-    {
-     "tex": "\\Phi = \\int_a^b\\frac{\\mu_0NI}{2\\pi r}h\\,dr = \\frac{\\mu_0NIh}{2\\pi}\\ln\\frac{b}{a}",
-     "say": "직사각형 단면 토로이드의 자기 선속이다. 여기에 N/I 를 곱하면 인덕턴스가 된다. a, b 는 안쪽 · 바깥쪽 반지름, h 는 단면의 높이다.",
-     "uses": [
-      "II2.flux"
-     ]
-    }
-   ],
-   "concepts": [],
-   "keys": [
-    "토로이드 인덕턴스"
-   ],
-   "exam": [
-    "2020B",
-    "2022A"
-   ]
-  },
-  {
    "id": "X23.wires",
    "unit": "X23",
    "field": "magnetic",
@@ -2105,7 +1231,7 @@
     },
     {
      "tex": "\\nabla^2\\vec A = -\\mu_0\\vec J",
-     "say": "∇·A = 0 으로 고르면 앙페르 법칙이 푸아송 방정식 꼴이 된다.",
+     "say": "∇·A = 0 으로 고르면 암페어 법칙이 푸아송 방정식 꼴이 된다.",
      "uses": [
       "X23.ampere",
       "X21.laplace"
@@ -2123,115 +1249,6 @@
    "keys": [
     "게이지",
     "아하로노프 봄"
-   ]
-  },
-  {
-   "id": "B2.bridge",
-   "unit": "X24",
-   "field": "circuit",
-   "name": "휘트스톤 브리지의 평형",
-   "role": "applied",
-   "scope": "out",
-   "why": "2022 성취기준에 없다.",
-   "tex": "R_1 R_4 = R_2 R_3",
-   "steps": [
-    {
-     "tex": "I_1 R_1 = I_2 R_2,\\quad I_1 R_3 = I_2 R_4",
-     "say": "가운데 검류계에 전류가 흐르지 않으면 양쪽 가운데 점의 전위가 같다.",
-     "uses": [
-      "B2.kirch",
-      "B2.ohm"
-     ]
-    },
-    {
-     "tex": "\\frac{R_1}{R_3} = \\frac{R_2}{R_4} \\;\\Rightarrow\\; R_1 R_4 = R_2 R_3",
-     "say": "두 식을 나눈다. 모르는 저항을 정밀하게 잴 때 쓴다."
-    }
-   ],
-   "concepts": [
-    "B2-02"
-   ],
-   "keys": [
-    "브리지"
-   ]
-  },
-  {
-   "id": "B2.rod",
-   "unit": "X24",
-   "field": "magnetic",
-   "name": "회전하는 막대의 기전력",
-   "role": "applied",
-   "scope": "out",
-   "why": "2022 성취기준에 없다.",
-   "tex": "\\varepsilon = \\frac{1}{2}B\\omega R^2",
-   "steps": [
-    {
-     "tex": "v = r\\omega",
-     "say": "한 끝을 축으로 도는 막대의 각 부분은 축에서 멀수록 빠르다.",
-     "uses": [
-      "A1.circ"
-     ]
-    },
-    {
-     "tex": "\\bar{v} = \\frac{0 + R\\omega}{2}",
-     "say": "속력이 거리에 비례하므로 평균 속력은 끝 속력의 절반이다."
-    },
-    {
-     "tex": "\\varepsilon = BR\\bar{v} = \\frac{1}{2}B\\omega R^2",
-     "say": "BLv 에 길이 R 과 평균 속력을 넣는다.",
-     "uses": [
-      "II2.BLv"
-     ]
-    }
-   ],
-   "concepts": [
-    "B2-11"
-   ],
-   "keys": [
-    "회전 막대"
-   ]
-  },
-  {
-   "id": "B2.rms",
-   "unit": "X24",
-   "field": "magnetic",
-   "name": "교류의 실효값",
-   "role": "derived",
-   "scope": "out",
-   "why": "2022 성취기준에 교류의 실효값은 없다.",
-   "tex": "V_{\\text{실효}} = \\frac{V_0}{\\sqrt{2}}",
-   "steps": [
-    {
-     "tex": "V = V_0\\sin\\omega t",
-     "say": "발전기가 만드는 교류 전압.",
-     "uses": [
-      "B2.gen"
-     ]
-    },
-    {
-     "tex": "\\bar{P} = \\frac{\\overline{V^2}}{R} = \\frac{V_0^2}{2R}",
-     "say": "저항에서 쓰는 전력 V²/R 을 한 주기 동안 평균한다. sin² 의 평균은 1/2 이다.",
-     "uses": [
-      "B2.power"
-     ]
-    },
-    {
-     "tex": "V_{\\text{실효}} = \\frac{V_0}{\\sqrt{2}}",
-     "say": "같은 평균 전력을 내는 직류 전압이 실효값이다. 가정용 220 V 는 실효값이다."
-    }
-   ],
-   "calc": [
-    {
-     "tex": "\\frac{1}{T}\\int_0^T \\sin^2\\omega t\\,dt = \\frac{1}{2}",
-     "say": "sin² 의 평균을 적분으로 구한 것이다."
-    }
-   ],
-   "concepts": [
-    "B2-14"
-   ],
-   "keys": [
-    "실효값",
-    "교류"
    ]
   },
   {
@@ -2269,41 +1286,6 @@
    ],
    "exam": [
     "2024A"
-   ]
-  },
-  {
-   "id": "X24.uB",
-   "unit": "X24",
-   "field": "magnetic",
-   "name": "인덕터와 자기장의 에너지",
-   "role": "derived",
-   "tex": "U = \\frac{1}{2}LI^2,\\quad u_B = \\frac{B^2}{2\\mu_0}",
-   "steps": [
-    {
-     "tex": "P = \\varepsilon I = LI\\frac{dI}{dt} \\;\\Rightarrow\\; U = \\int_0^ILI'\\,dI' = \\frac{1}{2}LI^2",
-     "say": "유도 기전력에 맞서 전류를 키우는 동안 한 일이다.",
-     "uses": [
-      "B2.self",
-      "B2.power"
-     ]
-    },
-    {
-     "tex": "L = \\frac{N\\Phi}{I} = \\mu_0n^2Al,\\quad B = \\mu_0nI",
-     "say": "긴 솔레노이드의 인덕턴스와 자기장을 넣는다.",
-     "uses": [
-      "II2.Bsol",
-      "II2.flux"
-     ]
-    },
-    {
-     "tex": "u_B = \\frac{U}{Al} = \\frac{B^2}{2\\mu_0}",
-     "say": "자기장이 있는 공간에 에너지가 들어 있다."
-    }
-   ],
-   "concepts": [],
-   "keys": [
-    "자기 에너지 밀도",
-    "인덕턴스"
    ]
   },
   {
@@ -2345,73 +1327,6 @@
    ]
   },
   {
-   "id": "X24.rc",
-   "unit": "X24",
-   "field": "circuit",
-   "name": "RC 회로",
-   "role": "derived",
-   "tex": "q = CV\\left(1 - e^{-t/RC}\\right)",
-   "steps": [
-    {
-     "tex": "V - \\frac{q}{C} - R\\frac{dq}{dt} = 0",
-     "say": "비어 있던 축전기를 충전할 때, 전원과 축전기와 저항을 지나는 고리에 전압 법칙을 쓴다.",
-     "uses": [
-      "B2.kirch",
-      "B1.cap",
-      "B2.ohm"
-     ]
-    },
-    {
-     "tex": "q = CV(1 - e^{-t/RC}),\\quad I = \\frac{V}{R}e^{-t/RC}",
-     "say": "변수를 나누어 적분한다. 종단 속도 문제와 같은 식이다.",
-     "uses": [
-      "X11.drag"
-     ]
-    },
-    {
-     "tex": "\\tau = RC",
-     "say": "시간 상수가 지나면 63 % 가 찬다. 처음에는 축전기가 도선처럼, 오래 지나면 끊어진 것처럼 행동한다."
-    }
-   ],
-   "concepts": [],
-   "keys": [
-    "충전",
-    "방전",
-    "시간 상수"
-   ]
-  },
-  {
-   "id": "X24.rl",
-   "unit": "X24",
-   "field": "circuit",
-   "name": "RL 회로",
-   "role": "derived",
-   "tex": "I = \\frac{V}{R}\\left(1 - e^{-Rt/L}\\right)",
-   "steps": [
-    {
-     "tex": "V - L\\frac{dI}{dt} - IR = 0",
-     "say": "전류가 0 일 때 스위치를 닫으면 코일의 유도 기전력이 전류의 변화를 막는다.",
-     "uses": [
-      "B2.kirch",
-      "B2.self",
-      "B2.ohm"
-     ]
-    },
-    {
-     "tex": "I = \\frac{V}{R}(1 - e^{-Rt/L}),\\quad \\tau = \\frac{L}{R}",
-     "say": "RC 회로와 같은 꼴이다. 처음에는 코일이 끊어진 것처럼, 오래 지나면 도선처럼 행동한다.",
-     "uses": [
-      "X24.rc"
-     ]
-    }
-   ],
-   "concepts": [],
-   "keys": [
-    "과도 현상",
-    "인덕터"
-   ]
-  },
-  {
    "id": "X24.rlc",
    "unit": "X24",
    "field": "circuit",
@@ -2447,190 +1362,6 @@
    ],
    "exam": [
     "2022B"
-   ]
-  },
-  {
-   "id": "X24.imped",
-   "unit": "X24",
-   "field": "circuit",
-   "name": "교류 RLC 회로의 임피던스",
-   "role": "derived",
-   "tex": "Z = \\sqrt{R^2 + \\left(\\omega L - \\frac{1}{\\omega C}\\right)^2},\\quad \\tan\\phi = \\frac{\\omega L - 1/\\omega C}{R}",
-   "steps": [
-    {
-     "tex": "\\tilde Z = R + i\\omega L + \\frac{1}{i\\omega C}",
-     "say": "전류를 기준으로 저항, 코일, 축전기의 전압은 위상이 0, +90°, −90° 다르다. 복소수로 더한다.",
-     "uses": [
-      "B2.react",
-      "B2.kirch"
-     ]
-    },
-    {
-     "tex": "I_{\\text{최대}} = \\frac{V_{\\text{최대}}}{|\\tilde Z|}",
-     "say": "ω₀ = 1/√LC 에서 Z = R 로 가장 작아져 공명한다.",
-     "uses": [
-      "B2.res"
-     ]
-    },
-    {
-     "tex": "\\bar P = I_{\\text{실효}}V_{\\text{실효}}\\cos\\phi = I_{\\text{실효}}^2R",
-     "say": "평균 전력은 저항에서만 쓰인다. cosφ 가 역률이다.",
-     "uses": [
-      "B2.rms"
-     ]
-    }
-   ],
-   "concepts": [],
-   "keys": [
-    "위상자",
-    "역률",
-    "공명",
-    "복소 임피던스"
-   ],
-   "exam": [
-    "2020B"
-   ]
-  },
-  {
-   "id": "X25.disp",
-   "unit": "X25",
-   "field": "magnetic",
-   "name": "변위 전류",
-   "role": "derived",
-   "tex": "\\nabla\\times\\vec B = \\mu_0\\vec J + \\mu_0\\varepsilon_0\\frac{\\partial\\vec E}{\\partial t}",
-   "steps": [
-    {
-     "tex": "I = \\frac{dQ}{dt} = \\varepsilon_0\\frac{d\\Phi_E}{dt}",
-     "say": "충전 중인 축전기 사이에는 전류가 없지만 전기 선속이 변한다.",
-     "uses": [
-      "X21.gauss",
-      "B1.cap"
-     ]
-    },
-    {
-     "tex": "\\nabla\\cdot(\\nabla\\times\\vec B) = 0 \\;\\Rightarrow\\; \\nabla\\cdot\\left(\\vec J + \\varepsilon_0\\frac{\\partial\\vec E}{\\partial t}\\right) = 0",
-     "say": "앙페르 법칙이 전하 보존과 맞으려면 이 항이 있어야 한다.",
-     "uses": [
-      "X23.ampere"
-     ]
-    },
-    {
-     "tex": "\\nabla\\times\\vec B = \\mu_0\\vec J + \\mu_0\\varepsilon_0\\frac{\\partial\\vec E}{\\partial t}",
-     "say": "변하는 전기장도 자기장을 만든다."
-    }
-   ],
-   "concepts": [],
-   "keys": [
-    "앙페르 맥스웰 법칙",
-    "전하 보존"
-   ]
-  },
-  {
-   "id": "X25.maxwell",
-   "unit": "X25",
-   "field": "magnetic",
-   "name": "맥스웰 방정식",
-   "role": "derived",
-   "tex": "\\begin{aligned}\\nabla\\cdot\\vec E &= \\rho/\\varepsilon_0, & \\nabla\\times\\vec E &= -\\partial_t\\vec B\\\\ \\nabla\\cdot\\vec B &= 0, & \\nabla\\times\\vec B &= \\mu_0\\vec J + \\mu_0\\varepsilon_0\\partial_t\\vec E\\end{aligned}",
-   "steps": [
-    {
-     "tex": "\\nabla\\cdot\\vec E = \\frac{\\rho}{\\varepsilon_0}",
-     "say": "전하가 전기장의 샘이다.",
-     "uses": [
-      "X21.gauss"
-     ]
-    },
-    {
-     "tex": "\\nabla\\cdot\\vec B = 0",
-     "say": "자기장에는 샘이 없다(자기 홀극 없음).",
-     "uses": [
-      "X23.vecpot"
-     ]
-    },
-    {
-     "tex": "\\oint\\vec E\\cdot d\\vec l = -\\frac{d\\Phi_B}{dt} \\;\\Rightarrow\\; \\nabla\\times\\vec E = -\\frac{\\partial\\vec B}{\\partial t}",
-     "say": "패러데이 법칙을 스토크스 정리로 바꾼 것이다.",
-     "uses": [
-      "II2.faraday"
-     ]
-    },
-    {
-     "tex": "\\nabla\\times\\vec B = \\mu_0\\vec J + \\mu_0\\varepsilon_0\\frac{\\partial\\vec E}{\\partial t}",
-     "say": "앙페르 법칙에 변위 전류를 더한 것이다.",
-     "uses": [
-      "X25.disp"
-     ]
-    }
-   ],
-   "concepts": [],
-   "keys": [
-    "맥스웰",
-    "전자기 법칙 모음"
-   ]
-  },
-  {
-   "id": "X25.wave",
-   "unit": "X25",
-   "field": "wave",
-   "name": "전자기파의 파동 방정식",
-   "role": "derived",
-   "tex": "c = \\frac{1}{\\sqrt{\\mu_0\\varepsilon_0}}",
-   "steps": [
-    {
-     "tex": "\\nabla\\times(\\nabla\\times\\vec E) = -\\nabla^2\\vec E = -\\mu_0\\varepsilon_0\\frac{\\partial^2\\vec E}{\\partial t^2}",
-     "say": "진공에서 회전을 한 번 더 취하고 ∇·E = 0 을 쓴다.",
-     "uses": [
-      "X25.maxwell"
-     ]
-    },
-    {
-     "tex": "\\nabla^2\\vec E = \\frac{1}{c^2}\\frac{\\partial^2\\vec E}{\\partial t^2}",
-     "say": "파동 방정식과 비교하면 속력이 나온다. 빛이 전자기파라는 증거가 되었다.",
-     "uses": [
-      "X41.eq"
-     ]
-    },
-    {
-     "tex": "\\vec k\\cdot\\vec E = 0,\\quad \\vec B = \\frac{1}{c}\\hat k\\times\\vec E",
-     "say": "E, B, 진행 방향이 서로 수직이고 E = cB 다."
-    }
-   ],
-   "concepts": [],
-   "keys": [
-    "빛의 속력",
-    "횡파"
-   ]
-  },
-  {
-   "id": "X25.poynt",
-   "unit": "X25",
-   "field": "wave",
-   "name": "포인팅 벡터와 세기",
-   "role": "derived",
-   "tex": "\\vec S = \\frac{1}{\\mu_0}\\vec E\\times\\vec B,\\quad I = \\frac{1}{2}c\\varepsilon_0E_0^2",
-   "steps": [
-    {
-     "tex": "u = \\frac{1}{2}\\varepsilon_0E^2 + \\frac{B^2}{2\\mu_0} = \\varepsilon_0E^2",
-     "say": "전자기파에서는 전기장과 자기장의 에너지가 같다.",
-     "uses": [
-      "X21.uE",
-      "X24.uB",
-      "X25.wave"
-     ]
-    },
-    {
-     "tex": "S = uc = \\frac{EB}{\\mu_0}",
-     "say": "에너지가 c 로 흘러간다. 방향은 진행 방향이다."
-    },
-    {
-     "tex": "I = \\langle S\\rangle = \\frac{1}{2}c\\varepsilon_0E_0^2",
-     "say": "사인파의 제곱 평균은 ½ 이다."
-    }
-   ],
-   "concepts": [],
-   "keys": [
-    "에너지 흐름",
-    "빛의 세기"
    ]
   },
   {
@@ -2702,273 +1433,6 @@
    ],
    "exam": [
     "2022A"
-   ]
-  },
-  {
-   "id": "X31.kinetic",
-   "unit": "X31",
-   "field": "thermo",
-   "name": "기체 분자 운동론",
-   "role": "derived",
-   "tex": "P = \\frac{1}{3}\\frac{N}{V}m\\overline{v^2},\\quad \\frac{1}{2}m\\overline{v^2} = \\frac{3}{2}k_BT",
-   "steps": [
-    {
-     "tex": "\\bar F_x = \\frac{2mv_x}{2L/v_x} = \\frac{mv_x^2}{L}",
-     "say": "한 변 L 인 상자의 벽에 분자가 2L/v_x 마다 부딪쳐 2mv_x 씩 충격량을 준다.",
-     "uses": [
-      "I1.impulse"
-     ]
-    },
-    {
-     "tex": "P = \\frac{N}{V}m\\overline{v_x^2} = \\frac{1}{3}\\frac{N}{V}m\\overline{v^2}",
-     "say": "세 방향이 똑같으므로 v_x² 의 평균은 v² 평균의 ⅓ 이다.",
-     "uses": [
-      "I2.pressure"
-     ]
-    },
-    {
-     "tex": "\\frac{1}{2}m\\overline{v^2} = \\frac{3}{2}k_BT",
-     "say": "PV = Nk_BT 와 비교한다. 분자의 평균 병진 운동 에너지는 절대 온도에 비례한다.",
-     "uses": [
-      "I2.idealgas"
-     ]
-    }
-   ],
-   "concepts": [],
-   "keys": [
-    "제곱평균제곱근 속력",
-    "분자 운동"
-   ]
-  },
-  {
-   "id": "X31.cv",
-   "unit": "X31",
-   "field": "thermo",
-   "name": "이상 기체의 몰 비열",
-   "role": "derived",
-   "tex": "C_V = \\frac{3}{2}R\\ (\\text{단원자}),\\quad C_P - C_V = R",
-   "steps": [
-    {
-     "tex": "U = \\frac{3}{2}nRT \\;\\Rightarrow\\; C_V = \\frac{1}{n}\\frac{dU}{dT} = \\frac{3}{2}R",
-     "say": "부피가 일정하면 받은 열이 모두 내부 에너지가 된다.",
-     "uses": [
-      "X31.kinetic",
-      "I2.isochoric"
-     ]
-    },
-    {
-     "tex": "dQ = nC_VdT + P\\,dV = n(C_V + R)dT",
-     "say": "압력이 일정하면 PdV = nRdT 만큼 더 필요하다.",
-     "uses": [
-      "I2.first",
-      "I2.isobaric"
-     ]
-    },
-    {
-     "tex": "\\gamma = \\frac{C_P}{C_V}",
-     "say": "단원자 5/3, 이원자(상온) 7/5 이다."
-    }
-   ],
-   "concepts": [],
-   "keys": [
-    "비열비",
-    "마이어 관계",
-    "정압 비열",
-    "정적 비열"
-   ],
-   "exam": [
-    "2022B",
-    "2024A"
-   ]
-  },
-  {
-   "id": "X31.adiab",
-   "unit": "X31",
-   "field": "thermo",
-   "name": "단열 과정의 관계식",
-   "role": "derived",
-   "tex": "PV^\\gamma = \\text{일정},\\quad TV^{\\gamma - 1} = \\text{일정}",
-   "steps": [
-    {
-     "tex": "nC_VdT = -P\\,dV",
-     "say": "단열이면 Q = 0 이다.",
-     "uses": [
-      "I2.adiabatic",
-      "X31.cv"
-     ]
-    },
-    {
-     "tex": "\\frac{dT}{T} + (\\gamma - 1)\\frac{dV}{V} = 0",
-     "say": "P = nRT/V 를 넣고 R/C_V = γ − 1 을 쓴다.",
-     "uses": [
-      "I2.idealgas"
-     ]
-    },
-    {
-     "tex": "TV^{\\gamma - 1} = \\text{일정} \\;\\Rightarrow\\; PV^\\gamma = \\text{일정}",
-     "say": "적분한다. P–V 그래프에서 단열선이 등온선보다 가파르다. 준정적 과정일 때만 쓴다."
-    }
-   ],
-   "concepts": [],
-   "keys": [
-    "단열 팽창",
-    "푸아송 관계식"
-   ],
-   "exam": [
-    "2024A"
-   ]
-  },
-  {
-   "id": "X31.isoW",
-   "unit": "X31",
-   "field": "thermo",
-   "name": "등온 과정에서 한 일",
-   "role": "derived",
-   "tex": "W = Q = nRT\\ln\\frac{V_2}{V_1}",
-   "steps": [
-    {
-     "tex": "W = \\int_{V_1}^{V_2}P\\,dV",
-     "say": "P–V 그래프 아래 넓이다.",
-     "uses": [
-      "I2.gaswork"
-     ]
-    },
-    {
-     "tex": "W = nRT\\int_{V_1}^{V_2}\\frac{dV}{V} = nRT\\ln\\frac{V_2}{V_1}",
-     "say": "온도가 일정하므로 밖으로 나온다.",
-     "uses": [
-      "I2.idealgas"
-     ]
-    },
-    {
-     "tex": "\\Delta U = 0 \\;\\Rightarrow\\; Q = W",
-     "say": "받은 열이 모두 일이 된다.",
-     "uses": [
-      "I2.isothermal"
-     ]
-    }
-   ],
-   "concepts": [],
-   "keys": [
-    "등온 팽창"
-   ],
-   "exam": [
-    "2022B"
-   ]
-  },
-  {
-   "id": "X31.carnot",
-   "unit": "X31",
-   "field": "thermo",
-   "name": "카르노 효율의 유도",
-   "role": "derived",
-   "tex": "e = 1 - \\frac{T_L}{T_H}",
-   "steps": [
-    {
-     "tex": "Q_H = nRT_H\\ln\\frac{V_2}{V_1},\\quad Q_L = nRT_L\\ln\\frac{V_3}{V_4}",
-     "say": "등온 팽창에서 열을 받고 등온 압축에서 버린다. 1→2 등온 팽창, 2→3 단열 팽창, 3→4 등온 압축, 4→1 단열 압축이다.",
-     "uses": [
-      "X31.isoW"
-     ]
-    },
-    {
-     "tex": "\\frac{V_2}{V_1} = \\frac{V_3}{V_4}",
-     "say": "두 단열 과정에 TV^{γ−1} = 일정을 쓰면 부피 비가 같아진다.",
-     "uses": [
-      "X31.adiab"
-     ]
-    },
-    {
-     "tex": "e = 1 - \\frac{Q_L}{Q_H} = 1 - \\frac{T_L}{T_H}",
-     "say": "같은 두 열원 사이에서 이보다 효율이 높은 기관은 없다(다른 가역 기관과는 같다). 고교에서 결과로 쓴 식의 증명이다.",
-     "uses": [
-      "I2.eff",
-      "I2.carnot"
-     ]
-    }
-   ],
-   "concepts": [],
-   "keys": [
-    "가역 기관",
-    "카르노 순환"
-   ]
-  },
-  {
-   "id": "X31.Sgas",
-   "unit": "X31",
-   "field": "thermo",
-   "name": "이상 기체의 엔트로피 변화",
-   "role": "derived",
-   "tex": "\\Delta S = nC_V\\ln\\frac{T_2}{T_1} + nR\\ln\\frac{V_2}{V_1}",
-   "steps": [
-    {
-     "tex": "dS = \\frac{dQ_{\\text{가역}}}{T}",
-     "say": "엔트로피는 상태 함수라 처음과 끝을 잇는 아무 가역 과정으로 계산해도 된다.",
-     "uses": [
-      "M25.entropy"
-     ]
-    },
-    {
-     "tex": "dS = \\frac{nC_VdT + P\\,dV}{T} = nC_V\\frac{dT}{T} + nR\\frac{dV}{V}",
-     "say": "제1법칙과 상태 방정식을 넣는다.",
-     "uses": [
-      "I2.first",
-      "X31.cv",
-      "I2.idealgas"
-     ]
-    },
-    {
-     "tex": "\\Delta S = nC_V\\ln\\frac{T_2}{T_1} + nR\\ln\\frac{V_2}{V_1}",
-     "say": "자유 팽창은 T 가 그대로여서 nR ln(V₂/V₁) 만큼 늘어난다(비가역)."
-    }
-   ],
-   "concepts": [],
-   "keys": [
-    "자유 팽창",
-    "기체 섞임"
-   ],
-   "exam": [
-    "2020B"
-   ]
-  },
-  {
-   "id": "X31.Smix",
-   "unit": "X31",
-   "field": "thermo",
-   "name": "열접촉한 두 물체의 엔트로피",
-   "role": "applied",
-   "tex": "\\Delta S = m_1c_1\\ln\\frac{T_f}{T_1} + m_2c_2\\ln\\frac{T_f}{T_2} > 0",
-   "steps": [
-    {
-     "tex": "T_f = \\frac{m_1c_1T_1 + m_2c_2T_2}{m_1c_1 + m_2c_2}",
-     "say": "단열된 두 물체의 열평형 온도다.",
-     "uses": [
-      "A2.mix"
-     ]
-    },
-    {
-     "tex": "dS = \\frac{mc\\,dT}{T} \\;\\Rightarrow\\; \\Delta S = mc\\ln\\frac{T_f}{T_i}",
-     "say": "온도가 계속 변하므로 적분한다.",
-     "uses": [
-      "M25.entropy",
-      "A2.heat"
-     ]
-    },
-    {
-     "tex": "\\Delta S_{\\text{전체}} > 0",
-     "say": "식은 쪽의 감소보다 데워진 쪽의 증가가 더 크다.",
-     "uses": [
-      "M25.flow"
-     ]
-    }
-   ],
-   "concepts": [],
-   "keys": [
-    "열평형",
-    "비가역"
-   ],
-   "exam": [
-    "2023A"
    ]
   },
   {
@@ -3290,7 +1754,9 @@
      ]
     }
    ],
-   "concepts": [],
+   "concepts": [
+    "G1-13"
+   ],
    "keys": [
     "최빈 속력",
     "분자 속력"
@@ -3469,8 +1935,9 @@
     },
     {
      "tex": "\\langle E\\rangle = \\frac{hf}{e^{hf/k_BT} - 1}",
-     "say": "진동자 하나의 평균 에너지다(영점 에너지는 뺀다). 광자는 μ = 0 인 보손이다.",
+     "say": "플랑크의 가설처럼 에너지가 hf 씩만 달라지는 진동자 하나의 평균 에너지다(영점 에너지는 뺀다). 빛으로 보면 μ = 0 인 보손이다.",
      "uses": [
+      "G43.quanta",
       "X32.osc",
       "X33.fdbe",
       "III2.photon"
@@ -3562,322 +2029,6 @@
    ]
   },
   {
-   "id": "X41.eq",
-   "unit": "X41",
-   "field": "wave",
-   "name": "파동 방정식",
-   "role": "derived",
-   "tex": "\\frac{\\partial^2y}{\\partial x^2} = \\frac{1}{v^2}\\frac{\\partial^2y}{\\partial t^2}",
-   "steps": [
-    {
-     "tex": "F\\left[\\frac{\\partial y}{\\partial x}\\bigg|_{x + dx} - \\frac{\\partial y}{\\partial x}\\bigg|_x\\right] = \\mu\\,dx\\,\\frac{\\partial^2y}{\\partial t^2}",
-     "say": "장력 F 인 줄 토막의 세로 방향에 가속도 법칙을 쓴다(기울기가 작을 때). μ 는 줄 1 m 의 질량이다.",
-     "uses": [
-      "I1.newton2"
-     ]
-    },
-    {
-     "tex": "\\frac{\\partial^2y}{\\partial x^2} = \\frac{\\mu}{F}\\frac{\\partial^2y}{\\partial t^2}",
-     "say": "dx 로 나눈다."
-    },
-    {
-     "tex": "v = \\sqrt{\\frac{F}{\\mu}}",
-     "say": "고교에서 구심력으로 구한 속력과 같다. 해는 f(x − vt) + g(x + vt) 꼴이다.",
-     "uses": [
-      "M32.string"
-     ]
-    }
-   ],
-   "concepts": [],
-   "keys": [
-    "줄의 진동",
-    "달랑베르 해"
-   ]
-  },
-  {
-   "id": "X41.sine",
-   "unit": "X41",
-   "field": "wave",
-   "name": "사인파와 파동의 일률",
-   "role": "derived",
-   "tex": "y = A\\sin(kx - \\omega t),\\quad \\bar P = \\frac{1}{2}\\mu\\omega^2A^2v",
-   "steps": [
-    {
-     "tex": "k = \\frac{2\\pi}{\\lambda},\\quad \\omega = 2\\pi f,\\quad v = \\frac{\\omega}{k}",
-     "say": "파동 방정식에 넣어 확인한다. v = fλ 와 같은 식이다.",
-     "uses": [
-      "X41.eq",
-      "III1.wave"
-     ]
-    },
-    {
-     "tex": "P = -F\\frac{\\partial y}{\\partial x}\\frac{\\partial y}{\\partial t} = Fk\\omega A^2\\cos^2(kx - \\omega t)",
-     "say": "줄의 한 점이 옆 토막에 1초 동안 하는 일이다.",
-     "uses": [
-      "A2.power"
-     ]
-    },
-    {
-     "tex": "\\bar P = \\frac{1}{2}Fk\\omega A^2 = \\frac{1}{2}\\mu\\omega^2A^2v",
-     "say": "cos² 의 평균은 ½ 이고 F = μv², k = ω/v 를 넣는다. 진폭과 진동수의 제곱에 비례한다.",
-     "uses": [
-      "X41.eq"
-     ]
-    }
-   ],
-   "concepts": [],
-   "keys": [
-    "파수",
-    "파동 함수",
-    "에너지 전달"
-   ]
-  },
-  {
-   "id": "X41.beat",
-   "unit": "X41",
-   "field": "wave",
-   "name": "맥놀이와 군속도",
-   "role": "derived",
-   "tex": "f_{\\text{맥}} = |f_1 - f_2|,\\quad v_g = \\frac{d\\omega}{dk}",
-   "steps": [
-    {
-     "tex": "y = 2A\\cos\\left(\\frac{\\Delta k\\,x - \\Delta\\omega\\,t}{2}\\right)\\sin(\\bar kx - \\bar\\omega t)",
-     "say": "진동수가 조금 다른 두 사인파를 더한다.",
-     "uses": [
-      "III1.superpos",
-      "X41.sine"
-     ]
-    },
-    {
-     "tex": "f_{\\text{맥}} = |f_1 - f_2|",
-     "say": "한곳에서 들으면 1초에 두 진동수의 차만큼 커졌다 작아진다."
-    },
-    {
-     "tex": "v_g = \\frac{\\Delta\\omega}{\\Delta k} \\to \\frac{d\\omega}{dk}",
-     "say": "봉우리 묶음이 움직이는 속력이다. 입자의 물질파에서는 v_g = p/m 으로 입자의 속력과 같다.",
-     "uses": [
-      "III2.debroglie"
-     ]
-    }
-   ],
-   "concepts": [],
-   "keys": [
-    "위상 속도",
-    "파속",
-    "분산 관계"
-   ]
-  },
-  {
-   "id": "X42.two",
-   "unit": "X42",
-   "field": "wave",
-   "name": "두 빛의 간섭 세기",
-   "role": "derived",
-   "tex": "I = 4I_0\\cos^2\\frac{\\delta}{2},\\quad \\delta = \\frac{2\\pi}{\\lambda}\\Delta",
-   "steps": [
-    {
-     "tex": "E = E_0e^{i\\omega t}(1 + e^{i\\delta})",
-     "say": "경로차 Δ 인 두 파동을 복소수로 더한다.",
-     "uses": [
-      "X41.sine",
-      "III1.interf"
-     ]
-    },
-    {
-     "tex": "I = |E|^2 \\propto 2 + 2\\cos\\delta = 4\\cos^2\\frac{\\delta}{2}",
-     "say": "세기는 진폭 제곱이다. I₀ 는 한 빛만 있을 때의 세기라 한가운데는 4I₀ 다.",
-     "uses": [
-      "X25.poynt"
-     ]
-    },
-    {
-     "tex": "I = I_1 + I_2 + 2\\sqrt{I_1I_2}\\cos\\delta",
-     "say": "두 세기가 다를 때의 일반식이다. 결이 맞지 않으면 마지막 항의 평균이 0 이 된다."
-    }
-   ],
-   "concepts": [],
-   "keys": [
-    "위상차",
-    "가시도",
-    "결맞음"
-   ],
-   "exam": [
-    "2020A",
-    "2022A"
-   ]
-  },
-  {
-   "id": "X42.nslit",
-   "unit": "X42",
-   "field": "wave",
-   "name": "다중 슬릿과 회절격자",
-   "role": "derived",
-   "tex": "I = I_0\\left(\\frac{\\sin(N\\delta/2)}{\\sin(\\delta/2)}\\right)^2,\\quad d\\sin\\theta = m\\lambda",
-   "steps": [
-    {
-     "tex": "E = E_0\\sum_{j=0}^{N-1}e^{ij\\delta} = E_0\\frac{1 - e^{iN\\delta}}{1 - e^{i\\delta}}",
-     "say": "이웃한 슬릿의 위상차가 δ = 2πd sinθ/λ 로 같다. 등비급수로 더한다. N 은 슬릿 수, I₀ 는 슬릿 하나의 세기다.",
-     "uses": [
-      "X42.two",
-      "C1.slit"
-     ]
-    },
-    {
-     "tex": "d\\sin\\theta = m\\lambda \\;\\Rightarrow\\; I = N^2I_0",
-     "say": "주극대의 자리는 이중 슬릿과 같고 훨씬 밝고 좁다. 주극대 사이에 N − 2 개의 작은 극대가 있다."
-    },
-    {
-     "tex": "\\frac{\\lambda}{\\Delta\\lambda} = mN",
-     "say": "슬릿이 많을수록 가까운 두 파장을 잘 가른다(분해능)."
-    }
-   ],
-   "concepts": [],
-   "keys": [
-    "회절격자",
-    "주극대",
-    "분광기"
-   ],
-   "exam": [
-    "2023A"
-   ]
-  },
-  {
-   "id": "X42.single",
-   "unit": "X42",
-   "field": "wave",
-   "name": "단일 슬릿 회절의 세기",
-   "role": "derived",
-   "tex": "I = I_0\\left(\\frac{\\sin\\beta}{\\beta}\\right)^2,\\quad \\beta = \\frac{\\pi a\\sin\\theta}{\\lambda}",
-   "steps": [
-    {
-     "tex": "E \\propto \\int_{-a/2}^{a/2}e^{i2\\pi x\\sin\\theta/\\lambda}\\,dx = a\\frac{\\sin\\beta}{\\beta}",
-     "say": "폭 a 인 슬릿을 잘게 나눈 파원을 모두 더한다.",
-     "uses": [
-      "X42.nslit"
-     ]
-    },
-    {
-     "tex": "\\beta = m\\pi\\ (m = \\pm1, \\pm2, \\cdots) \\;\\Rightarrow\\; a\\sin\\theta = m\\lambda",
-     "say": "어두운 무늬의 조건이 고교 식과 같다.",
-     "uses": [
-      "C1.single"
-     ]
-    },
-    {
-     "tex": "I_{\\text{이중}} = I_0\\left(\\frac{\\sin\\beta}{\\beta}\\right)^2\\cos^2\\frac{\\delta}{2}",
-     "say": "실제 이중 슬릿 무늬는 단일 슬릿 무늬가 감싼 모양이다. d/a 가 정수면 그 차수의 밝은 무늬가 사라진다. 여기서 I₀ 는 무늬 한가운데의 세기다.",
-     "uses": [
-      "X42.two"
-     ]
-    }
-   ],
-   "concepts": [],
-   "keys": [
-    "프라운호퍼 회절",
-    "빠진 차수"
-   ]
-  },
-  {
-   "id": "X42.rayleigh",
-   "unit": "X42",
-   "field": "wave",
-   "name": "레일리 분해능",
-   "role": "applied",
-   "tex": "\\theta_{\\min} = 1.22\\frac{\\lambda}{D}",
-   "steps": [
-    {
-     "tex": "\\sin\\theta_1 = 1.22\\frac{\\lambda}{D}",
-     "say": "원형 구멍 회절 무늬의 첫 어두운 고리다. 1.22 는 베셀 함수의 첫 영점에서 온다.",
-     "uses": [
-      "X42.single"
-     ]
-    },
-    {
-     "tex": "\\theta_{\\min} = 1.22\\frac{\\lambda}{D}",
-     "say": "한 점의 밝은 중심이 다른 점의 첫 어두운 고리에 겹칠 때를 겨우 구별되는 한계로 본다. 구경이 크고 파장이 짧을수록 잘 보인다."
-    }
-   ],
-   "concepts": [],
-   "keys": [
-    "망원경 분해능",
-    "에어리 원반"
-   ]
-  },
-  {
-   "id": "X42.michelson",
-   "unit": "X42",
-   "field": "wave",
-   "name": "마이컬슨 간섭계",
-   "role": "applied",
-   "tex": "2\\,\\Delta d = m\\lambda",
-   "steps": [
-    {
-     "tex": "\\Delta = 2(d_1 - d_2)",
-     "say": "빛이 두 거울까지 왕복한 거리의 차이다.",
-     "uses": [
-      "III1.interf"
-     ]
-    },
-    {
-     "tex": "2\\Delta d = m\\lambda",
-     "say": "거울을 Δd 옮기는 동안 지나간 무늬 수 m 으로 파장이나 아주 짧은 거리를 잰다."
-    },
-    {
-     "tex": "f_{\\text{맥}} = \\frac{2v}{\\lambda}",
-     "say": "거울이 v 로 움직이면 밝기가 이 진동수로 바뀐다. 길이 L 인 기체 통을 채우면 광로차가 2(n − 1)L 이다.",
-     "uses": [
-      "X41.beat",
-      "III1.index"
-     ]
-    }
-   ],
-   "concepts": [],
-   "keys": [
-    "간섭무늬 이동",
-    "중력파 검출"
-   ],
-   "exam": [
-    "2021A"
-   ]
-  },
-  {
-   "id": "X42.bragg",
-   "unit": "X42",
-   "field": "wave",
-   "name": "브래그 회절",
-   "role": "applied",
-   "tex": "2d\\sin\\theta = m\\lambda",
-   "steps": [
-    {
-     "tex": "\\Delta = 2d\\sin\\theta",
-     "say": "간격 d 인 결정면 두 층에서 반사한 파동의 경로차다. θ 는 결정면에서 잰 각이다.",
-     "uses": [
-      "III1.interf"
-     ]
-    },
-    {
-     "tex": "2d\\sin\\theta = m\\lambda",
-     "say": "보강되는 각도를 재어 결정의 간격을 구한다."
-    },
-    {
-     "tex": "\\lambda = \\frac{h}{\\sqrt{2meV}}",
-     "say": "전자선을 써도 무늬가 생긴다(데이비슨–거머 실험). 전자의 파동성을 처음 확인했다.",
-     "uses": [
-      "III2.emicro"
-     ]
-    }
-   ],
-   "concepts": [],
-   "keys": [
-    "X선 회절",
-    "데이비슨 거머",
-    "결정 구조"
-   ],
-   "exam": [
-    "2024A"
-   ]
-  },
-  {
    "id": "X42.arcoat",
    "unit": "X42",
    "field": "wave",
@@ -3911,39 +2062,6 @@
    ],
    "exam": [
     "2024A"
-   ]
-  },
-  {
-   "id": "C1.twoPos",
-   "unit": "X43",
-   "field": "wave",
-   "name": "두 위치에서 맺히는 상",
-   "role": "applied",
-   "scope": "out",
-   "why": "해설: 결상 공식을 쓰는 계산은 다루지 않는다.",
-   "tex": "f = \\frac{D^2 - s^2}{4D},\\quad m_1 m_2 = 1",
-   "steps": [
-    {
-     "say": "물체와 스크린 사이 거리 D 가 고정이면 렌즈를 두 위치에 놓을 때 선명한 상이 맺힌다. 두 위치에서 a 와 b 가 서로 바뀐다.",
-     "uses": [
-      "C1.lens"
-     ]
-    },
-    {
-     "tex": "a + b = D,\\quad b - a = s \\;\\Rightarrow\\; f = \\frac{ab}{a + b} = \\frac{D^2 - s^2}{4D}",
-     "say": "렌즈 방정식에서 f = ab/(a + b). 두 위치 사이 거리 s 를 쓴다. D ≥ 4f 여야 한다."
-    },
-    {
-     "tex": "m_1 m_2 = 1,\\quad h = \\sqrt{h_1 h_2}",
-     "say": "배율은 서로 역수이므로 두 상 크기의 기하 평균이 물체 크기다."
-    }
-   ],
-   "concepts": [
-    "C1-09"
-   ],
-   "keys": [
-    "두 위치",
-    "상 크기"
    ]
   },
   {
@@ -3996,351 +2114,6 @@
    ]
   },
   {
-   "id": "X43.lensmaker",
-   "unit": "X43",
-   "field": "wave",
-   "name": "렌즈 제작자 공식",
-   "role": "derived",
-   "tex": "\\frac{1}{f} = (n - 1)\\left(\\frac{1}{R_1} - \\frac{1}{R_2}\\right)",
-   "steps": [
-    {
-     "tex": "\\frac{n_1}{s} + \\frac{n_2}{s'} = \\frac{n_2 - n_1}{R}",
-     "say": "구면 하나에서 굴절할 때 축 가까운 광선에 스넬 법칙을 근사한다(sinθ ≈ θ).",
-     "uses": [
-      "III1.snell"
-     ]
-    },
-    {
-     "tex": "\\frac{1}{s} + \\frac{1}{s'} = (n - 1)\\left(\\frac{1}{R_1} - \\frac{1}{R_2}\\right)",
-     "say": "첫 면이 만든 상을 둘째 면의 물체로 놓고 더한다. R 은 곡률 중심이 빛이 나가는 쪽에 있으면 +."
-    },
-    {
-     "tex": "\\frac{1}{f} = (n - 1)\\left(\\frac{1}{R_1} - \\frac{1}{R_2}\\right)",
-     "say": "렌즈 방정식과 비교한다.",
-     "uses": [
-      "C1.lens"
-     ]
-    }
-   ],
-   "concepts": [],
-   "keys": [
-    "구면 굴절",
-    "곡률 반지름",
-    "근축 광선"
-   ]
-  },
-  {
-   "id": "X43.combo",
-   "unit": "X43",
-   "field": "wave",
-   "name": "두 렌즈의 조합",
-   "role": "applied",
-   "tex": "\\frac{1}{f} = \\frac{1}{f_1} + \\frac{1}{f_2} - \\frac{d}{f_1f_2}",
-   "steps": [
-    {
-     "tex": "s_2 = d - s_1'",
-     "say": "첫 렌즈의 상을 둘째 렌즈의 물체로 쓴다. 상이 둘째 렌즈 뒤에 있으면 s₂ < 0 인 허물체다.",
-     "uses": [
-      "C1.lens"
-     ]
-    },
-    {
-     "tex": "m = m_1m_2",
-     "say": "전체 배율은 두 배율의 곱이다.",
-     "uses": [
-      "C1.mag"
-     ]
-    },
-    {
-     "tex": "s_1 = \\infty \\;\\Rightarrow\\; s_2 = d - f_1,\\quad \\frac{1}{f} = \\frac{1}{f_1m_2} = \\frac{1}{f_1} + \\frac{1}{f_2} - \\frac{d}{f_1f_2}",
-     "say": "나란한 빛을 넣어 유효 초점 거리를 구한다(m₂ = −s₂′/s₂). 이 f 는 둘째 렌즈가 아니라 주요면에서 잰 거리다."
-    },
-    {
-     "tex": "\\frac{1}{f} = \\frac{1}{f_1} + \\frac{1}{f_2}\\ (d = 0)",
-     "say": "붙여 놓으면 역수를 더한다."
-    }
-   ],
-   "concepts": [],
-   "keys": [
-    "복합 렌즈",
-    "허물체",
-    "유효 초점 거리"
-   ],
-   "exam": [
-    "2020B",
-    "2022B",
-    "2023B"
-   ]
-  },
-  {
-   "id": "X43.telescope",
-   "unit": "X43",
-   "field": "wave",
-   "name": "망원경의 배율",
-   "role": "applied",
-   "tex": "M = -\\frac{f_o}{f_e}",
-   "steps": [
-    {
-     "tex": "d = f_o + f_e",
-     "say": "먼 물체의 상이 대물렌즈 초점에 맺히고, 그 점이 접안렌즈의 초점이 되게 놓는다.",
-     "uses": [
-      "X43.combo"
-     ]
-    },
-    {
-     "tex": "M = \\frac{\\theta'}{\\theta} = -\\frac{h'/f_e}{h'/f_o} = -\\frac{f_o}{f_e}",
-     "say": "눈에 들어오는 각이 커지는 비율이다. 음수는 뒤집힌 상이다."
-    },
-    {
-     "tex": "f_o = \\frac{R}{2}",
-     "say": "반사 망원경은 오목 거울의 초점 거리를 쓴다.",
-     "uses": [
-      "E22.mirror"
-     ]
-    }
-   ],
-   "concepts": [],
-   "keys": [
-    "각배율",
-    "대물렌즈",
-    "접안렌즈"
-   ],
-   "exam": [
-    "2021B"
-   ]
-  },
-  {
-   "id": "X43.brewster",
-   "unit": "X43",
-   "field": "wave",
-   "name": "브루스터 각",
-   "role": "applied",
-   "tex": "\\tan\\theta_B = \\frac{n_2}{n_1}",
-   "steps": [
-    {
-     "tex": "\\theta_B + \\theta_t = 90^\\circ",
-     "say": "반사 광선과 굴절 광선이 수직이면, 입사면에 나란하게 편광된 빛은 매질 속 전자를 반사 방향으로 진동시켜 그 방향으로는 빛을 내지 못한다."
-    },
-    {
-     "tex": "n_1\\sin\\theta_B = n_2\\sin(90^\\circ - \\theta_B) = n_2\\cos\\theta_B",
-     "say": "스넬 법칙에 넣는다.",
-     "uses": [
-      "III1.snell"
-     ]
-    },
-    {
-     "tex": "\\tan\\theta_B = \\frac{n_2}{n_1}",
-     "say": "이 각으로 반사한 빛은 입사면에 수직으로 완전히 편광된다. 편광 선글라스가 눈부심을 막는 원리다.",
-     "uses": [
-      "E23.malus"
-     ]
-    }
-   ],
-   "concepts": [],
-   "keys": [
-    "편광각",
-    "반사 편광"
-   ]
-  },
-  {
-   "id": "I3.simul",
-   "unit": "X51",
-   "field": "relativity",
-   "name": "동시성의 상대성",
-   "role": "derived",
-   "scope": "out",
-   "why": "해설: 동시성의 상대성은 다루지 않는다.",
-   "tex": "\\text{A 관성계에서 동시} \\;\\not\\Rightarrow\\; \\text{B 관성계에서 동시}",
-   "steps": [
-    {
-     "say": "움직이는 우주선 한가운데에서 앞뒤로 빛을 쏜다. 우주선 안에서는 두 빛이 같은 거리를 같은 속력 c 로 가므로 앞뒤 벽에 동시에 닿는다.",
-     "uses": [
-      "I3.postulates"
-     ]
-    },
-    {
-     "say": "밖에서 보아도 빛의 속력은 c 로 같다. 그런데 뒷벽은 빛을 맞으러 다가오고 앞벽은 빛에서 멀어진다."
-    },
-    {
-     "say": "그래서 밖에서는 뒷벽에 먼저 닿는다. 한 관성계에서 동시인 두 사건이 다른 관성계에서는 동시가 아니다."
-    }
-   ],
-   "concepts": [
-    "I3-04"
-   ],
-   "keys": [
-    "동시성"
-   ]
-  },
-  {
-   "id": "I3.relmass",
-   "unit": "X51",
-   "field": "relativity",
-   "name": "상대론적 질량",
-   "role": "derived",
-   "scope": "out",
-   "why": "2022 개정에 상대론적 질량은 없다.",
-   "tex": "m = \\gamma m_0 = \\frac{m_0}{\\sqrt{1 - v^2/c^2}}",
-   "steps": [
-    {
-     "tex": "v < c",
-     "say": "빠르게 움직이는 물체에 같은 힘을 계속 주어도 속력은 c 에 다가갈 뿐 넘지 못한다."
-    },
-    {
-     "say": "운동량 보존이 모든 관성계에서 성립하려면(상대성 원리) 빠를수록 관성, 곧 질량이 커져야 한다.",
-     "uses": [
-      "I1.pcons",
-      "I3.postulates"
-     ]
-    },
-    {
-     "tex": "m = \\gamma m_0",
-     "say": "그 비율이 시간 팽창과 같은 γ 다. 고교에서는 결과로 쓴다. v → c 이면 m → ∞ 라서 질량 있는 물체는 c 에 이를 수 없다.",
-     "uses": [
-      "I3.dilation"
-     ]
-    }
-   ],
-   "concepts": [
-    "I3-09"
-   ],
-   "keys": [
-    "정지 질량",
-    "상대론적 질량"
-   ]
-  },
-  {
-   "id": "I3.rest",
-   "unit": "X51",
-   "field": "relativity",
-   "name": "정지 에너지",
-   "role": "derived",
-   "scope": "out",
-   "why": "2022 개정에 정지 에너지 유도는 없다.",
-   "tex": "E_0 = m_0 c^2",
-   "steps": [
-    {
-     "tex": "E = mc^2 = \\gamma m_0 c^2",
-     "say": "움직이는 물체의 전체 에너지에 상대론적 질량을 넣는다.",
-     "uses": [
-      "I3.massE",
-      "I3.relmass"
-     ]
-    },
-    {
-     "tex": "E_0 = m_0 c^2",
-     "say": "정지(v = 0)하면 γ = 1 이다. 정지해 있어도 질량만큼 에너지를 가진다."
-    }
-   ],
-   "concepts": [
-    "I3-09"
-   ],
-   "keys": [
-    "정지 에너지"
-   ]
-  },
-  {
-   "id": "X51.lorentz",
-   "unit": "X51",
-   "field": "relativity",
-   "name": "로런츠 변환",
-   "role": "derived",
-   "tex": "x' = \\gamma(x - vt),\\quad t' = \\gamma\\left(t - \\frac{vx}{c^2}\\right)",
-   "steps": [
-    {
-     "tex": "x' = \\gamma(x - vt),\\quad x = \\gamma(x' + vt')",
-     "say": "움직이는 자의 길이가 1/γ 로 줄어 보이는 것을 넣고, 두 관성계가 대등하다는 것을 쓴다. S′ 은 S 에 대해 +x 방향으로 v 로 움직인다.",
-     "uses": [
-      "I3.contraction",
-      "I3.postulates"
-     ]
-    },
-    {
-     "tex": "t' = \\gamma\\left(t - \\frac{vx}{c^2}\\right)",
-     "say": "두 식에서 x′ 을 없앤다. S′ 에서 같은 곳(Δx′ = 0)에서 일어난 두 사건이면 Δt = γΔt′ 로 시간 팽창이 된다.",
-     "uses": [
-      "I3.dilation"
-     ]
-    },
-    {
-     "tex": "y' = y,\\quad z' = z",
-     "say": "v ≪ c 이면 γ → 1 이 되어 갈릴레이 변환으로 돌아간다.",
-     "uses": [
-      "I3.galilean"
-     ]
-    }
-   ],
-   "concepts": [],
-   "keys": [
-    "좌표 변환",
-    "동시성"
-   ],
-   "exam": [
-    "2021A",
-    "2024A"
-   ]
-  },
-  {
-   "id": "X51.velocity",
-   "unit": "X51",
-   "field": "relativity",
-   "name": "상대론적 속도 덧셈",
-   "role": "derived",
-   "tex": "u_x = \\frac{u_x' + v}{1 + u_x'v/c^2},\\quad u_y = \\frac{u_y'}{\\gamma(1 + u_x'v/c^2)}",
-   "steps": [
-    {
-     "tex": "dx = \\gamma(dx' + v\\,dt'),\\quad dt = \\gamma\\left(dt' + \\frac{v\\,dx'}{c^2}\\right)",
-     "say": "로런츠 역변환을 미분한다.",
-     "uses": [
-      "X51.lorentz"
-     ]
-    },
-    {
-     "tex": "u_x = \\frac{dx}{dt} = \\frac{u_x' + v}{1 + u_x'v/c^2}",
-     "say": "나눈다. u′ = c 이면 u = c 다. 운동 방향에 수직인 속도 u_y 도 시간이 달라 바뀐다."
-    }
-   ],
-   "concepts": [],
-   "keys": [
-    "속도 변환"
-   ],
-   "exam": [
-    "2021A",
-    "2024A"
-   ]
-  },
-  {
-   "id": "X51.interval",
-   "unit": "X51",
-   "field": "relativity",
-   "name": "시공간 간격",
-   "role": "derived",
-   "tex": "s^2 = (ct)^2 - x^2 - y^2 - z^2 = \\text{불변}",
-   "steps": [
-    {
-     "tex": "(ct')^2 - x'^2 = \\gamma^2\\left[(ct - \\beta x)^2 - (x - \\beta ct)^2\\right]",
-     "say": "로런츠 변환을 넣는다. β = v/c.",
-     "uses": [
-      "X51.lorentz"
-     ]
-    },
-    {
-     "tex": "= \\gamma^2(1 - \\beta^2)\\left[(ct)^2 - x^2\\right] = (ct)^2 - x^2",
-     "say": "모든 관성계에서 값이 같다."
-    },
-    {
-     "tex": "s^2 > 0\\ (\\text{시간꼴}),\\quad s^2 = 0\\ (\\text{빛꼴}),\\quad s^2 < 0\\ (\\text{공간꼴})",
-     "say": "시간꼴이면 원인과 결과의 순서가 어느 관성계에서도 바뀌지 않는다. 고유 시간은 s/c 다."
-    }
-   ],
-   "concepts": [],
-   "keys": [
-    "4차원 벡터",
-    "고유 시간",
-    "민코프스키"
-   ]
-  },
-  {
    "id": "X51.doppler",
    "unit": "X51",
    "field": "relativity",
@@ -4374,231 +2147,6 @@
    ],
    "exam": [
     "2023A"
-   ]
-  },
-  {
-   "id": "X51.momentum",
-   "unit": "X51",
-   "field": "relativity",
-   "name": "상대론적 운동량과 에너지",
-   "role": "derived",
-   "tex": "\\vec p = \\gamma m\\vec v,\\quad E = \\gamma mc^2,\\quad K = (\\gamma - 1)mc^2",
-   "steps": [
-    {
-     "tex": "\\vec p = m\\frac{d\\vec x}{d\\tau} = \\gamma m\\vec v",
-     "say": "고유 시간으로 미분하면 모든 관성계에서 운동량 보존이 성립한다. m 은 정지 질량이다.",
-     "uses": [
-      "X51.interval",
-      "I1.pcons"
-     ]
-    },
-    {
-     "tex": "K = \\int\\frac{dp}{dt}dx = \\int_0^vu\\,d(\\gamma mu) = (\\gamma - 1)mc^2",
-     "say": "일–운동 에너지 정리에 넣고 적분한다.",
-     "uses": [
-      "I2.wke"
-     ]
-    },
-    {
-     "tex": "E = K + mc^2 = \\gamma mc^2",
-     "say": "정지 에너지를 더한다. v ≪ c 이면 K ≈ ½mv² 이다.",
-     "uses": [
-      "I3.rest",
-      "I2.ek"
-     ]
-    }
-   ],
-   "concepts": [],
-   "keys": [
-    "정지 질량",
-    "상대론적 운동 에너지"
-   ],
-   "exam": [
-    "2021A",
-    "2023A",
-    "2024A"
-   ]
-  },
-  {
-   "id": "X51.Ep",
-   "unit": "X51",
-   "field": "relativity",
-   "name": "에너지와 운동량의 관계",
-   "role": "derived",
-   "tex": "E^2 = (pc)^2 + (mc^2)^2",
-   "steps": [
-    {
-     "tex": "E^2 - (pc)^2 = \\gamma^2m^2c^4(1 - \\beta^2) = (mc^2)^2",
-     "say": "두 식의 제곱을 빼면 속력이 지워진다.",
-     "uses": [
-      "X51.momentum"
-     ]
-    },
-    {
-     "tex": "m = 0 \\;\\Rightarrow\\; E = pc",
-     "say": "광자의 운동량 p = hf/c 가 나온다.",
-     "uses": [
-      "C2.photonP"
-     ]
-    },
-    {
-     "tex": "\\left(\\sum E\\right)^2 - \\left(\\sum\\vec p\\,c\\right)^2 = \\text{불변}",
-     "say": "입자 여럿을 합쳐도 이 값은 모든 관성계에서 같다(불변 질량). 붕괴와 문턱 에너지 문제에 쓴다.",
-     "uses": [
-      "X51.interval"
-     ]
-    }
-   ],
-   "concepts": [],
-   "keys": [
-    "불변 질량",
-    "문턱 에너지",
-    "붕괴"
-   ],
-   "exam": [
-    "2020A"
-   ]
-  },
-  {
-   "id": "X51.compton",
-   "unit": "X51",
-   "field": "relativity",
-   "name": "콤프턴 산란",
-   "role": "applied",
-   "tex": "\\lambda' - \\lambda = \\frac{h}{m_ec}(1 - \\cos\\theta)",
-   "steps": [
-    {
-     "tex": "\\vec p_e = \\vec p - \\vec p\\,' \\;\\Rightarrow\\; p_e^2 = p^2 + p'^2 - 2pp'\\cos\\theta",
-     "say": "광자가 정지한 전자와 부딪칠 때 운동량이 보존된다.",
-     "uses": [
-      "I1.pcons",
-      "C2.photonP"
-     ]
-    },
-    {
-     "tex": "pc + m_ec^2 = p'c + \\sqrt{(p_ec)^2 + (m_ec^2)^2}",
-     "say": "에너지도 보존된다.",
-     "uses": [
-      "X51.Ep"
-     ]
-    },
-    {
-     "tex": "\\frac{1}{p'} - \\frac{1}{p} = \\frac{1 - \\cos\\theta}{m_ec}",
-     "say": "p_e 를 없애고 p = h/λ 를 넣는다. h/m_e c = 0.00243 nm 가 콤프턴 파장이다. 빛의 입자성을 보여 준다."
-    }
-   ],
-   "concepts": [],
-   "keys": [
-    "콤프턴 파장",
-    "X선 산란"
-   ]
-  },
-  {
-   "id": "X52.schr",
-   "unit": "X52",
-   "field": "quantum",
-   "name": "슈뢰딩거 방정식",
-   "role": "basis",
-   "tex": "i\\hbar\\frac{\\partial\\psi}{\\partial t} = \\left[-\\frac{\\hbar^2}{2m}\\nabla^2 + V\\right]\\psi = \\hat H\\psi",
-   "basis": {
-    "type": "법칙",
-    "what": "입자의 상태를 나타내는 파동 함수가 시간에 따라 어떻게 변하는지 정하는 양자역학의 기본 방정식으로 둔다.",
-    "check": "자유 입자의 평면파 e^{i(kx − ωt)} 를 넣으면 ħω = ħ²k²/2m 이 되어, 드브로이 관계 p = ħk, E = ħω 와 E = p²/2m 이 맞아떨어진다. 수소의 에너지 준위 −13.6 eV/n² 을 맞춘다(미세 구조는 상대론 · 스핀 보정이 더 필요하다)."
-   },
-   "concepts": [],
-   "keys": [
-    "파동 방정식",
-    "해밀토니언"
-   ]
-  },
-  {
-   "id": "X52.oper",
-   "unit": "X52",
-   "field": "quantum",
-   "name": "연산자와 기댓값",
-   "role": "basis",
-   "tex": "\\langle A\\rangle = \\int\\psi^*\\hat A\\psi\\,dx,\\quad \\hat p = -i\\hbar\\frac{\\partial}{\\partial x}",
-   "basis": {
-    "type": "원리",
-    "what": "재는 양마다 에르미트 연산자가 하나씩 있고, 재면 그 고윳값 가운데 하나가 나온다. 여러 번 잰 평균이 기댓값이다.",
-    "check": "평면파 e^{ikx} 에 p̂ 을 작용하면 ħk 가 나온다(드브로이). 에르미트 연산자의 고윳값은 실수다."
-   },
-   "concepts": [],
-   "keys": [
-    "에르미트",
-    "고윳값",
-    "관측량"
-   ]
-  },
-  {
-   "id": "X52.tise",
-   "unit": "X52",
-   "field": "quantum",
-   "name": "시간에 무관한 슈뢰딩거 방정식",
-   "role": "derived",
-   "tex": "-\\frac{\\hbar^2}{2m}\\frac{d^2\\psi}{dx^2} + V(x)\\psi = E\\psi",
-   "steps": [
-    {
-     "tex": "\\Psi(x, t) = \\psi(x)f(t)",
-     "say": "퍼텐셜이 시간에 따라 변하지 않으면 변수를 나눌 수 있다.",
-     "uses": [
-      "X52.schr"
-     ]
-    },
-    {
-     "tex": "i\\hbar\\frac{f'}{f} = E \\;\\Rightarrow\\; f = e^{-iEt/\\hbar}",
-     "say": "양쪽이 같은 상수 E 여야 한다."
-    },
-    {
-     "tex": "\\hat H\\psi = E\\psi",
-     "say": "에너지의 고윳값 문제다. |Ψ|² 은 시간에 따라 바뀌지 않는다(정상 상태).",
-     "uses": [
-      "X52.oper"
-     ]
-    }
-   ],
-   "concepts": [],
-   "keys": [
-    "정상 상태",
-    "에너지 고윳값"
-   ]
-  },
-  {
-   "id": "X52.norm",
-   "unit": "X52",
-   "field": "quantum",
-   "name": "규격화와 확률 밀도",
-   "role": "derived",
-   "tex": "\\int_{-\\infty}^\\infty|\\psi|^2dx = 1,\\quad \\vec j = \\frac{\\hbar}{m}\\mathrm{Im}(\\psi^*\\nabla\\psi)",
-   "steps": [
-    {
-     "tex": "P(a<x<b) = \\int_a^b|\\psi|^2dx",
-     "say": "파동 함수의 절댓값의 제곱이 확률 밀도다.",
-     "uses": [
-      "E31.prob"
-     ]
-    },
-    {
-     "tex": "\\frac{\\partial|\\psi|^2}{\\partial t} + \\nabla\\cdot\\vec j = 0",
-     "say": "슈뢰딩거 방정식을 넣어 미분하면 확률의 연속 방정식이 된다.",
-     "uses": [
-      "X52.schr",
-      "X16.cont"
-     ]
-    },
-    {
-     "tex": "\\vec j = \\frac{\\hbar}{m}\\mathrm{Im}(\\psi^*\\nabla\\psi)",
-     "say": "확률 흐름의 비로 반사율과 투과율을 구한다."
-    }
-   ],
-   "concepts": [],
-   "keys": [
-    "확률 흐름",
-    "규격화 상수"
-   ],
-   "exam": [
-    "2022B",
-    "2023B"
    ]
   },
   {
@@ -4671,7 +2219,9 @@
      ]
     }
    ],
-   "concepts": [],
+   "concepts": [
+    "G4-08"
+   ],
    "keys": [
     "교환자",
     "동시 고유 상태"
@@ -4715,79 +2265,33 @@
    ]
   },
   {
-   "id": "X53.well",
-   "unit": "X53",
+   "id": "X52.current",
+   "unit": "X52",
    "field": "quantum",
-   "name": "무한 퍼텐셜 우물",
+   "name": "확률 흐름",
    "role": "derived",
-   "tex": "E_n = \\frac{n^2\\pi^2\\hbar^2}{2mL^2},\\quad \\psi_n = \\sqrt{\\frac{2}{L}}\\sin\\frac{n\\pi x}{L}\\quad (n = 1, 2, \\cdots)",
+   "tex": "\\vec j = \\frac{\\hbar}{m}\\mathrm{Im}(\\psi^*\\nabla\\psi)",
+   "keys": [
+    "확률의 연속 방정식",
+    "반사율",
+    "투과율"
+   ],
    "steps": [
     {
-     "tex": "\\frac{d^2\\psi}{dx^2} = -k^2\\psi,\\quad k = \\frac{\\sqrt{2mE}}{\\hbar}",
-     "say": "우물 안에서는 V = 0 이다.",
+     "tex": "\\frac{\\partial|\\psi|^2}{\\partial t} + \\nabla\\cdot\\vec j = 0",
+     "say": "슈뢰딩거 방정식을 넣어 미분하면 확률의 연속 방정식이 된다.",
      "uses": [
-      "X52.tise"
+      "X52.norm",
+      "X52.schr",
+      "X16.cont"
      ]
     },
     {
-     "tex": "\\psi(0) = \\psi(L) = 0 \\;\\Rightarrow\\; kL = n\\pi",
-     "say": "벽에서 0 이어야 한다. 양 끝이 고정된 현의 정상파와 똑같다.",
-     "uses": [
-      "M35.string"
-     ]
-    },
-    {
-     "tex": "E_n = \\frac{\\hbar^2k^2}{2m} = \\frac{n^2\\pi^2\\hbar^2}{2mL^2}",
-     "say": "규격화하면 √(2/L) 이 나온다. 바닥 상태 에너지가 0 이 아니다.",
-     "uses": [
-      "X52.norm"
-     ]
+     "tex": "\\vec j = \\frac{\\hbar}{m}\\mathrm{Im}(\\psi^*\\nabla\\psi)",
+     "say": "확률 흐름의 비로 반사율과 투과율을 구한다."
     }
    ],
-   "concepts": [],
-   "keys": [
-    "상자 속 입자",
-    "양자수",
-    "영점 에너지"
-   ],
-   "exam": [
-    "2020A",
-    "2021B",
-    "2022B"
-   ]
-  },
-  {
-   "id": "X53.box",
-   "unit": "X53",
-   "field": "quantum",
-   "name": "3차원 상자와 축퇴",
-   "role": "derived",
-   "tex": "E = \\frac{\\pi^2\\hbar^2}{2mL^2}(n_x^2 + n_y^2 + n_z^2)",
-   "steps": [
-    {
-     "tex": "\\psi = X(x)Y(y)Z(z)",
-     "say": "변수를 나누면 1차원 우물 세 개가 된다.",
-     "uses": [
-      "X53.well"
-     ]
-    },
-    {
-     "tex": "(2,1,1),\\ (1,2,1),\\ (1,1,2)",
-     "say": "첫 들뜬 상태는 에너지가 같은 상태가 셋이다(3중 축퇴)."
-    },
-    {
-     "tex": "g(E)\\,dE = \\frac{V}{4\\pi^2}\\left(\\frac{2m}{\\hbar^2}\\right)^{3/2}\\sqrt E\\,dE",
-     "say": "n 공간 ⅛ 구 껍질의 상태를 센 것이 상태 밀도다(스핀은 따로 곱한다)."
-    }
-   ],
-   "concepts": [],
-   "keys": [
-    "축퇴도",
-    "상태 밀도"
-   ],
-   "exam": [
-    "2023B"
-   ]
+   "concepts": []
   },
   {
    "id": "X53.ring",
@@ -4853,7 +2357,7 @@
      "tex": "R = |r|^2,\\quad T = \\frac{k_2}{k_1}|t|^2",
      "say": "투과율은 확률 흐름의 비라 k₂/k₁ 이 붙는다. 빛의 수직 입사 반사율과 같은 꼴이다.",
      "uses": [
-      "X52.norm",
+      "X52.current",
       "X25.refl"
      ]
     }
@@ -5395,145 +2899,6 @@
    ]
   },
   {
-   "id": "I3.fission",
-   "unit": "X56",
-   "field": "relativity",
-   "name": "우라늄 핵분열",
-   "role": "applied",
-   "scope": "out",
-   "why": "2022 물리 과목에는 핵분열이 없다(통합과학2 의 핵발전에서 다룬다).",
-   "tex": "{}^{235}_{92}\\text{U} + {}^{1}_{0}\\text{n} \\rightarrow {}^{141}_{56}\\text{Ba} + {}^{92}_{36}\\text{Kr} + 3\\,{}^{1}_{0}\\text{n}",
-   "steps": [
-    {
-     "tex": "235 + 1 = 141 + 92 + 3\\times 1 = 236",
-     "say": "질량수(위 숫자)의 합이 같다.",
-     "uses": [
-      "I3.nucCons",
-      "I3.nuclide"
-     ]
-    },
-    {
-     "tex": "92 + 0 = 56 + 36 = 92",
-     "say": "전하량(아래 숫자)의 합도 같다."
-    },
-    {
-     "say": "반응 뒤 질량이 조금 줄어들어(질량 결손) 그만큼 에너지(약 200 MeV)가 나온다. 원자력 발전의 원리다.",
-     "uses": [
-      "I3.defect"
-     ]
-    }
-   ],
-   "concepts": [
-    "I3-13"
-   ],
-   "keys": [
-    "핵분열",
-    "원자력"
-   ]
-  },
-  {
-   "id": "I3.betaPlus",
-   "unit": "X56",
-   "field": "relativity",
-   "name": "양전자 방출과 쌍소멸 (PET)",
-   "role": "applied",
-   "scope": "out",
-   "why": "2022 물리 과목에 쌍소멸 · PET 는 없다.",
-   "tex": "{}^{18}_{9}\\text{F} \\rightarrow {}^{18}_{8}\\text{O} + {}^{0}_{+1}\\text{e}",
-   "steps": [
-    {
-     "tex": "18 = 18 + 0,\\quad 9 = 8 + 1",
-     "say": "질량수와 전하량이 각각 보존된다.",
-     "uses": [
-      "I3.nucCons"
-     ]
-    },
-    {
-     "say": "나온 양전자는 몸속 전자와 만나 쌍소멸하며 질량 전부가 감마선 에너지로 바뀐다. PET 는 이 감마선을 찍는다.",
-     "uses": [
-      "I3.massE"
-     ]
-    }
-   ],
-   "concepts": [
-    "I3-11"
-   ],
-   "keys": [
-    "PET",
-    "양전자",
-    "쌍소멸"
-   ]
-  },
-  {
-   "id": "X56.decay",
-   "unit": "X56",
-   "field": "relativity",
-   "name": "방사성 붕괴",
-   "role": "derived",
-   "tex": "N = N_0e^{-\\lambda t},\\quad T_{1/2} = \\frac{\\ln2}{\\lambda}",
-   "steps": [
-    {
-     "tex": "\\frac{dN}{dt} = -\\lambda N",
-     "say": "원자핵 하나가 단위 시간에 붕괴할 확률 λ 가 늘 같다. 붕괴 뒤 생기는 핵종은 질량수와 전하량의 보존으로 정해진다.",
-     "uses": [
-      "I3.nucCons"
-     ]
-    },
-    {
-     "tex": "N = N_0e^{-\\lambda t}",
-     "say": "적분한다. 축전기의 방전과 같은 꼴이다.",
-     "uses": [
-      "X24.rc"
-     ]
-    },
-    {
-     "tex": "T_{1/2} = \\frac{\\ln2}{\\lambda},\\quad \\tau = \\frac{1}{\\lambda}",
-     "say": "반감기와 평균 수명이다. 방사능은 λN 이다."
-    }
-   ],
-   "concepts": [],
-   "keys": [
-    "반감기",
-    "평균 수명",
-    "연대 측정",
-    "방사능"
-   ]
-  },
-  {
-   "id": "X56.binding",
-   "unit": "X56",
-   "field": "relativity",
-   "name": "결합 에너지",
-   "role": "derived",
-   "tex": "B = \\left[Zm_p + (A - Z)m_n - M\\right]c^2",
-   "steps": [
-    {
-     "tex": "\\Delta m = Zm_p + (A - Z)m_n - M",
-     "say": "양성자와 중성자가 따로 있을 때보다 원자핵이 가볍다. M 은 원자핵의 질량이다. 원자 질량표를 쓰면 m_p 대신 수소 원자의 질량을 넣는다.",
-     "uses": [
-      "I3.nuclide"
-     ]
-    },
-    {
-     "tex": "B = \\Delta mc^2",
-     "say": "질량 결손만큼의 에너지를 넣어야 떼어 놓을 수 있다.",
-     "uses": [
-      "I3.defect"
-     ]
-    },
-    {
-     "tex": "\\frac{B}{A} \\approx 8\\,\\text{MeV}",
-     "say": "핵자당 결합 에너지는 철 근처에서 가장 크다. 가벼운 핵은 융합, 무거운 핵은 분열할 때 에너지가 나온다."
-    }
-   ],
-   "concepts": [],
-   "keys": [
-    "핵자당 결합 에너지",
-    "철",
-    "핵융합 핵분열"
-   ]
-  },
-  {
    "id": "X56.einstein",
    "unit": "X56",
    "field": "quantum",
@@ -5573,154 +2938,14 @@
  ],
  "edges": [
   {
-   "from": "I3.postulates",
-   "to": "I3.simul",
-   "kind": "law"
-  },
-  {
-   "from": "I1.pcons",
-   "to": "I3.relmass",
-   "kind": "law"
-  },
-  {
-   "from": "I3.postulates",
-   "to": "I3.relmass",
-   "kind": "law"
-  },
-  {
-   "from": "I3.dilation",
-   "to": "I3.relmass",
-   "kind": "combine"
-  },
-  {
-   "from": "I3.massE",
-   "to": "I3.rest",
-   "kind": "special"
-  },
-  {
-   "from": "I3.relmass",
-   "to": "I3.rest",
-   "kind": "def"
-  },
-  {
-   "from": "I3.nucCons",
-   "to": "I3.fission",
-   "kind": "conserve"
-  },
-  {
-   "from": "I3.nuclide",
-   "to": "I3.fission",
-   "kind": "def"
-  },
-  {
-   "from": "I3.defect",
-   "to": "I3.fission",
-   "kind": "law"
-  },
-  {
-   "from": "I3.nucCons",
-   "to": "I3.betaPlus",
-   "kind": "conserve"
-  },
-  {
-   "from": "I3.massE",
-   "to": "I3.betaPlus",
-   "kind": "law"
-  },
-  {
-   "from": "B1.cap",
-   "to": "B1.capComb",
-   "kind": "def"
-  },
-  {
-   "from": "II1.charge",
-   "to": "B1.capComb",
-   "kind": "conserve"
-  },
-  {
-   "from": "B1.capComb",
-   "to": "B1.share",
-   "kind": "special"
-  },
-  {
-   "from": "B1.capU",
-   "to": "B1.share",
-   "kind": "def"
-  },
-  {
-   "from": "II1.charge",
-   "to": "B1.share",
-   "kind": "conserve"
-  },
-  {
-   "from": "B2.kirch",
-   "to": "B2.bridge",
-   "kind": "law"
-  },
-  {
-   "from": "B2.ohm",
-   "to": "B2.bridge",
-   "kind": "def"
-  },
-  {
-   "from": "II2.BLv",
-   "to": "B2.rod",
-   "kind": "special"
-  },
-  {
-   "from": "A1.circ",
-   "to": "B2.rod",
-   "kind": "def"
-  },
-  {
-   "from": "B2.power",
-   "to": "B2.rms",
-   "kind": "def"
-  },
-  {
-   "from": "B2.gen",
-   "to": "B2.rms",
-   "kind": "def"
-  },
-  {
-   "from": "C1.lens",
-   "to": "C1.twoPos",
-   "kind": "combine"
-  },
-  {
    "from": "A1.kin",
    "to": "X11.polar",
    "kind": "def"
   },
   {
-   "from": "I1.newton2",
-   "to": "X11.drag",
-   "kind": "law"
-  },
-  {
-   "from": "I1.weight",
-   "to": "X11.drag",
-   "kind": "def"
-  },
-  {
-   "from": "A1.omega",
-   "to": "X11.noninertial",
-   "kind": "def"
-  },
-  {
-   "from": "A1.fict",
-   "to": "X11.noninertial",
-   "kind": "law"
-  },
-  {
    "from": "I1.pcons",
    "to": "X11.rocket",
    "kind": "conserve"
-  },
-  {
-   "from": "I2.wcons",
-   "to": "X11.potential",
-   "kind": "def"
   },
   {
    "from": "I1.newton2",
@@ -5731,91 +2956,6 @@
    "from": "I1.newton3",
    "to": "X11.reduced",
    "kind": "law"
-  },
-  {
-   "from": "X12.angmom",
-   "to": "X12.torqueL",
-   "kind": "def"
-  },
-  {
-   "from": "I1.newton2",
-   "to": "X12.torqueL",
-   "kind": "law"
-  },
-  {
-   "from": "A1.torque",
-   "to": "X12.torqueL",
-   "kind": "def"
-  },
-  {
-   "from": "X12.torqueL",
-   "to": "X12.Lcons",
-   "kind": "conserve"
-  },
-  {
-   "from": "X12.inertia",
-   "to": "X12.Lcons",
-   "kind": "def"
-  },
-  {
-   "from": "X12.inertia",
-   "to": "X12.parallel",
-   "kind": "def"
-  },
-  {
-   "from": "A1.cm",
-   "to": "X12.parallel",
-   "kind": "def"
-  },
-  {
-   "from": "X12.inertia",
-   "to": "X12.rotEq",
-   "kind": "def"
-  },
-  {
-   "from": "A1.circ",
-   "to": "X12.rotEq",
-   "kind": "def"
-  },
-  {
-   "from": "X12.torqueL",
-   "to": "X12.rotEq",
-   "kind": "law"
-  },
-  {
-   "from": "I2.ek",
-   "to": "X12.rotK",
-   "kind": "def"
-  },
-  {
-   "from": "A1.circ",
-   "to": "X12.rotK",
-   "kind": "def"
-  },
-  {
-   "from": "X12.inertia",
-   "to": "X12.rotK",
-   "kind": "def"
-  },
-  {
-   "from": "A1.circ",
-   "to": "X12.roll",
-   "kind": "def"
-  },
-  {
-   "from": "I2.mconsG",
-   "to": "X12.roll",
-   "kind": "conserve"
-  },
-  {
-   "from": "X12.rotK",
-   "to": "X12.roll",
-   "kind": "def"
-  },
-  {
-   "from": "I1.v2",
-   "to": "X12.roll",
-   "kind": "combine"
   },
   {
    "from": "X12.rotEq",
@@ -5845,16 +2985,6 @@
   {
    "from": "X12.rotEq",
    "to": "X12.precess",
-   "kind": "def"
-  },
-  {
-   "from": "X12.Lcons",
-   "to": "X13.areal",
-   "kind": "conserve"
-  },
-  {
-   "from": "X11.polar",
-   "to": "X13.areal",
    "kind": "def"
   },
   {
@@ -6048,61 +3178,6 @@
    "kind": "law"
   },
   {
-   "from": "B1.pointE",
-   "to": "X21.gauss",
-   "kind": "law"
-  },
-  {
-   "from": "B1.Esum",
-   "to": "X21.gauss",
-   "kind": "law"
-  },
-  {
-   "from": "X21.gauss",
-   "to": "X21.line",
-   "kind": "special"
-  },
-  {
-   "from": "B1.Esum",
-   "to": "X21.line",
-   "kind": "combine"
-  },
-  {
-   "from": "X21.gauss",
-   "to": "X21.sphere",
-   "kind": "special"
-  },
-  {
-   "from": "B1.pointE",
-   "to": "X21.sphere",
-   "kind": "special"
-  },
-  {
-   "from": "B1.volt",
-   "to": "X21.gradV",
-   "kind": "def"
-  },
-  {
-   "from": "E11.equip",
-   "to": "X21.gradV",
-   "kind": "law"
-  },
-  {
-   "from": "X11.potential",
-   "to": "X21.gradV",
-   "kind": "special"
-  },
-  {
-   "from": "B1.pointE",
-   "to": "X21.potpt",
-   "kind": "def"
-  },
-  {
-   "from": "X21.gradV",
-   "to": "X21.potpt",
-   "kind": "def"
-  },
-  {
    "from": "X21.gauss",
    "to": "X21.laplace",
    "kind": "law"
@@ -6126,61 +3201,6 @@
    "from": "II1.coulomb",
    "to": "X21.image",
    "kind": "law"
-  },
-  {
-   "from": "X21.potpt",
-   "to": "X21.dipole",
-   "kind": "combine"
-  },
-  {
-   "from": "X21.gradV",
-   "to": "X21.dipole",
-   "kind": "def"
-  },
-  {
-   "from": "A1.torque",
-   "to": "X21.dipT",
-   "kind": "def"
-  },
-  {
-   "from": "B1.efield",
-   "to": "X21.dipT",
-   "kind": "def"
-  },
-  {
-   "from": "X21.dipole",
-   "to": "X21.dipT",
-   "kind": "def"
-  },
-  {
-   "from": "B1.capU",
-   "to": "X21.uE",
-   "kind": "def"
-  },
-  {
-   "from": "B1.plate",
-   "to": "X21.uE",
-   "kind": "def"
-  },
-  {
-   "from": "B1.uniform",
-   "to": "X21.uE",
-   "kind": "def"
-  },
-  {
-   "from": "X21.dipole",
-   "to": "X22.dfield",
-   "kind": "def"
-  },
-  {
-   "from": "X21.gauss",
-   "to": "X22.dfield",
-   "kind": "law"
-  },
-  {
-   "from": "B1.kappa",
-   "to": "X22.dfield",
-   "kind": "def"
   },
   {
    "from": "X22.dfield",
@@ -6235,46 +3255,6 @@
   {
    "from": "X22.drude",
    "to": "X22.hall",
-   "kind": "def"
-  },
-  {
-   "from": "X23.biot",
-   "to": "X23.loop",
-   "kind": "law"
-  },
-  {
-   "from": "II2.Bloop",
-   "to": "X23.loop",
-   "kind": "special"
-  },
-  {
-   "from": "II2.Bsum",
-   "to": "X23.loop",
-   "kind": "combine"
-  },
-  {
-   "from": "II2.Bwire",
-   "to": "X23.ampere",
-   "kind": "law"
-  },
-  {
-   "from": "X23.biot",
-   "to": "X23.ampere",
-   "kind": "law"
-  },
-  {
-   "from": "X23.ampere",
-   "to": "X23.toroid",
-   "kind": "special"
-  },
-  {
-   "from": "II2.Bsol",
-   "to": "X23.toroid",
-   "kind": "special"
-  },
-  {
-   "from": "II2.flux",
-   "to": "X23.toroid",
    "kind": "def"
   },
   {
@@ -6343,21 +3323,6 @@
    "kind": "law"
   },
   {
-   "from": "B2.self",
-   "to": "X24.uB",
-   "kind": "def"
-  },
-  {
-   "from": "B2.power",
-   "to": "X24.uB",
-   "kind": "def"
-  },
-  {
-   "from": "II2.Bsol",
-   "to": "X24.uB",
-   "kind": "def"
-  },
-  {
    "from": "E14.lorentz",
    "to": "X24.drift",
    "kind": "law"
@@ -6379,46 +3344,6 @@
   },
   {
    "from": "B2.kirch",
-   "to": "X24.rc",
-   "kind": "law"
-  },
-  {
-   "from": "B1.cap",
-   "to": "X24.rc",
-   "kind": "def"
-  },
-  {
-   "from": "B2.ohm",
-   "to": "X24.rc",
-   "kind": "law"
-  },
-  {
-   "from": "X11.drag",
-   "to": "X24.rc",
-   "kind": "special"
-  },
-  {
-   "from": "B2.kirch",
-   "to": "X24.rl",
-   "kind": "law"
-  },
-  {
-   "from": "B2.self",
-   "to": "X24.rl",
-   "kind": "law"
-  },
-  {
-   "from": "B2.ohm",
-   "to": "X24.rl",
-   "kind": "law"
-  },
-  {
-   "from": "X24.rc",
-   "to": "X24.rl",
-   "kind": "special"
-  },
-  {
-   "from": "B2.kirch",
    "to": "X24.rlc",
    "kind": "law"
   },
@@ -6431,86 +3356,6 @@
    "from": "X14.damped",
    "to": "X24.rlc",
    "kind": "special"
-  },
-  {
-   "from": "B2.react",
-   "to": "X24.imped",
-   "kind": "def"
-  },
-  {
-   "from": "B2.kirch",
-   "to": "X24.imped",
-   "kind": "law"
-  },
-  {
-   "from": "B2.res",
-   "to": "X24.imped",
-   "kind": "special"
-  },
-  {
-   "from": "B2.rms",
-   "to": "X24.imped",
-   "kind": "def"
-  },
-  {
-   "from": "X21.gauss",
-   "to": "X25.disp",
-   "kind": "def"
-  },
-  {
-   "from": "B1.cap",
-   "to": "X25.disp",
-   "kind": "def"
-  },
-  {
-   "from": "X23.ampere",
-   "to": "X25.disp",
-   "kind": "law"
-  },
-  {
-   "from": "X21.gauss",
-   "to": "X25.maxwell",
-   "kind": "combine"
-  },
-  {
-   "from": "X23.vecpot",
-   "to": "X25.maxwell",
-   "kind": "combine"
-  },
-  {
-   "from": "II2.faraday",
-   "to": "X25.maxwell",
-   "kind": "combine"
-  },
-  {
-   "from": "X25.disp",
-   "to": "X25.maxwell",
-   "kind": "combine"
-  },
-  {
-   "from": "X25.maxwell",
-   "to": "X25.wave",
-   "kind": "law"
-  },
-  {
-   "from": "X41.eq",
-   "to": "X25.wave",
-   "kind": "special"
-  },
-  {
-   "from": "X21.uE",
-   "to": "X25.poynt",
-   "kind": "combine"
-  },
-  {
-   "from": "X24.uB",
-   "to": "X25.poynt",
-   "kind": "combine"
-  },
-  {
-   "from": "X25.wave",
-   "to": "X25.poynt",
-   "kind": "def"
   },
   {
    "from": "C2.photonP",
@@ -6551,131 +3396,6 @@
    "from": "X25.poynt",
    "to": "X25.refl",
    "kind": "def"
-  },
-  {
-   "from": "I1.impulse",
-   "to": "X31.kinetic",
-   "kind": "law"
-  },
-  {
-   "from": "I2.pressure",
-   "to": "X31.kinetic",
-   "kind": "def"
-  },
-  {
-   "from": "I2.idealgas",
-   "to": "X31.kinetic",
-   "kind": "combine"
-  },
-  {
-   "from": "X31.kinetic",
-   "to": "X31.cv",
-   "kind": "def"
-  },
-  {
-   "from": "I2.isochoric",
-   "to": "X31.cv",
-   "kind": "special"
-  },
-  {
-   "from": "I2.first",
-   "to": "X31.cv",
-   "kind": "law"
-  },
-  {
-   "from": "I2.isobaric",
-   "to": "X31.cv",
-   "kind": "special"
-  },
-  {
-   "from": "I2.adiabatic",
-   "to": "X31.adiab",
-   "kind": "law"
-  },
-  {
-   "from": "X31.cv",
-   "to": "X31.adiab",
-   "kind": "def"
-  },
-  {
-   "from": "I2.idealgas",
-   "to": "X31.adiab",
-   "kind": "def"
-  },
-  {
-   "from": "I2.gaswork",
-   "to": "X31.isoW",
-   "kind": "graph"
-  },
-  {
-   "from": "I2.idealgas",
-   "to": "X31.isoW",
-   "kind": "def"
-  },
-  {
-   "from": "I2.isothermal",
-   "to": "X31.isoW",
-   "kind": "law"
-  },
-  {
-   "from": "X31.isoW",
-   "to": "X31.carnot",
-   "kind": "def"
-  },
-  {
-   "from": "X31.adiab",
-   "to": "X31.carnot",
-   "kind": "law"
-  },
-  {
-   "from": "I2.eff",
-   "to": "X31.carnot",
-   "kind": "def"
-  },
-  {
-   "from": "I2.carnot",
-   "to": "X31.carnot",
-   "kind": "combine"
-  },
-  {
-   "from": "M25.entropy",
-   "to": "X31.Sgas",
-   "kind": "def"
-  },
-  {
-   "from": "I2.first",
-   "to": "X31.Sgas",
-   "kind": "law"
-  },
-  {
-   "from": "X31.cv",
-   "to": "X31.Sgas",
-   "kind": "def"
-  },
-  {
-   "from": "I2.idealgas",
-   "to": "X31.Sgas",
-   "kind": "def"
-  },
-  {
-   "from": "A2.mix",
-   "to": "X31.Smix",
-   "kind": "law"
-  },
-  {
-   "from": "M25.entropy",
-   "to": "X31.Smix",
-   "kind": "graph"
-  },
-  {
-   "from": "A2.heat",
-   "to": "X31.Smix",
-   "kind": "def"
-  },
-  {
-   "from": "M25.flow",
-   "to": "X31.Smix",
-   "kind": "law"
   },
   {
    "from": "I2.first",
@@ -6893,111 +3613,6 @@
    "kind": "graph"
   },
   {
-   "from": "I1.newton2",
-   "to": "X41.eq",
-   "kind": "law"
-  },
-  {
-   "from": "M32.string",
-   "to": "X41.eq",
-   "kind": "combine"
-  },
-  {
-   "from": "X41.eq",
-   "to": "X41.sine",
-   "kind": "special"
-  },
-  {
-   "from": "III1.wave",
-   "to": "X41.sine",
-   "kind": "def"
-  },
-  {
-   "from": "A2.power",
-   "to": "X41.sine",
-   "kind": "def"
-  },
-  {
-   "from": "III1.superpos",
-   "to": "X41.beat",
-   "kind": "law"
-  },
-  {
-   "from": "X41.sine",
-   "to": "X41.beat",
-   "kind": "def"
-  },
-  {
-   "from": "III2.debroglie",
-   "to": "X41.beat",
-   "kind": "special"
-  },
-  {
-   "from": "X41.sine",
-   "to": "X42.two",
-   "kind": "def"
-  },
-  {
-   "from": "III1.interf",
-   "to": "X42.two",
-   "kind": "def"
-  },
-  {
-   "from": "X42.two",
-   "to": "X42.nslit",
-   "kind": "combine"
-  },
-  {
-   "from": "C1.slit",
-   "to": "X42.nslit",
-   "kind": "def"
-  },
-  {
-   "from": "X42.nslit",
-   "to": "X42.single",
-   "kind": "special"
-  },
-  {
-   "from": "C1.single",
-   "to": "X42.single",
-   "kind": "combine"
-  },
-  {
-   "from": "X42.two",
-   "to": "X42.single",
-   "kind": "combine"
-  },
-  {
-   "from": "X42.single",
-   "to": "X42.rayleigh",
-   "kind": "combine"
-  },
-  {
-   "from": "III1.interf",
-   "to": "X42.michelson",
-   "kind": "def"
-  },
-  {
-   "from": "X41.beat",
-   "to": "X42.michelson",
-   "kind": "combine"
-  },
-  {
-   "from": "III1.index",
-   "to": "X42.michelson",
-   "kind": "def"
-  },
-  {
-   "from": "III1.interf",
-   "to": "X42.bragg",
-   "kind": "special"
-  },
-  {
-   "from": "III2.emicro",
-   "to": "X42.bragg",
-   "kind": "combine"
-  },
-  {
    "from": "E21.film",
    "to": "X42.arcoat",
    "kind": "combine"
@@ -7023,76 +3638,6 @@
    "kind": "combine"
   },
   {
-   "from": "III1.snell",
-   "to": "X43.lensmaker",
-   "kind": "approx"
-  },
-  {
-   "from": "C1.lens",
-   "to": "X43.lensmaker",
-   "kind": "combine"
-  },
-  {
-   "from": "C1.lens",
-   "to": "X43.combo",
-   "kind": "law"
-  },
-  {
-   "from": "C1.mag",
-   "to": "X43.combo",
-   "kind": "def"
-  },
-  {
-   "from": "X43.combo",
-   "to": "X43.telescope",
-   "kind": "special"
-  },
-  {
-   "from": "E22.mirror",
-   "to": "X43.telescope",
-   "kind": "def"
-  },
-  {
-   "from": "III1.snell",
-   "to": "X43.brewster",
-   "kind": "law"
-  },
-  {
-   "from": "E23.malus",
-   "to": "X43.brewster",
-   "kind": "combine"
-  },
-  {
-   "from": "I3.contraction",
-   "to": "X51.lorentz",
-   "kind": "law"
-  },
-  {
-   "from": "I3.postulates",
-   "to": "X51.lorentz",
-   "kind": "law"
-  },
-  {
-   "from": "I3.dilation",
-   "to": "X51.lorentz",
-   "kind": "combine"
-  },
-  {
-   "from": "I3.galilean",
-   "to": "X51.lorentz",
-   "kind": "special"
-  },
-  {
-   "from": "X51.lorentz",
-   "to": "X51.velocity",
-   "kind": "def"
-  },
-  {
-   "from": "X51.lorentz",
-   "to": "X51.interval",
-   "kind": "law"
-  },
-  {
    "from": "C1.dopS",
    "to": "X51.doppler",
    "kind": "special"
@@ -7101,86 +3646,6 @@
    "from": "I3.dilation",
    "to": "X51.doppler",
    "kind": "law"
-  },
-  {
-   "from": "X51.interval",
-   "to": "X51.momentum",
-   "kind": "def"
-  },
-  {
-   "from": "I1.pcons",
-   "to": "X51.momentum",
-   "kind": "law"
-  },
-  {
-   "from": "I2.wke",
-   "to": "X51.momentum",
-   "kind": "law"
-  },
-  {
-   "from": "I3.rest",
-   "to": "X51.momentum",
-   "kind": "combine"
-  },
-  {
-   "from": "I2.ek",
-   "to": "X51.momentum",
-   "kind": "special"
-  },
-  {
-   "from": "X51.momentum",
-   "to": "X51.Ep",
-   "kind": "combine"
-  },
-  {
-   "from": "C2.photonP",
-   "to": "X51.Ep",
-   "kind": "special"
-  },
-  {
-   "from": "X51.interval",
-   "to": "X51.Ep",
-   "kind": "special"
-  },
-  {
-   "from": "I1.pcons",
-   "to": "X51.compton",
-   "kind": "conserve"
-  },
-  {
-   "from": "C2.photonP",
-   "to": "X51.compton",
-   "kind": "def"
-  },
-  {
-   "from": "X51.Ep",
-   "to": "X51.compton",
-   "kind": "conserve"
-  },
-  {
-   "from": "X52.schr",
-   "to": "X52.tise",
-   "kind": "special"
-  },
-  {
-   "from": "X52.oper",
-   "to": "X52.tise",
-   "kind": "def"
-  },
-  {
-   "from": "E31.prob",
-   "to": "X52.norm",
-   "kind": "def"
-  },
-  {
-   "from": "X52.schr",
-   "to": "X52.norm",
-   "kind": "law"
-  },
-  {
-   "from": "X16.cont",
-   "to": "X52.norm",
-   "kind": "special"
   },
   {
    "from": "X52.tise",
@@ -7229,26 +3694,6 @@
   },
   {
    "from": "X52.tise",
-   "to": "X53.well",
-   "kind": "special"
-  },
-  {
-   "from": "M35.string",
-   "to": "X53.well",
-   "kind": "combine"
-  },
-  {
-   "from": "X52.norm",
-   "to": "X53.well",
-   "kind": "def"
-  },
-  {
-   "from": "X53.well",
-   "to": "X53.box",
-   "kind": "combine"
-  },
-  {
-   "from": "X52.tise",
    "to": "X53.ring",
    "kind": "special"
   },
@@ -7271,11 +3716,6 @@
    "from": "X52.tise",
    "to": "X53.step",
    "kind": "special"
-  },
-  {
-   "from": "X52.norm",
-   "to": "X53.step",
-   "kind": "def"
   },
   {
    "from": "X25.refl",
@@ -7463,26 +3903,6 @@
    "kind": "combine"
   },
   {
-   "from": "I3.nucCons",
-   "to": "X56.decay",
-   "kind": "law"
-  },
-  {
-   "from": "X24.rc",
-   "to": "X56.decay",
-   "kind": "special"
-  },
-  {
-   "from": "I3.nuclide",
-   "to": "X56.binding",
-   "kind": "def"
-  },
-  {
-   "from": "I3.defect",
-   "to": "X56.binding",
-   "kind": "law"
-  },
-  {
    "from": "E25.laser",
    "to": "X56.einstein",
    "kind": "law"
@@ -7498,23 +3918,33 @@
    "kind": "combine"
   },
   {
-   "from": "X12.angmom",
-   "to": "X13.areal",
-   "kind": "def"
-  },
-  {
-   "from": "II2.flux",
-   "to": "X24.uB",
-   "kind": "def"
-  },
-  {
-   "from": "X25.poynt",
-   "to": "X42.two",
-   "kind": "def"
-  },
-  {
    "from": "X31.pots",
    "to": "X32.gasZ",
+   "kind": "law"
+  },
+  {
+   "from": "X52.norm",
+   "to": "X52.current",
+   "kind": "combine"
+  },
+  {
+   "from": "X52.schr",
+   "to": "X52.current",
+   "kind": "combine"
+  },
+  {
+   "from": "X16.cont",
+   "to": "X52.current",
+   "kind": "conserve"
+  },
+  {
+   "from": "X52.current",
+   "to": "X53.step",
+   "kind": "def"
+  },
+  {
+   "from": "G43.quanta",
+   "to": "X33.planck",
    "kind": "law"
   }
  ]

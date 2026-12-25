@@ -1,11 +1,14 @@
 // 공식 지도 데이터 검사: 2022 개정 단원 · 간선·순환·출발점·유도 단계·개념 ID · 임용 공식 · 그림 파일
-//  physics/data/formulas.json       2022 개정 물리 세 과목(물리학 · 역학과 에너지 · 전자기와 양자). scope 없음 = 성취기준 안, deep = 심화
-//  physics/data/formulas-exam.json  임용 물리. 화면에서 「임용」 키를 켜면 FG.compose 로 합친다. scope out = 예전 고교 공식인데 2022 세 과목에는 없는 것
+//  physics/data/formulas.json       2022 개정 물리 네 과목(물리학 · 역학과 에너지 · 전자기와 양자 · 고급 물리학). scope 없음 = 성취기준 안, deep = 심화
+//  physics/data/formulas-exam.json  임용 물리. 화면에서 「임용」 키를 켜면 FG.compose 로 합친다
+//  색(tone)은 과목이 아니라 분야를 따른다. 물리 실험실 첫 화면(labs.json 의 fields · areas)과 같아야 한다
 const {test} = require('node:test');
 const assert = require('node:assert/strict');
 const H = require('../physics/data/formulas.json');
 const X = require('../physics/data/formulas-exam.json');
-const C = require('../physics/data/physics_concepts.json');
+const C = require('../physics/data/physics_concepts.json'), CA = require('../physics/data/concepts_advanced.json');
+const LABS = require('../physics/data/labs.json');
+const CSS = require('node:fs').readFileSync(require('node:path').join(__dirname, '../physics/formulas/map.css'), 'utf8');
 const FG = require('../physics/formulas/formulas-graph.js');
 
 const OFF = FG.compose(H, null), D = FG.compose(H, X);        // 키를 끈 화면 · 켠 화면
@@ -13,11 +16,12 @@ const ids = new Set(D.nodes.map(n => n.id));
 const ROLES = new Set(['basis', 'derived', 'applied']);
 const BASIS_TYPES = new Set(['정의', '법칙', '실험 법칙', '원리', '모형', '측정값']);
 
-// 교육부 고시 제2022-33호 [별책 9] 과학과 교육과정: 과목 → 영역 → 성취기준 수
+// 교육부 고시 제2022-33호 [별책 9] 과학과 교육과정, [별책 20] 과학 계열 선택 과목 교육과정(고급 물리학): 과목 → 영역 → 성취기준 수
 const CURRICULUM = {
   P: ['물리학', '12물리', [['힘과 에너지', 6], ['전기와 자기', 6], ['빛과 물질', 6]]],
   M: ['역학과 에너지', '12역학', [['시공간과 운동', 6], ['열과 에너지', 5], ['탄성파와 소리', 5]]],
   E: ['전자기와 양자', '12전자', [['전자기적 상호작용', 7], ['빛과 정보 통신', 5], ['양자와 미시세계', 5]]],
+  G: ['고급 물리학', '12고물', [['역학', 6], ['전자기학', 6], ['광학', 4], ['현대 물리', 6]]],
 };
 test('고교 단원이 2022 개정 교육과정의 과목 · 영역 · 성취기준과 맞는다', () => {
   assert.deepEqual(H.subjects.map(s => s.id), Object.keys(CURRICULUM));
@@ -34,7 +38,7 @@ test('고교 단원이 2022 개정 교육과정의 과목 · 영역 · 성취기
   for (const u of H.units) if (!H.nodes.some(n => n.unit === u.code)) assert.ok(u.note, `${u.code}: 공식이 없으면 까닭(note)을 적는다`);
 });
 
-test('과목: 공식마다 과목이 하나이고, 과목을 하나씩 뽑으면(pick) 빠짐없이 나뉜다. 색은 과목마다 다르다', () => {
+test('과목: 공식마다 과목이 하나이고, 과목을 하나씩 뽑으면(pick) 빠짐없이 나뉜다', () => {
   const seen = new Map();
   for (const s of D.subjects) {
     const V = FG.pick(D, s.id), ok = new Set(V.nodes.map(n => n.id));
@@ -43,12 +47,26 @@ test('과목: 공식마다 과목이 하나이고, 과목을 하나씩 뽑으면
     for (const e of V.edges) assert.ok(ok.has(e.from) && ok.has(e.to));
     for (const e of V.inherit) assert.ok(!ok.has(e.from) && ok.has(e.to));
     assert.equal(V.edges.length + V.inherit.length, D.edges.filter(e => ok.has(e.to)).length, `${s.name}: 들어오는 선이 빠졌다`);
-    for (const b of V.bigUnits) assert.equal(b.color, s.color, `${b.id}: 영역 색 = 과목 색`);
   }
   assert.equal(seen.size, D.nodes.length);
-  assert.equal(new Set(D.subjects.map(s => s.color)).size, D.subjects.length, '과목 색이 겹친다');
   const names = new Set(D.subjects.map(s => s.name).concat(D.bigUnits.map(b => b.name)));
   for (const g of D.fieldGroups) assert.ok(!names.has(g.name), `분야 묶음 이름 「${g.name}」이 과목 · 영역 이름과 같아 헷갈린다`);
+});
+
+test('색은 분야를 따르고, 물리 실험실 첫 화면과 같다: 영역 · 분야의 tone 과 map.css 의 밝은 화면 토큰', () => {
+  const tones = new Set(Object.keys(LABS.fields));
+  for (const b of D.bigUnits) assert.ok(tones.has(b.tone), `${b.id}: tone ${b.tone}`);
+  for (const b of H.bigUnits) assert.equal(b.tone, LABS.areas[b.id], `${b.id}: 첫 화면과 분야가 다르다`);
+  for (const f of D.fields) assert.ok(tones.has(f.tone), `${f.id}: tone ${f.tone}`);
+  assert.deepEqual(new Set(D.fields.map(f => f.tone)), tones, '쓰이지 않는 분야 색이 있다');
+  for (const o of D.subjects.concat(D.bigUnits)) assert.ok(!('color' in o), `${o.id}: 과목 색(color)은 쓰지 않는다`);
+  const light = CSS.slice(CSS.indexOf(':root{'), CSS.indexOf('data-theme="dark"')), dark = CSS.slice(CSS.indexOf('data-theme="dark"'));
+  const at = (css, k) => (css.match(new RegExp(`--${k}:(#[0-9a-f]{6})`)) || [])[1];
+  for (const [id, f] of Object.entries(LABS.fields)) {
+    const keys = [`${id}-ink`, id, `${id}-pale`, `${id}-wash`];
+    assert.deepEqual(keys.map(k => at(light, k)), f.c, `${f.name}: map.css 의 색이 labs.json 과 다르다`);
+    for (const k of keys) assert.ok(at(dark, k), `어두운 화면에 --${k} 가 없다`);
+  }
 });
 
 test('노드: id 가 겹치지 않고, 있는 단원에 들며, 꼭 있어야 할 칸이 있다', () => {
@@ -61,18 +79,19 @@ test('노드: id 가 겹치지 않고, 있는 단원에 들며, 꼭 있어야 �
     assert.ok(n.name && n.name.trim(), `${n.id}: 이름`);
     assert.ok(n.tex && n.tex.trim(), `${n.id}: 수식`);
     assert.ok(Array.isArray(n.concepts || []), `${n.id}: concepts`);
-    assert.ok(!('scope' in n) || ['deep', 'out'].includes(n.scope), `${n.id}: scope`);
+    assert.ok(!('scope' in n) || n.scope === 'deep', `${n.id}: scope`);
   }
 });
 
-test('2022 세 과목 밖의 공식은 임용 데이터에만 있고 까닭(why)을 적었다(심화는 적지 않으면 화면이 기본 문장을 쓴다)', () => {
-  for (const n of H.nodes) { assert.notEqual(n.scope, 'out', `${n.id}: 2022 밖 공식은 formulas-exam.json 에 둔다`); assert.ok(!n.why || n.scope, `${n.id}: scope 없이 why 만 있다`); }
-  for (const n of X.nodes) if (n.scope) { assert.equal(n.scope, 'out', `${n.id}: scope`); assert.ok(n.why && n.why.length > 10, `${n.id}: why`); }
+// 임용에 남은 둘은 볼츠만 분포 · 연산자가 있어야 나온다. 이 고리를 누르면 화면이 임용을 스스로 켠다
+test('고급 물리학 개념의 「공식」 고리가 가리키는 공식은 둘만 빼고 임용 키 없이도 보인다', () => {
+  const vis = new Set(H.nodes.map(n => n.id));
+  for (const [c, f] of Object.entries(CA.formula)) if (c[0] === 'G' && !['X32.maxwell', 'X52.comm'].includes(f)) assert.ok(vis.has(f), `${c} → ${f}: 임용 키를 켜야만 보인다`);
 });
 
-test('임용 키: 끄면 2022 개정 세 과목만, 켜면 임용까지. 끈 화면의 공식은 숨은 공식에 기대지 않는다', () => {
+test('임용 키: 끄면 2022 개정 네 과목만, 켜면 임용까지. 끈 화면의 공식은 숨은 공식에 기대지 않는다', () => {
   assert.equal(OFF, H);
-  assert.ok(X.nodes.length > 100);
+  assert.ok(X.nodes.length > 70);
   assert.equal(D.nodes.length, H.nodes.length + X.nodes.length);
   const vis = new Set(OFF.nodes.map(n => n.id));
   for (const n of OFF.nodes) for (const s of n.steps || []) for (const u of s.uses || []) assert.ok(vis.has(u), `${n.id}: 숨은 공식 ${u} 를 쓴다`);
@@ -80,10 +99,14 @@ test('임용 키: 끄면 2022 개정 세 과목만, 켜면 임용까지. 끈 화
   for (const n of D.nodes) assert.equal(!!n.ext, !vis.has(n.id), `${n.id}: ext`);
 });
 
-test('임용 공식은 고교 공식에서 이어진다: 고교 → 임용 선이 있고, 임용 → 고교 선은 없다', () => {
-  const lv = new Map(D.nodes.map(n => [n.id, !!n.ext]));
-  assert.ok(D.edges.filter(e => !lv.get(e.from) && lv.get(e.to)).length > 100);
-  for (const e of D.edges) assert.ok(!(lv.get(e.from) && !lv.get(e.to)), `${e.from} → ${e.to}`);
+test('고교 → 고급 물리학 → 임용으로만 이어지고, 거꾸로 가는 선은 없다', () => {
+  const layer = FG.layerOf(D), lv = new Map(D.nodes.map(n => [n.id, layer(n)])), cnt = {};
+  for (const n of D.nodes) assert.equal(lv.get(n.id), n.ext ? 2 : n.unit[0] === 'G' ? 1 : 0, n.id);
+  for (const e of D.edges) {
+    const k = `${lv.get(e.from)}${lv.get(e.to)}`; cnt[k] = (cnt[k] || 0) + 1;
+    assert.ok(lv.get(e.from) <= lv.get(e.to), `${e.from} → ${e.to}`);
+  }
+  for (const k of ['01', '02', '12']) assert.ok(cnt[k] > 30, `${k}: 이어지는 선이 너무 적다(${cnt[k]})`);
   for (const n of X.nodes) for (const t of n.exam || []) assert.match(t, /^20(2[0-4])[AB]$/, `${n.id}: 기출 ${t}`);
 });
 
@@ -157,8 +180,9 @@ test('한 과목 안에서 유도 공식은 응용 공식에 기대지 않는다
   for (const e of D.edges) if (ix.sidOf(e.from) === ix.sidOf(e.to)) assert.ok(!(ix.byId.get(e.from).role === 'applied' && ix.byId.get(e.to).role === 'derived'), `${e.from}(응용) → ${e.to}(유도)`);
 });
 
-test('관련 개념 ID 가 physics_concepts.json 에 있다', () => {
-  const cids = new Set(C.concepts.map(c => c.id));
+test('관련 개념 ID 가 개념 목록(physics_concepts · concepts_advanced)에 있고, 고급 물리학 개념의 「공식」 고리(formula)와 어긋나지 않는다', () => {
+  const cids = new Set(C.concepts.concat(CA.concepts).map(c => c.id)), byId = new Map(D.nodes.map(n => [n.id, n]));
+  for (const [c, f] of Object.entries(CA.formula)) { assert.ok(cids.has(c), c); assert.ok(byId.has(f), `${c}: 없는 공식 ${f}`); assert.ok(byId.get(f).concepts.includes(c), `${f}: concepts 에 ${c} 가 없다`); }
   for (const n of D.nodes) for (const c of n.concepts || []) assert.ok(cids.has(c), `${n.id}: 없는 개념 ${c}`);
 });
 

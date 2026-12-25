@@ -29,8 +29,8 @@ for (const [name, d] of [['끔', D], ['켬', DX]]) {
     for (const e of d.edges) if (byId.get(e.from).unit === byId.get(e.to).unit) assert.ok(L.nodes[e.from].y < L.nodes[e.to].y, `${e.from} → ${e.to}`);
   });
 
-  for (const w of [360, 464, 820, 1366]) test(`공식표(임용 ${name}, 폭 ${w}): 모든 공식이 폭 안에 겹치지 않게, 분야 차례·출발점 → 유도 → 응용 → 임용 차례로`, () => {
-    const order = d.fields.map(f => f.id), S = FG.sheetLayout(d, size, w, order), t = new Map(d.nodes.map(n => [n.id, FG.tierOf(n)]));
+  for (const w of [360, 464, 820, 1366]) test(`공식표(임용 ${name}, 폭 ${w}): 모든 공식이 폭 안에 겹치지 않게, 분야 차례·출발점 → 유도 → 응용 → 고급 물리학 → 임용 차례로`, () => {
+    const order = d.fields.map(f => f.id), S = FG.sheetLayout(d, size, w, order), tier = FG.tierOf(d), t = new Map(d.nodes.map(n => [n.id, tier(n)]));
     noOverlap(d.nodes.map(n => [n.id, S.nodes[n.id]]));
     for (const n of d.nodes) {
       const p = S.nodes[n.id], h = S.heads.find(q => q.id === n.field);

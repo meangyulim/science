@@ -62,10 +62,10 @@
   {"id": "G4-15", "subject": "고급 물리학", "big_unit": "Ⅳ. 현대 물리", "unit_code": "G4", "unit": "현대 물리", "no": 15, "concept": "플라스마와 핵융합로", "question": "1억 도가 넘는 플라스마를 어떻게 벽에 닿지 않게 가둘까?"}
  ],
  "formula": {
-  "G1-01": "X11.drag", "G1-03": "X11.potential", "G1-05": "I1.pcons", "G1-06": "X12.inertia", "G1-07": "X12.rotEq", "G1-08": "X12.roll", "G1-09": "X12.Lcons", "G1-10": "X13.orbit", "G1-11": "A1.orbitE", "G1-12": "X31.kinetic", "G1-13": "X32.maxwell", "G1-14": "X31.cv", "G1-15": "X31.carnot", "G1-16": "X31.Smix",
-  "G2-01": "X21.gauss", "G2-02": "X21.line", "G2-03": "E11.equip", "G2-04": "X21.dipole", "G2-06": "X22.dfield", "G2-07": "X23.biot", "G2-08": "X23.ampere", "G2-09": "X24.uB", "G2-10": "X25.disp", "G2-11": "X25.wave", "G2-12": "B2.kirch", "G2-13": "X24.rc", "G2-14": "X24.rlc", "G2-15": "X24.imped",
-  "G3-01": "E22.mirror", "G3-02": "X42.two", "G3-03": "E21.film", "G3-04": "X42.michelson", "G3-05": "X42.nslit", "G3-06": "X42.rayleigh", "G3-07": "E23.malus", "G3-08": "X43.brewster",
-  "G4-01": "X11.noninertial", "G4-02": "X51.lorentz", "G4-03": "X51.velocity", "G4-04": "M16.gtime", "G4-05": "X33.planck", "G4-06": "X51.compton", "G4-08": "X52.comm", "G4-09": "X52.tise", "G4-10": "X53.well", "G4-11": "X53.box", "G4-14": "I3.fission", "G4-15": "I3.fusion",
+  "G1-01": "X11.drag", "G1-03": "X11.potential", "G1-04": "G12.cm", "G1-05": "G12.right", "G1-06": "X12.inertia", "G1-07": "X12.rotEq", "G1-08": "X12.roll", "G1-09": "X12.Lcons", "G1-10": "G14.ellipse", "G1-11": "G14.speed", "G1-12": "X31.kinetic", "G1-13": "X32.maxwell", "G1-14": "X31.cv", "G1-15": "X31.carnot", "G1-16": "X31.Smix",
+  "G2-01": "X21.gauss", "G2-02": "X21.line", "G2-03": "E11.equip", "G2-04": "X21.dipole", "G2-06": "X22.dfield", "G2-07": "X23.biot", "G2-08": "X23.ampere", "G2-09": "X24.uB", "G2-10": "X25.disp", "G2-11": "X25.wave", "G2-12": "B2.kirch", "G2-13": "X24.rc", "G2-14": "G26.lc", "G2-15": "X24.imped",
+  "G3-01": "E22.mirror", "G3-02": "X42.two", "G3-03": "G32.newton", "G3-04": "X42.michelson", "G3-05": "X42.nslit", "G3-06": "X42.rayleigh", "G3-07": "E23.malus", "G3-08": "X43.brewster",
+  "G4-01": "X11.noninertial", "G4-02": "X51.lorentz", "G4-03": "X51.velocity", "G4-04": "M16.gtime", "G4-05": "G43.quanta", "G4-06": "X51.compton", "G4-07": "G44.slit", "G4-08": "X52.comm", "G4-09": "X52.tise", "G4-10": "X53.well", "G4-11": "X53.box", "G4-14": "I3.fission", "G4-15": "I3.fusion",
   "B1-12": "B1.capComb", "C1-09": "C1.twoPos", "I3-04": "I3.simul", "I3-09": "I3.relmass"
  }
 }
