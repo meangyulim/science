@@ -156,8 +156,24 @@
   const rt = t => `<span class="rt"><span class="sr">루트 </span>${t}</span>`;
   const tint = (c, t) => `<i style="color:${c}">${t}</i>`;
   const esc = s => String(s).replace(/[&<>"]/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;'}[c]));
-  /* 10⁻¹⁵ 같은 지수는 글꼴마다 크기가 달라서 위첨자로 바꾼다. m/s² 은 그대로 둔다 */
-  const raise = t => t.replace(/[⁰¹²³⁴-⁹⁻⁺]*[⁰⁴-⁹⁻⁺][⁰¹²³⁴-⁹⁻⁺]*/g, q => `<sup>${[...q].map(c => '0123456789−+'['⁰¹²³⁴⁵⁶⁷⁸⁹⁻⁺'.indexOf(c)]).join('')}</sup>`);
+  /* √2 나 √(2mE) 의 근호는 한글 글꼴에서 떨어져 보이므로 줄이 이어진 근호로 바꾼다 */
+  const roots = t => {
+    for (let i = t.indexOf('√'); i >= 0; i = t.indexOf('√')) {
+      let j = i + 1, k;
+      if (t[j] === '(') {
+        for (let d = 0; j < t.length; j++) if (t[j] === '(') d++; else if (t[j] === ')' && !--d) break;
+        k = t.slice(i + 2, j++);
+      } else {
+        while (/[\d.]/.test(t[j] || '')) j++;
+        k = t.slice(i + 1, j);
+      }
+      t = t.slice(0, i) + rt(k) + t.slice(j);
+    }
+    return t;
+  };
+  /* 10⁻¹⁵ 같은 지수와 V₀ 같은 아래 숫자는 글꼴마다 크기가 달라서 위·아래 첨자로 바꾼다. m/s² 은 그대로 둔다 */
+  const raise = t => roots(t).replace(/[⁰¹²³⁴-⁹⁻⁺]*[⁰⁴-⁹⁻⁺][⁰¹²³⁴-⁹⁻⁺]*/g, q => `<sup>${[...q].map(c => '0123456789−+'['⁰¹²³⁴⁵⁶⁷⁸⁹⁻⁺'.indexOf(c)]).join('')}</sup>`)
+    .replace(/[₀-₉]+/g, q => `<sub>${[...q].map(c => '₀₁₂₃₄₅₆₇₈₉'.indexOf(c)).join('')}</sub>`);
 
   /* ── 실험 하나의 상태 ──
      m.s 지금 값, m.b 처음 값(회색), m.act 지금 바꾸는 값, m.ui 장면에서 켜 둔 것, m.mem 장면이 기억하는 것 */
@@ -546,7 +562,7 @@
       q.innerHTML = '';
       q.className = 'op' + (list && list.length > 3 ? ' two' : '');
       (list || []).forEach((t, n) => {
-        const b = el('button', {type: 'button'}, t);
+        const b = el('button', {type: 'button'}, raise(t));
         b.onclick = () => f(n, b);
         q.append(b);
       });
