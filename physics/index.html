@@ -10,12 +10,13 @@
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Black+Han+Sans&family=IBM+Plex+Mono:wght@500;600&family=Noto+Sans+KR:wght@400;500;700;800&display=swap">
 <link rel="stylesheet" href="kit/lab.css">
 <style>
-/* Layout: 모눈종이 머리판(제목 + 개념 158칸 지도: 과목 셋 × 영역 셋) → 붙어 다니는 과목 탭·찾기 띠 → 영역 띠(로마 숫자·진행 막대)
-   → 성취기준마다 실험 카드(무대 그림). 과목 색: 물리학 = 파랑(1), 역학과 에너지 = 초록(3), 전자기와 양자 = 보라(2) (공식 지도와 같다) */
+/* Layout: 모눈종이 머리판(제목 + 개념 지도: 과목마다 영역별 칸) → 붙어 다니는 과목 탭·찾기 띠 → 영역 띠(로마 숫자·진행 막대)
+   → 성취기준마다 실험 카드(무대 그림). 과목 색: 물리학 = 파랑(1), 역학과 에너지 = 초록(3), 전자기와 양자 = 보라(2) (공식 지도와 같다), 고급 물리학 = 자주(5) */
 :root{
   --u1:#2463c7; --u1-soft:rgba(36,99,199,.10);
   --u2:#7a52c7; --u2-soft:rgba(122,82,199,.11);
   --u3:#1f8a55; --u3-soft:rgba(31,138,85,.10);
+  --u5:#ad3564; --u5-soft:rgba(173,53,100,.10);
   --cell-off:#dde1e7; --hero-grid:rgba(17,24,39,.055); --lift:rgba(17,24,39,.10);
 }
 @media (prefers-color-scheme: dark){
@@ -23,6 +24,7 @@
     --u1:#62a8ff; --u1-soft:rgba(98,168,255,.14);
     --u2:#ab8cf5; --u2-soft:rgba(171,140,245,.15);
     --u3:#4fc58b; --u3-soft:rgba(79,197,139,.14);
+    --u5:#f28bb2; --u5-soft:rgba(242,139,178,.15);
     --cell-off:#283040; --hero-grid:rgba(255,255,255,.05); --lift:rgba(0,0,0,.45);
   }
   :root:not([data-theme="light"]) .h-thumb .lt{display:none}
@@ -32,6 +34,7 @@
   --u1:#62a8ff; --u1-soft:rgba(98,168,255,.14);
   --u2:#ab8cf5; --u2-soft:rgba(171,140,245,.15);
   --u3:#4fc58b; --u3-soft:rgba(79,197,139,.14);
+  --u5:#f28bb2; --u5-soft:rgba(242,139,178,.15);
   --cell-off:#283040; --hero-grid:rgba(255,255,255,.05); --lift:rgba(0,0,0,.45);
 }
 :root[data-theme="dark"] .h-thumb .lt{display:none}
@@ -42,10 +45,11 @@ body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset
 .c1{--u:var(--u1);--u-soft:var(--u1-soft)}
 .c2{--u:var(--u2);--u-soft:var(--u2-soft)}
 .c3{--u:var(--u3);--u-soft:var(--u3-soft)}
+.c5{--u:var(--u5);--u-soft:var(--u5-soft)}
 
 /* 머리판 */
 .h-top{padding-block:18px 0;display:grid;gap:12px}
-.h-hero{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:28px 48px;align-items:center;padding:34px 36px;border:1px solid var(--line);border-radius:26px;
+.h-hero{display:grid;grid-template-columns:minmax(440px,1fr) minmax(0,540px);gap:28px 48px;align-items:center;padding:34px 36px;border:1px solid var(--line);border-radius:26px;
   background-color:var(--paper);
   background-image:linear-gradient(var(--hero-grid) 1px,transparent 1px),linear-gradient(90deg,var(--hero-grid) 1px,transparent 1px);
   background-size:24px 24px;background-position:-1px -1px}
@@ -80,22 +84,22 @@ body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset
 .h-fmap-go svg{width:18px;height:18px}
 .h-fmap:hover .h-fmap-go{transform:translateX(3px)}
 
-/* 개념 지도: 한 칸 = 개념 하나. 가로 = 과목, 세로 = 영역이라 칸 묶음이 3 × 3 으로 줄을 맞춘다 */
-.h-map{--cell:14px;display:grid;gap:20px;width:402px;max-width:100%}
-.h-row{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px 24px}
+/* 개념 지도: 한 칸 = 개념 하나. 과목마다 한 줄, 그 안에 영역별 칸 묶음. 고급 물리학은 다시 쓰는 개념이 앞 과목 색으로 보인다 */
+.h-map{--cell:13px;display:grid;gap:18px;min-width:0}
+.h-row{display:grid;grid-template-columns:repeat(var(--n,3),minmax(0,1fr));gap:5px 22px}
 .h-row > b{grid-column:1/-1;font-size:14.5px;font-weight:800;line-height:1.4;color:var(--u)}
 .h-row > b small{margin-left:7px;font:600 12.5px var(--font-num);color:var(--muted)}
-.h-grp{display:grid;gap:7px;align-content:start}
+.h-grp{display:grid;gap:6px;align-content:start}
 .h-cells{display:grid;grid-template-columns:repeat(auto-fill,var(--cell));gap:3px}
 .h-cells > *{display:block;width:var(--cell);height:var(--cell);border-radius:3px;background:var(--cell-off)}
 .h-cells a{background:var(--u);transition:transform .12s}
 .h-cells a:hover,.h-cells a:focus-visible{transform:scale(1.45);outline:2px solid var(--paper);outline-offset:0;position:relative;z-index:1}
 .h-go{display:block;width:max-content;max-width:100%;font-size:12.5px;line-height:1.35;color:var(--muted);text-decoration:none}
-.h-go b{display:block;font:600 12px var(--font-num);color:var(--ink-2)}
+.h-go b{margin-left:3px;font:600 12px var(--font-num);color:var(--ink-2)}
 .h-go:hover{color:var(--ink);text-decoration:underline;text-underline-offset:3px;text-decoration-color:var(--u)}
 .h-key{display:flex;gap:14px;flex-wrap:wrap;margin:-4px 0 0;font-size:12.5px;color:var(--muted)}
 .h-key i{display:inline-block;width:11px;height:11px;border-radius:3px;margin-right:5px;vertical-align:-1px;background:var(--cell-off)}
-.h-key i.on{background:linear-gradient(90deg,var(--u1) 33%,var(--u3) 33% 66%,var(--u2) 66%)}
+.h-key i.on{background:linear-gradient(90deg,var(--u1) 25%,var(--u3) 25% 50%,var(--u2) 50% 75%,var(--u5) 75%)}
 
 /* 과목 탭·찾기 */
 .h-bar{position:sticky;top:env(safe-area-inset-top,0px);z-index:5;margin-top:18px;padding-block:10px;display:flex;gap:10px 12px;flex-wrap:wrap;align-items:center;background:var(--bg)}
@@ -162,7 +166,8 @@ body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset
 .h-soon ol,.h-plain{list-style:none;margin:10px 0 0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(270px,1fr));gap:6px 20px}
 .h-soon li,.h-plain li{font-size:14.5px;color:var(--muted);display:flex;gap:8px;align-items:baseline;min-width:0}
 .h-soon li b,.h-plain li b{font:600 12px var(--font-num);color:var(--u);flex:none;min-width:4.4em}
-.h-out{font-style:normal;font-size:12px;line-height:1.6;border:1px dashed var(--muted);border-radius:999px;padding:0 7px;flex:none;color:var(--muted)}
+.h-fx{flex:none;padding:1px 9px;border-radius:999px;background:var(--u-soft);color:var(--u);font-size:12.5px;font-weight:700;line-height:1.7;text-decoration:none}
+.h-fx:hover{background:var(--u);color:var(--paper)}
 .slim .h-soon ol,.slim .h-also{margin:0;padding:0 0 13px 328px}
 .h-line .h-also{padding:0}
 /* 다른 성취기준에 있지만 여기서도 쓰는 개념 */
@@ -179,20 +184,25 @@ body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset
 .h-found h3{margin:22px 0 0;font-size:15px;font-weight:800;color:var(--muted)}
 .h-found .h-plain{margin-top:10px}
 .h-found .h-plain li{color:var(--muted)}
-.h-where{font-size:12px;color:var(--muted)}
+.h-where{font-size:12px;color:var(--muted);flex:none}
+.h-say{margin:16px 0 0;font-size:15px;line-height:1.7;color:var(--ink-2)}
+.h-say b{color:var(--u)}
+.h-say + .h-bu{margin-top:20px}
 
 @media (max-width:1000px){
+  .h-tabs button{display:grid;grid-template-columns:auto auto;justify-content:center;gap:0 6px;padding:6px 11px;font-size:15px;line-height:1.45}
+  .h-tabs button small{grid-column:1/-1;text-align:center;font-size:11.5px}
   .h-unit{display:block;padding:20px 0}
   .h-unit > h3{position:static;margin-bottom:12px}
   .h-unit > h3 small{display:inline;margin:0 0 0 8px}
   .h-line{grid-template-columns:minmax(0,1fr) auto;padding:12px 0}
   .slim .h-soon ol,.slim .h-also{padding-left:0}
+  .h-fx{padding:5px 12px}
   .h-line .h-also{grid-column:1/-1;margin-top:8px}
 }
 @media (max-width:900px){
   .h-hero{grid-template-columns:minmax(0,1fr);padding:28px 26px}
   .h-lead{max-width:44ch}
-  .h-map{width:auto}
 }
 @media (max-width:600px){
   .h-hero{padding:22px 18px;border-radius:20px}
@@ -201,11 +211,13 @@ body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset
   .h-fmap-t{font-size:25px}
   .h-map{--cell:11px}
   .h-row{column-gap:12px}
+  .h-go b{display:block;margin:0}
   .h-bar{gap:8px}
-  .h-tabs{width:100%;gap:3px}
-  .h-tabs button{flex:1 1 auto;display:grid;grid-template-columns:auto auto;justify-content:center;gap:0 6px;padding:6px 4px;font-size:14.5px;line-height:1.45}
-  .h-tabs button::before{width:7px;height:7px}
-  .h-tabs button small{grid-column:1/-1;text-align:center;font-size:11.5px}
+  .h-tabs{width:100%;gap:2px;padding:3px}
+  .h-tabs button{flex:1 1 auto;display:block;padding:6px 2px;font-size:13.5px;text-align:center}
+  .h-tabs button::before{display:none}
+  .h-tabs button small{display:block;color:var(--u)}
+  .h-tabs button[aria-pressed="true"] small{color:inherit}
   .h-bu{scroll-margin-top:calc(env(safe-area-inset-top,0px) + 136px)}
   .h-num{font-size:32px}
   .h-line h3 small,.h-unit > h3 small{display:block;margin:2px 0 0}
@@ -216,7 +228,8 @@ body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset
   .h-name{padding:4px 12px 0;font-size:15.5px}
   .h-q{padding:2px 12px 0;margin-bottom:10px;font-size:13px}
 }
-@media (max-width:374px){   /* 좁은 폰: 공식 지도 화살표가 과목 이름을 덮지 않게 */
+@media (max-width:374px){   /* 좁은 폰: 과목 탭 넷이 한 줄에, 공식 지도 화살표가 과목 이름을 덮지 않게 */
+  .h-tabs button{font-size:12.5px}
   .h-fmap{gap:9px;padding-right:9px}
   .h-fmap-net{width:80px;height:71px}
   .h-fmap-n{font-size:12px}
@@ -253,6 +266,7 @@ body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset
       <button type="button" class="c1" data-course="P" aria-pressed="true">물리학 <small></small></button>
       <button type="button" class="c3" data-course="M" aria-pressed="false">역학과 에너지 <small></small></button>
       <button type="button" class="c2" data-course="E" aria-pressed="false">전자기와 양자 <small></small></button>
+      <button type="button" class="c5" data-course="G" aria-pressed="false">고급 물리학 <small></small></button>
     </div>
     <label class="h-search">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5" stroke-linecap="round"/></svg>
@@ -265,7 +279,7 @@ body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset
 <script>
 (function () {
   'use strict';
-  // 개념 158개: data/physics_concepts.json, 실험이 있는 개념: data/built.json (physics/tools/build_index.py 가 갱신)
+  // 개념: data/physics_concepts.json + data/concepts_advanced.json (고급 물리학에서 새로 배우는 것), 실험이 있는 개념: data/built.json (physics/tools/build_index.py 가 갱신)
   // 개념이 들어갈 자리: data/concepts_2022.json (2022 개정 과목 → 영역 → 성취기준). 새 개념을 더하면 여기에도 적는다
   // 카드 그림: data/thumbs/<ID>.webp · <ID>-dark.webp (physics/tools/thumbs.cjs 가 무대를 찍어 만든다)
   const EXTRA = {'II2-06': ['3D']};          // 카드에 붙이는 작은 표시
@@ -280,42 +294,44 @@ body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset
   const isBuilt = c => built.has(c.id);
   const count = cs => cs.filter(isBuilt).length;
 
-  let built = new Set(), concepts = [], subjects = [], outside = {}, course = 'P';
-  const at = new Map();                      // 개념 ID → {s 과목, a 영역, u 성취기준}
+  let built = new Set(), concepts = [], subjects = [], formula = {}, course = 'P';
+  const at = new Map();                      // 개념 ID → 제자리 {s 과목, a 영역, u 성취기준}
 
   // 주소 끝의 #M(과목) · #M2(과목의 영역). 없으면 지난번에 보던 과목
-  const fromHash = () => { const m = /^#([PME])([1-9]?)$/.exec(location.hash); return m && {s: m[1], area: m[2] ? m[1] + m[2] : ''}; };
+  const fromHash = () => { const m = /^#([PMEG])([1-9]?)$/.exec(location.hash); return m && {s: m[1], area: m[2] ? m[1] + m[2] : ''}; };
 
-  function setup(d, b, t) {
-    const by = new Map(d.concepts.map(c => [c.id, c]));
-    const pick = ids => (ids || []).map(id => by.get(id)).filter(Boolean);
-    concepts = d.concepts; built = new Set(b.built); outside = t.outside || {};
-    subjects = t.subjects.map(s => ({...s, areas: s.areas.map(a => ({...a, units: a.units.map(u => ({...u, cs: pick(u.concepts), also: pick(u.also)}))}))}));
-    const place = () => { for (const s of subjects) for (const a of s.areas) for (const u of a.units) for (const c of u.cs) at.set(c.id, {s, a, u}); };
+  function setup(d, b, t, adv) {
+    concepts = d.concepts.concat(adv.concepts); built = new Set(b.built); formula = adv.formula || {};
+    const by = new Map(concepts.map(c => [c.id, c])), pick = ids => (ids || []).map(id => by.get(id)).filter(Boolean);
+    // own = 여기가 제자리인 개념, cs = 화면에 보이는 개념(고급 물리학은 앞 과목에서 다시 쓰는 것까지)
+    subjects = t.subjects.map(s => ({...s, areas: s.areas.map(a => ({...a, units: a.units.map(u => ({...u, own: pick(u.concepts), cs: pick([...u.concepts, ...(u.reuse || [])]), also: pick(u.also)}))}))}));
+    const place = () => { for (const s of subjects) for (const a of s.areas) for (const u of a.units) for (const c of u.own) at.set(c.id, {s, a, u}); };
     place();
     const lost = concepts.filter(c => !at.has(c.id));                 // 자리를 아직 정하지 않은 새 개념도 숨기지 않는다
-    if (lost.length) { subjects[0].areas[0].units.push({name: '자리를 정하지 않은 개념', std: '', cs: lost, also: []}); place(); }
-    for (const s of subjects) { for (const a of s.areas) a.cs = a.units.flatMap(u => u.cs); s.cs = s.areas.flatMap(a => a.cs); }
+    if (lost.length) { subjects[0].areas[0].units.push({name: '자리를 정하지 않은 개념', std: '', own: lost, cs: lost, also: []}); place(); }
+    for (const s of subjects) { for (const a of s.areas) a.cs = a.units.flatMap(u => u.cs); s.cs = s.areas.flatMap(a => a.cs); s.own = s.areas.flatMap(a => a.units.flatMap(u => u.own)); }
   }
 
-  const outTag = c => outside[c.id] ? `<em class="h-out" title="${esc(outside[c.id])}">교육과정 밖</em>` : '';
+  const home = c => at.get(c.id).s;
+  const from = (c, s) => home(c) === s ? '' : `<span class="h-where">${esc(home(c).name)}</span>`;      // 다른 과목의 개념이면 그 과목 이름
+  const fx = c => formula[c.id] ? `<a class="h-fx" href="formulas/#f=${formula[c.id]}" aria-label="${esc(short(c.concept))} 공식 유도 보기">공식</a>` : '';
 
-  function card(c, where) {
-    const tags = (EXTRA[c.id] || []).map(t => `<span class="h-tag">${esc(t)}</span>`).join('') + outTag(c);
-    return `<li><a class="h-card c${at.get(c.id).s.color}" href="${href(c)}" title="${esc(c.concept)}">
+  function card(c, s) {
+    const tags = (EXTRA[c.id] || []).map(t => `<span class="h-tag">${esc(t)}</span>`).join('');
+    return `<li><a class="h-card c${home(c).color}" href="${href(c)}" title="${esc(c.concept)}">
       <span class="h-thumb" data-id="${c.id}"><img class="lt" src="data/thumbs/${c.id}.webp" alt="" loading="lazy"><img class="dk" src="data/thumbs/${c.id}-dark.webp" alt="" loading="lazy"></span>
-      <span class="h-meta"><span class="h-id">${c.id}</span>${where ? `<span class="h-where">${esc(at.get(c.id).s.name)}</span>` : ''}${tags}</span>
+      <span class="h-meta"><span class="h-id">${c.id}</span>${from(c, s)}${tags}</span>
       <b class="h-name">${esc(short(c.concept))}</b>
       <span class="h-q">${esc(c.question)}</span>
     </a></li>`;
   }
-  const soonItem = (c, where) => `<li class="c${at.get(c.id).s.color}"><b>${c.id}</b><span>${esc(short(c.concept))}</span>${where ? `<span class="h-where">${esc(at.get(c.id).s.name)}</span>` : ''}${outTag(c)}</li>`;
+  const soonItem = (c, s) => `<li class="c${home(c).color}"><b>${c.id}</b><span>${esc(short(c.concept))}</span>${from(c, s)}${fx(c)}</li>`;
 
   function renderMap() {
-    $('map').innerHTML = subjects.map(s => `<div class="h-row c${s.color}"><b>${s.name}<small>${count(s.cs)}/${s.cs.length}</small></b>` + s.areas.map(a => {
+    $('map').innerHTML = subjects.map(s => `<div class="h-row c${s.color}" style="--n:${s.areas.length}"><b>${s.name}<small>${count(s.cs)}/${s.cs.length}</small></b>` + s.areas.map(a => {
       const n = count(a.cs);
       const cells = a.cs.map(c => isBuilt(c)
-        ? `<a href="${href(c)}" title="${esc(name(c))}" aria-label="${esc(name(c))}"></a>`
+        ? `<a class="c${home(c).color}" href="${href(c)}" title="${esc(name(c))}" aria-label="${esc(name(c))}"></a>`
         : `<i title="${esc(name(c) + ' (준비 중)')}"></i>`).join('');
       return `<div class="h-grp"><a class="h-go" href="#${a.id}">${esc(a.name)} <b>${n}/${a.cs.length}</b></a>
         <div class="h-cells" role="group" aria-label="${esc(`${s.name} ${a.name}`)}: 개념 ${a.cs.length}개 가운데 실험 ${n}개">${cells}</div></div>`;
@@ -325,39 +341,40 @@ body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset
   }
 
   const alsoLine = u => !u.also.length ? '' : '<p class="h-also">함께 볼 개념 ' + u.also.map(c => {
-    const tip = esc(`${name(c)} (${at.get(c.id).s.name})`), k = `c${at.get(c.id).s.color}`;
+    const tip = esc(`${name(c)} (${home(c).name})`), k = `c${home(c).color}`;
     return isBuilt(c) ? `<a class="${k}" href="${href(c)}" title="${tip}">${esc(short(c.concept))}</a>` : `<span class="${k}" title="${tip}">${esc(short(c.concept))} · 준비 중</span>`;
   }).join('') + '</p>';
 
-  function unit(u) {
-    const have = u.cs.filter(isBuilt), rest = u.cs.filter(c => !isBuilt(c));
+  function unit(u, s) {
+    const have = u.cs.filter(isBuilt), rest = u.cs.filter(c => !isBuilt(c)), open = s.id === 'G' ? ' open' : '';      // 고급 물리학은 새 개념 이름이 바로 보이게
     const head = t => `<h3>${esc(u.name)} <small>${[u.std, t].filter(Boolean).join(' · ')}</small></h3>`;
-    const list = `<ol>${rest.map(c => soonItem(c)).join('')}</ol>`;
-    if (have.length) return `<div class="h-unit">${head(`실험 ${have.length}/${u.cs.length}`)}<div><ul class="h-cards">${have.map(c => card(c)).join('')}</ul>`
-      + (rest.length ? `<details class="h-soon"><summary><span class="h-more">준비 중인 개념 ${rest.length}개</span></summary>${list}</details>` : '') + alsoLine(u) + '</div></div>';
-    if (rest.length) return `<div class="h-unit slim"><details class="h-soon"><summary class="h-line">${head('')}<span class="h-more">준비 중 ${rest.length}개</span></summary>${list}</details>${alsoLine(u)}</div>`;
+    const list = `<ol>${rest.map(c => soonItem(c, s)).join('')}</ol>`;
+    if (have.length) return `<div class="h-unit">${head(`실험 ${have.length}/${u.cs.length}`)}<div><ul class="h-cards">${have.map(c => card(c, s)).join('')}</ul>`
+      + (rest.length ? `<details class="h-soon"${open}><summary><span class="h-more">준비 중인 개념 ${rest.length}개</span></summary>${list}</details>` : '') + alsoLine(u) + '</div></div>';
+    if (rest.length) return `<div class="h-unit slim"><details class="h-soon"${open}><summary class="h-line">${head('')}<span class="h-more">준비 중 ${rest.length}개</span></summary>${list}</details>${alsoLine(u)}</div>`;
     return `<div class="h-unit slim"><div class="h-line">${head('')}${alsoLine(u) || '<em>아직 개념이 없어요</em>'}</div></div>`;
   }
 
   function renderCourse() {
     const s = subjects.find(x => x.id === course);
-    return s.areas.map((a, i) => {
+    const say = s.id !== 'G' ? '' : `<p class="h-say c${s.color}">앞 세 과목에서 만든 실험 <b>${count(s.cs.filter(c => home(c) !== s))}개</b>를 이어서 쓰고, 새로 배우는 개념 <b>${s.own.length}개</b>를 더했어요. 새 개념은 실험을 준비하는 동안 「공식」을 눌러 유도부터 볼 수 있어요.</p>`;
+    return say + s.areas.map((a, i) => {
       const n = count(a.cs);
       return `<section class="h-bu c${s.color}${n ? '' : ' quiet'}" id="${a.id}"><header class="h-bu-head"><span class="h-num" aria-hidden="true">${ROMAN[i]}</span><div>
         <h2>${esc(a.name)}</h2>
-        <div class="h-prog"><i><span style="width:${(100 * n / (a.cs.length || 1)).toFixed(1)}%"></span></i><b>${n} / ${a.cs.length}</b></div></div></header>${a.units.map(unit).join('')}</section>`;
+        <div class="h-prog"><i><span style="width:${(100 * n / (a.cs.length || 1)).toFixed(1)}%"></span></i><b>${n} / ${a.cs.length}</b></div></div></header>${a.units.map(u => unit(u, s)).join('')}</section>`;
     }).join('');
   }
 
   // 찾는 곳: 개념 번호·이름·질문 + 2022 과목·영역·성취기준 (옛 단원 이름은 2022 과목 이름과 겹쳐서 넣지 않는다)
   const words = c => { const p = at.get(c.id); return norm(`${c.id} ${c.concept} ${c.question} ${p.s.name} ${p.a.name} ${p.u.name} ${p.u.std}`); };
   function renderSearch(q) {
-    const hits = subjects.flatMap(s => s.cs).filter(c => words(c).includes(q));
+    const hits = subjects.flatMap(s => s.own).filter(c => words(c).includes(q));
     const have = hits.filter(isBuilt), rest = hits.filter(c => !isBuilt(c));
     if (!hits.length) return '<p class="h-note">찾는 개념이 없어요. 다른 낱말로 찾아보세요.</p>';
     let h = `<section class="h-found"><h2>찾은 개념 ${hits.length}개</h2>`;
-    if (have.length) h += '<ul class="h-cards">' + have.map(c => card(c, true)).join('') + '</ul>';
-    if (rest.length) h += `<h3>준비 중 ${rest.length}개</h3><ul class="h-plain">` + rest.map(c => soonItem(c, true)).join('') + '</ul>';
+    if (have.length) h += '<ul class="h-cards">' + have.map(c => card(c)).join('') + '</ul>';
+    if (rest.length) h += `<h3>준비 중 ${rest.length}개</h3><ul class="h-plain">` + rest.map(c => soonItem(c)).join('') + '</ul>';
     return h + '</section>';
   }
 
@@ -369,12 +386,16 @@ body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset
     $('list').querySelectorAll('.h-thumb img').forEach(img => img.addEventListener('error', () => img.parentElement.classList.add('none'), {once: true}));
   }
 
+  let moved = false;                         // 바로 가기로 온 뒤에 손수 움직였나
+  for (const e of ['wheel', 'touchstart', 'keydown', 'pointerdown']) addEventListener(e, () => { moved = true; }, {passive: true});
   const remember = () => { try { localStorage.setItem('physics.subject', course); } catch (e) {} };
   function goHash() {
     const h = fromHash();
     if (h) { course = h.s; $('q').value = ''; remember(); }
     render();
-    if (h && h.area && $(h.area)) $(h.area).scrollIntoView();
+    if (!h || !h.area || !$(h.area)) return;
+    moved = false; $(h.area).scrollIntoView();
+    if (document.fonts) document.fonts.ready.then(() => { if (!moved && $(h.area)) $(h.area).scrollIntoView(); });      // 글꼴이 늦게 와서 줄 수가 바뀌면 다시 맞춘다
   }
 
   document.querySelectorAll('[data-course]').forEach(b => b.addEventListener('click', () => {
@@ -388,10 +409,10 @@ body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset
   }));
   $('q').addEventListener('input', render);
   window.addEventListener('hashchange', goHash);
-  try { const s = localStorage.getItem('physics.subject'); if (/^[PME]$/.test(s || '')) course = s; } catch (e) {}
+  try { const s = localStorage.getItem('physics.subject'); if (/^[PMEG]$/.test(s || '')) course = s; } catch (e) {}
 
-  Promise.all(['physics_concepts', 'built', 'concepts_2022'].map(f => fetch(`data/${f}.json`).then(r => r.json())))
-    .then(([d, b, t]) => { setup(d, b, t); renderMap(); goHash(); })
+  Promise.all(['physics_concepts', 'built', 'concepts_2022', 'concepts_advanced'].map(f => fetch(`data/${f}.json`).then(r => r.json())))
+    .then(([d, b, t, adv]) => { setup(d, b, t, adv); renderMap(); goHash(); })
     .catch(() => { $('list').innerHTML = '<p class="h-note">개념 목록을 불러오지 못했어요. 인터넷 연결을 확인하고 새로고침해 주세요.</p>'; });
 })();
 </script>
