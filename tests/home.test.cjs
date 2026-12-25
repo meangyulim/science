@@ -76,7 +76,9 @@ test('학습지마다 PDF 가 있고, 적어 둔 그림이 있다', () => {
   const data = vm.createContext({});
   vm.runInContext(read('worksheets/worksheets-data.js'), data);
   const list = JSON.parse(JSON.stringify(data.worksheets));
-  assert.ok(list.some(w => w.exam === data.CURRENT_EXAM), 'CURRENT_EXAM 과 같은 exam 이 하나도 없다');
+  // 시험이 끝나 다음 범위가 없을 때는 '' 로 비워 둔다. 이름을 적었으면 그 시험의 학습지가 있어야 한다.
+  assert.equal(typeof data.CURRENT_EXAM, 'string');
+  if (data.CURRENT_EXAM) assert.ok(list.some(w => w.exam === data.CURRENT_EXAM), 'CURRENT_EXAM 과 같은 exam 이 하나도 없다');
   assert.deepEqual(twice(list.map(w => w.file)), []);
   for (const w of list) {
     assert.ok(fs.existsSync(path.join(ROOT, 'worksheets', w.file)), w.file);

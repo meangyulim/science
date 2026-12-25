@@ -28,5 +28,5 @@
 
 - **공지 올리기**: `worksheets/notices.txt`에 `날짜 | 내용` 한 줄
 - **학습지 올리기**: PDF를 `worksheets/`에 올리고 `worksheets/worksheets-data.js`에 한 항목 추가. `pic`에 `home/icons.js`의 그림 이름(예: `sun`)을 적으면 카드의 종이 위에 그 그림이 붙고, 빼면 글줄만 있는 종이가 나옵니다.
-- **시험 범위 바꾸기**: `index.html`의 `currentClass` 블록에서 제목과 `items`(시뮬레이션 id, 단원 순서)를 바꿉니다. 시험 범위가 바뀌면 여기만 고치면 됩니다.
+- **시험 범위 바꾸기**: `index.html`의 `currentClass` 블록에서 제목과 `items`(시뮬레이션 id, 단원 순서)를 바꿉니다. 학습지는 `worksheets/worksheets-data.js`의 `CURRENT_EXAM`을 새 시험 이름으로 바꿉니다. 시험이 끝나 다음 범위가 없을 때는 `items`를 `[]`, `CURRENT_EXAM`을 `''`로 비우면 첫 화면의 묶음이 사라지고 학습지는 모두 「지난 학습지」로 접힙니다.
 - **새 시뮬레이션**: `sims/`에 넣고 `index.html`에서 두 곳에 적습니다. ① `simulations` 배열 맨 아래에 추가 — `name`은 '이름 · 부제', `desc`는 한 줄 설명, 활동 수업이면 `activity: true`, 폰 센서·야외 활동이면 `phone: true`. ② `subjects`에서 알맞은 과목의 `items`에 `id`와 단원 `tag`를 단원 순서에 맞게 끼워 넣기(안 적으면 '그 밖의 것'으로 갑니다). 카드 그림은 `home/icons.js`에 같은 `id`로 그립니다(없으면 과목 표시가 대신 나옵니다). 맨 아래 `NEW_COUNT`개(지금 9개)에는 NEW 표시가 자동으로 붙습니다. 빠뜨린 것은 `node --test tests/home.test.cjs`가 알려 줍니다.

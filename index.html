@@ -283,26 +283,14 @@
         };
 
         // 이번 시험 범위 — '전체' 화면 맨 위에 따로 묶어 보여 준다.
-        // 시험 범위가 바뀌면 이 블록만 바꾸면 된다.
+        // 시험 범위가 바뀌면 이 블록만 바꾸면 된다. 시험이 끝나면 items 를 비운다(묶음이 사라진다).
+        //   title 은 '기말고사 범위 · 행성우주과학', note 는 단원 이름처럼 적는다.
         //   items 에는 아래 simulations 의 id 를 단원 순서대로 적는다.
-        //   { id, tag } 처럼 쓰면 카드에 작은 표시(예: 소단원 번호)가 붙는다.
+        //   { id: 'sun', tag: 'Ⅱ-01' } 처럼 쓰면 카드에 작은 표시(예: 소단원 번호)가 붙는다.
         const currentClass = {
-            title: '기말고사 범위 · 행성우주과학',
-            note: 'Ⅱ. 태양과 별의 관측 · Ⅲ. 은하와 우주 — 단원 순서',
-            items: [
-                { id: 'sun', tag: 'Ⅱ-01' },
-                { id: 'sun-rotation', tag: 'Ⅱ-01' },
-                { id: 'star-distance', tag: 'Ⅱ-02' },
-                { id: 'sand', tag: 'Ⅱ-02' },
-                { id: 'star-motion', tag: 'Ⅱ-02' },
-                { id: 'variable-stars', tag: 'Ⅱ-04' },
-                { id: 'redshift-lab', tag: 'Ⅱ-04' },
-                { id: 'cluster-cmd', tag: 'Ⅲ-01' },
-                { id: 'milky-way', tag: 'Ⅲ-01' },
-                { id: 'dust', tag: 'Ⅲ-02' },
-                { id: 'redshift-survey', tag: 'Ⅲ-04' },
-                { id: 'cosmic-web', tag: 'Ⅲ-04' }
-            ]
+            title: '',
+            note: '',
+            items: []
         };
 
         // 2022 개정 교육과정(교육부 고시 제2022-33호 [별책 9])의 과목 — 탭과 목록의 묶음이 이 순서로 나온다.
