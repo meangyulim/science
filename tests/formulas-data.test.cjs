@@ -1,6 +1,6 @@
 // 공식 지도 데이터 검사: 2022 개정 단원 · 간선·순환·출발점·유도 단계·개념 ID · 임용 공식 · 그림 파일
-//  physics/data/formulas.json       고교(2022 개정). scope 없음 = 성취기준 안, deep = 심화, out = 2022 밖
-//  physics/data/formulas-exam.json  임용 물리. 화면에서 「임용」 키를 켜면 FG.compose 로 합친다
+//  physics/data/formulas.json       2022 개정 물리 세 과목(물리학 · 역학과 에너지 · 전자기와 양자). scope 없음 = 성취기준 안, deep = 심화
+//  physics/data/formulas-exam.json  임용 물리. 화면에서 「임용」 키를 켜면 FG.compose 로 합친다. scope out = 예전 고교 공식인데 2022 세 과목에는 없는 것
 const {test} = require('node:test');
 const assert = require('node:assert/strict');
 const H = require('../physics/data/formulas.json');
@@ -34,6 +34,23 @@ test('고교 단원이 2022 개정 교육과정의 과목 · 영역 · 성취기
   for (const u of H.units) if (!H.nodes.some(n => n.unit === u.code)) assert.ok(u.note, `${u.code}: 공식이 없으면 까닭(note)을 적는다`);
 });
 
+test('과목: 공식마다 과목이 하나이고, 과목을 하나씩 뽑으면(pick) 빠짐없이 나뉜다. 색은 과목마다 다르다', () => {
+  const seen = new Map();
+  for (const s of D.subjects) {
+    const V = FG.pick(D, s.id), ok = new Set(V.nodes.map(n => n.id));
+    assert.ok(V.nodes.length > 50, `${s.name}: 공식이 너무 적다`);
+    for (const n of V.nodes) { assert.ok(!seen.has(n.id), `${n.id}: 두 과목에 든다`); seen.set(n.id, s.id); }
+    for (const e of V.edges) assert.ok(ok.has(e.from) && ok.has(e.to));
+    for (const e of V.inherit) assert.ok(!ok.has(e.from) && ok.has(e.to));
+    assert.equal(V.edges.length + V.inherit.length, D.edges.filter(e => ok.has(e.to)).length, `${s.name}: 들어오는 선이 빠졌다`);
+    for (const b of V.bigUnits) assert.equal(b.color, s.color, `${b.id}: 영역 색 = 과목 색`);
+  }
+  assert.equal(seen.size, D.nodes.length);
+  assert.equal(new Set(D.subjects.map(s => s.color)).size, D.subjects.length, '과목 색이 겹친다');
+  const names = new Set(D.subjects.map(s => s.name).concat(D.bigUnits.map(b => b.name)));
+  for (const g of D.fieldGroups) assert.ok(!names.has(g.name), `분야 묶음 이름 「${g.name}」이 과목 · 영역 이름과 같아 헷갈린다`);
+});
+
 test('노드: id 가 겹치지 않고, 있는 단원에 들며, 꼭 있어야 할 칸이 있다', () => {
   assert.equal(ids.size, H.nodes.length + X.nodes.length, 'id 중복');
   const units = new Set(D.units.map(u => u.code));
@@ -48,21 +65,19 @@ test('노드: id 가 겹치지 않고, 있는 단원에 들며, 꼭 있어야 �
   }
 });
 
-test('2022 밖 공식에는 까닭(why)을 적었다(심화는 적지 않으면 화면이 기본 문장을 쓴다)', () => {
-  for (const n of H.nodes.filter(n => n.scope === 'out')) assert.ok(n.why && n.why.length > 10, `${n.id}: why`);
-  for (const n of H.nodes) assert.ok(!n.why || n.scope, `${n.id}: scope 없이 why 만 있다`);
-  for (const n of X.nodes) assert.ok(!n.scope, `${n.id}: 임용 공식에는 scope 를 두지 않는다`);
+test('2022 세 과목 밖의 공식은 임용 데이터에만 있고 까닭(why)을 적었다(심화는 적지 않으면 화면이 기본 문장을 쓴다)', () => {
+  for (const n of H.nodes) { assert.notEqual(n.scope, 'out', `${n.id}: 2022 밖 공식은 formulas-exam.json 에 둔다`); assert.ok(!n.why || n.scope, `${n.id}: scope 없이 why 만 있다`); }
+  for (const n of X.nodes) if (n.scope) { assert.equal(n.scope, 'out', `${n.id}: scope`); assert.ok(n.why && n.why.length > 10, `${n.id}: why`); }
 });
 
-test('임용 키: 끄면 2022 개정 안 공식만, 켜면 전부. 끈 화면의 공식은 숨은 공식에 기대지 않는다', () => {
-  const out = new Set(H.nodes.filter(n => n.scope === 'out').map(n => n.id));
-  assert.ok(out.size > 0 && X.nodes.length > 100);
-  assert.deepEqual(OFF.nodes.map(n => n.id), H.nodes.filter(n => !out.has(n.id)).map(n => n.id));
+test('임용 키: 끄면 2022 개정 세 과목만, 켜면 임용까지. 끈 화면의 공식은 숨은 공식에 기대지 않는다', () => {
+  assert.equal(OFF, H);
+  assert.ok(X.nodes.length > 100);
   assert.equal(D.nodes.length, H.nodes.length + X.nodes.length);
   const vis = new Set(OFF.nodes.map(n => n.id));
   for (const n of OFF.nodes) for (const s of n.steps || []) for (const u of s.uses || []) assert.ok(vis.has(u), `${n.id}: 숨은 공식 ${u} 를 쓴다`);
   for (const e of OFF.edges) assert.ok(vis.has(e.from) && vis.has(e.to));
-  for (const n of D.nodes) assert.equal(!!n.ext, out.has(n.id) || n.level === 'exam', `${n.id}: ext`);
+  for (const n of D.nodes) assert.equal(!!n.ext, !vis.has(n.id), `${n.id}: ext`);
 });
 
 test('임용 공식은 고교 공식에서 이어진다: 고교 → 임용 선이 있고, 임용 → 고교 선은 없다', () => {
@@ -135,6 +150,11 @@ test('모든 유도는 거슬러 올라가면 출발점(정의·법칙)에 닿�
   }
   const d = FG.depths(D);
   for (const n of D.nodes) assert.equal(d.get(n.id) === 0, n.role === 'basis', `${n.id}: 깊이 0 ↔ 출발점`);
+});
+
+test('한 과목 안에서 유도 공식은 응용 공식에 기대지 않는다(응용에서 다시 나오는 공식이면 그 응용도 「유도」다)', () => {
+  const ix = FG.index(D);
+  for (const e of D.edges) if (ix.sidOf(e.from) === ix.sidOf(e.to)) assert.ok(!(ix.byId.get(e.from).role === 'applied' && ix.byId.get(e.to).role === 'derived'), `${e.from}(응용) → ${e.to}(유도)`);
 });
 
 test('관련 개념 ID 가 physics_concepts.json 에 있다', () => {

@@ -33,20 +33,24 @@
         items.set(id, {w: it.w, h: it.h, n: it.n, s: it.s, tw: it.tw, th: it.th, r: it.r, t: it.t.map(g => [font(g[0], g[1]), g[2] * U, g[3] * U, g[4]]), p: it.p.map(q => [paths[q[0]]].concat(q.slice(1)))});
       }
     }
-    /** 쓰는 글꼴을 모두 부른다(수식 글꼴 + 이름에 나오는 한글) */
-    function loadFonts(file, text) {
+    const ruler = document.createElement('canvas').getContext('2d');
+    /** 글자 폭(css px). 배치할 때 이름표·제목의 폭을 재는 데 쓴다 */
+    const textW = (t, px, wt) => { ruler.font = `${wt || 600} ${px}px ${KR}`; return ruler.measureText(t).width; };
+    /** 쓰는 글꼴을 모두 부른다(수식 글꼴 + 이름에 나오는 한글). title = 큰 제목에 쓰는 글자 */
+    function loadFonts(file, text, title) {
       const jobs = file.fonts.map(f => { const [st, fam] = f.split('|'); return document.fonts.load(`${st}20px "${fam}"`, fam[0] === 'N' ? text : 'x'); });
+      if (title) jobs.push(document.fonts.load('400 20px "Black Han Sans"', title));
       for (const w of ['400', '600', '700']) jobs.push(document.fonts.load(`${w} 20px "Noto Sans KR"`, text));
       return Promise.all(jobs.map(j => j.catch(() => {}))).then(() => { sprites.clear(); spritePx = 0; ver++; });
     }
     function theme() {
       const cs = getComputedStyle(document.documentElement), v = n => cs.getPropertyValue(n).trim();
-      const paper = v('--paper'), ink = v('--ink'), dark = rgb(paper)[0] < 100, u = [null, v('--u1'), v('--u2'), v('--u3')];
+      const paper = v('--paper'), ink = v('--ink'), dark = rgb(paper)[0] < 100, u = [v('--muted'), v('--u1'), v('--u2'), v('--u3'), v('--u4')];      // 0 색 없음(분야별의 바탕) · 1~4 과목 색
       T = {paper, ink, ink2: v('--ink-2'), muted: v('--muted'), line: v('--line'), bg: v('--map-bg'), copper: v('--copper'), copperSoft: v('--copper-soft'), copperInk: v('--copper-ink'), onCopper: v('--on-copper'), out: v('--vel'), dark,
-        u: u.map(c => c && {
+        u: u.map(c => ({
           c, on: dark ? '#0c1118' : '#ffffff', deep: mix(c, dark ? '#ffffff' : '#101828', dark ? .72 : .66),
           pale: mix(c, paper, dark ? .34 : .24), ext: mix(c, paper, dark ? .16 : .11), ink: dark ? mix(c, '#ffffff', .72) : mix(c, '#101828', .72), soft: mix(c, v('--map-bg'), dark ? .09 : .075), line: alpha(c, .34), wash: mix(c, paper, dark ? .1 : .05),
-        })};
+        }))};
       T.basisBand = mix(T.copper, paper, dark ? .13 : .13);
       sprites.clear(); spritePx = 0; ver++; tipId = null;
     }
@@ -78,7 +82,7 @@
       c.setTransform(K, 0, 0, K, X, Y);
       c.textAlign = 'left'; c.textBaseline = 'alphabetic';
       if (mode === 'cell') {
-        c.fillStyle = basis ? T.copper : applied ? u.pale : n.ext ? u.deep : u.c;
+        c.fillStyle = basis ? T.copper : applied ? u.pale : u.c;
         c.beginPath(); c.roundRect(b.x + 2, b.y + 2, b.w - 4, b.h - 4, 20); c.fill();
         const s = Math.min((b.w - 30) / it.tw, (b.h - 26) / it.th, 40);
         tex(c, it, b.x + (b.w - it.tw * s) / 2, b.y + (b.h - it.th * s) / 2, s, basis ? T.onCopper : applied ? u.ink : u.on, K, X, Y);
@@ -89,7 +93,7 @@
       c.lineWidth = Math.max(1.5, 1 / K); c.strokeStyle = basis ? alpha(T.copper, .5) : applied ? u.line : T.line;
       if (applied) c.setLineDash([6, 4]);
       c.stroke(); c.setLineDash([]);
-      c.fillStyle = basis ? T.copper : applied ? alpha(u.c, .35) : u.c;      // 왼쪽 색 띠 = 분야 색
+      c.fillStyle = basis ? T.copper : applied ? alpha(u.c, .35) : u.c;      // 왼쪽 색 띠 = 과목 색
       c.beginPath(); c.roundRect(b.x, b.y + 12, 4, b.h - 24, [0, 4, 4, 0]); c.fill();
       if (mode === 'mid') {
         let fs = 23; c.font = `600 ${fs}px ${KR}`;
@@ -103,8 +107,7 @@
       // full
       c.font = `600 12px ${KR}`; c.fillStyle = basis ? T.copperInk : T.muted;
       c.fillText(basis ? `출발점 · ${n.basis.type}` : ROLE[n.role], b.x + 15, b.y + 23);
-      const tag = d.tag, tw = c.measureText(tag).width;
-      c.fillStyle = n.ext ? u.ink : T.muted; c.fillText(tag, b.x + b.w - 14 - tw, b.y + 23);
+      if (d.tag) { c.fillStyle = d.sub ? u.ink : T.muted; c.fillText(d.tag, b.x + b.w - 14 - c.measureText(d.tag).width, b.y + 23); }   // 귀퉁이: 과목 이름(d.sub) 또는 심화 · 기출
       c.font = `600 14.5px ${KR}`; c.fillStyle = T.ink;
       let y = b.y + 45;
       for (const ln of it.n) { c.fillText(ln, b.x + 15, y); y += 19.5; }
@@ -131,11 +134,11 @@
     // ───────── 이름표 ─────────
     const fit = (c, text, wt, fs, max, min) => { c.font = `${wt} ${fs}px ${KR}`; const w = c.measureText(text).width; if (w > max) { fs = Math.max(min, fs * max / w); c.font = `${wt} ${fs}px ${KR}`; } return fs; };
     function label(c, r, k) {
-      const u = r.c ? T.u[r.c] : null;
+      const u = r.c === undefined ? null : T.u[r.c];
       c.textAlign = 'left'; c.textBaseline = 'alphabetic';
       if (r.kind === 'subject') {
         const fs = Math.min(150, Math.max(58, 17 / k)); fit(c, r.text, 700, fs, r.w, 40);
-        c.fillStyle = T.ink; c.fillText(r.text, r.x, r.y);
+        c.fillStyle = u ? u.ink : T.ink; c.fillText(r.text, r.x, r.y);
         const w = c.measureText(r.text).width; c.font = `400 ${Math.min(fs * .5, 60)}px ${KR}`; c.fillStyle = T.muted; c.fillText(r.sub, r.x + w + 20, r.y, Math.max(1, r.w - w - 20));
       } else if (r.kind === 'big') {
         const fs = fit(c, r.text, 700, Math.min(92, Math.max(42, 14 / k)), r.w - 80, 24);
@@ -165,11 +168,39 @@
         c.fillStyle = r.strong ? u.deep : T.paper; c.strokeStyle = r.strong ? u.deep : u.line; c.lineWidth = Math.max(1.5, 1 / k);
         c.beginPath(); c.roundRect(r.x + 14, r.y - h / 2, w, h, h / 2); c.fill(); c.stroke();
         c.fillStyle = r.strong ? u.on : u.ink; c.fillText(r.text, r.x + 14 + fs * .65, r.y + fs * .36);
+      } else if (r.kind === 'title') {                // 과목 하나: 맨 위 과목 이름
+        const fs = Math.min(64, Math.max(36, 15 / k)); c.font = `400 ${fs}px "Black Han Sans",${KR}`; c.fillStyle = u.ink; c.fillText(r.text, r.x + 6, r.y + 58);
+        const w = c.measureText(r.text).width, f2 = Math.min(30, Math.max(14.5, 9 / k)); c.font = `400 ${f2}px ${KR}`; c.fillStyle = T.muted;
+        const two = r.w < 560, y1 = r.y + (two ? 101 : 78);           // 좁으면 설명을 다음 줄에
+        if (two) c.fillText(r.sub, r.x + 7, r.y + 83, r.w - 12); else c.fillText(r.sub, r.x + w + 22, r.y + 57, r.w - w - 28);
+        if (k > .45) {                              // 둥근 이름표가 무엇인지 한 줄로
+          c.beginPath(); c.roundRect(r.x + 7, y1, 20, 13, 7); c.fillStyle = u.wash; c.fill(); c.strokeStyle = u.line; c.lineWidth = 1.2; c.stroke();
+          c.font = `400 13px ${KR}`; c.fillStyle = T.muted; c.fillText(r.tip, r.x + 34, y1 + 11, r.w - 44);
+        }
+      } else if (r.kind === 'area') {                 // 영역
+        const fs = Math.min(52, Math.max(22, 12 / k)); c.fillStyle = u.c; c.beginPath(); c.roundRect(r.x + 16, r.y + 21, 5, 24, 3); c.fill();
+        fit(c, r.text, 700, fs, r.w - 130, 16); c.fillStyle = T.ink; c.fillText(r.text, r.x + 31, r.y + 33 + fs * .36);
+        if (k > .45) { c.font = `400 13.5px ${KR}`; c.fillStyle = T.muted; c.fillText(r.sub, r.x + r.w - 18 - c.measureText(r.sub).width, r.y + 38); }
+      } else if (r.kind === 'std') {                  // 성취기준
+        const fs = fit(c, r.text, 700, Math.min(34, Math.max(18, 10 / k)), r.w - 36, 12); c.fillStyle = T.ink; c.fillText(r.text, r.x + 18, r.y + 25 + fs * .36);
+        if (k > .45) { c.font = `600 12.5px ${KR}`; c.fillStyle = u.ink; c.fillText(r.sub, r.x + 18, r.y + 54, r.w - 36); }
+      } else if (r.kind === 'ref') {                  // 상자 밖에서 온 공식의 이름표
+        c.beginPath(); c.roundRect(r.x, r.y, r.w, r.h, r.h / 2); c.fillStyle = u.wash; c.fill(); c.strokeStyle = u.line; c.lineWidth = Math.max(1.2, 1 / k); c.stroke();
+        c.fillStyle = u.c; c.beginPath(); c.arc(r.x + 14, r.y + r.h / 2, 3.6, 0, 7); c.fill();
+        if (k > .4) { c.font = `600 12.5px ${KR}`; c.fillStyle = T.ink2; c.fillText(r.text, r.x + 23, r.y + r.h / 2 + 4.5, r.w - 33); }
+      } else if (r.kind === 'note') {
+        c.font = `400 14px ${KR}`; c.fillStyle = T.muted; wrap(c, r.text, r.w, 6).forEach((t, i) => c.fillText(t, r.x, r.y + 15 + i * 22, r.w));
       } else if (r.kind === 'head') {
         const fs = 24; c.font = `700 ${fs}px ${KR}`; c.fillStyle = T.ink; c.fillText(r.text, r.x + 14, r.y + 38);
         const w = c.measureText(r.text).width; c.fillStyle = u.c; c.beginPath(); c.roundRect(r.x, r.y + 17, 5, 25, 3); c.fill();
-        c.font = `400 14px ${KR}`; c.fillStyle = T.muted; if (r.w - w > 260) c.fillText(r.sub, r.x + w + 30, r.y + 37, r.w - w - 30);
+        c.font = `400 14px ${KR}`; c.fillStyle = T.muted; const room = r.w - w - 32; if (room > 120) c.fillText(clip(c, r.sub, room), r.x + w + 30, r.y + 37);
       }
+    }
+    /** 폭을 넘는 글은 … 로 자른다 */
+    function clip(c, text, max) {
+      if (c.measureText(text).width <= max) return text;
+      let n = text.length; while (n > 1 && c.measureText(text.slice(0, n) + '…').width > max) n--;
+      return text.slice(0, n).replace(/[\s·,]+$/, '') + '…';
     }
     function wrap(c, text, max, lines) {
       const out = []; let cur = '';
@@ -200,7 +231,7 @@
       if (dash) c.setLineDash(dash);
       for (const e of es) {
         let pen = false, any = false;
-        for (const s of e.s || (e.s = chop(e.p, e.w, e.h))) {
+        for (const s of e.s) {
           if (box && (s[8] > box[2] || s[10] < box[0] || s[9] > box[3] || s[11] < box[1])) { pen = false; continue; }
           if (!any) { c.beginPath(); any = true; }
           if (!pen) c.moveTo(s[0], s[1]);
@@ -212,7 +243,7 @@
       if (tip) { c.beginPath(); for (const e of es) { const n = e.p.length, x = e.p[n - 2], y = e.p[n - 1]; if (!box || (x > box[0] && x < box[2] && y > box[1] && y - 12 < box[3])) head(c, e.p); } c.fill(); }
     }
     /** 화면(w × h css px, 화소 배율 q)에 view 로 S 를 그린다. how = {mode, sprites}
-        S = {regions:[{a, boxes, labels}], edges:[{t:'base'|'cross'|'in'|'out', p:[x0,y0,(제어점 6개)…], x,y,w,h}], edgeA, nodes, sel, cur, sheet} */
+        S = {regions:[{a, boxes, labels}], edges:[{t:'base'|'cross'|'ref'|'in'|'out', p:[x0,y0,제어점 6개], s:[토막…], x,y,w,h}], nodes, marks:[고른 공식과 이어지는 이름표], sel, cur, sheet} */
     function render(c, w, h, q, view, S, how) {
       const k = view.k, K = k * q, X = view.x * q, Y = view.y * q, x0 = -view.x / k, y0 = -view.y / k, x1 = x0 + w / k, y1 = y0 + h / k, m = 8 / k;
       const seen = b => b.x < x1 + m && b.x + b.w > x0 - m && b.y < y1 + m && b.y + b.h > y0 - m;
@@ -232,10 +263,11 @@
       }
       const sel = S.sel, far = k < .3;
       if (S.edges) {
-        const g = {base: [], cross: [], in: [], out: []}; for (const e of S.edges) if (seen(e)) g[e.t].push(e);
+        const g = {base: [], cross: [], ref: [], in: [], out: []}; for (const e of S.edges) if (seen(e)) g[e.t].push(e);
         const dim = sel ? .3 : 1, box = [x0 - m, y0 - m, x1 + m, y1 + m];
         lines(c, g.base, T.ink2, (far ? .2 : .42) * dim, (far ? 1 : 1.3) / k, null, !far, box);
         lines(c, g.cross, T.ink2, (far ? .09 : .22) * dim, 1.1 / k, far ? null : [5 / k, 6 / k], !far, box);
+        lines(c, g.ref, T.ink2, .24 * dim, 1.1 / k, far ? null : [4 / k, 5 / k], false, box);      // 이름표에서 나오는 선은 화살촉 없이
         lines(c, g.in, T.copper, 1, 2.4 / k, null, true, box); lines(c, g.out, T.out, 1, 2.4 / k, null, true, box);
       }
       const mode = how && how.mode || (S.sheet ? 'full' : MODE(k));
@@ -258,6 +290,7 @@
       c.setTransform(K, 0, 0, K, X, Y);      // 이름표는 카드 위에
       for (const R of S.regions) { if (R.a <= 0) continue; c.globalAlpha = R.a; for (const r of R.labels) if (r.x < x1 && r.x + r.w > x0 && r.y - 200 < y1 && r.y + 200 > y0) label(c, r, k); }
       c.globalAlpha = 1;
+      for (const b of S.marks || []) if (seen(b)) { c.strokeStyle = b.t === 'in' ? T.copper : T.out; c.lineWidth = Math.max(2, 1.6 / k); c.beginPath(); c.roundRect(b.x, b.y, b.w, b.h, b.h / 2); c.stroke(); }
       return missed;
     }
     function ring(c, d, col, cur, mode, k) {
@@ -402,7 +435,7 @@
       const x0 = Math.max(1, x), y0 = Math.max(1, y), x1 = Math.min(cv.width - 1, x + w), y1 = Math.min(cv.height - 1, y + h);
       c.strokeStyle = T.copper; c.lineWidth = 2 * dpr; c.fillStyle = alpha(T.copper, .14); c.beginPath(); c.rect(x0, y0, Math.max(4, x1 - x0), Math.max(4, y1 - y0)); c.fill(); c.stroke();
     }
-    return {add, items, loadFonts, theme, resize, scene, frame, flight, hover, tip, sticky, tex, miniBuild, miniDraw, mini, T: () => T, sets: () => sets, render: (c, w, h, q, v, over) => render(c, w, h, q, v, Object.assign({}, S, over), over && over.how)};
+    return {add, items, loadFonts, textW, chop, theme, resize, scene, frame, flight, hover, tip, sticky, tex, miniBuild, miniDraw, mini, T: () => T, sets: () => sets, render: (c, w, h, q, v, over) => render(c, w, h, q, v, Object.assign({}, S, over), over && over.how)};
   }
   root.FormulaPaint = {create, MODE};
 })(self);

@@ -1,8 +1,10 @@
 /* 공식 지도 — 그래프 계산(순수 함수). 화면(map.js · paint.js), 첫 화면 입구, 테스트(tests/formulas-*.test.cjs)가 같이 쓴다.
-   데이터: compose(data/formulas.json, data/formulas-exam.json 또는 null)
-     임용 키가 꺼져 있으면 2022 개정 공식만, 켜면 임용 물리와 「2022 밖」(scope: out) 공식까지 합친다. 합쳐진 공식에는 ext: true 가 붙는다.
+   데이터
+     compose(data/formulas.json, data/formulas-exam.json 또는 null)  2022 개정 세 과목 + (임용 키를 켜면) 임용 물리. 임용 공식에는 ext: true 가 붙는다
+     pick(합친 것, 과목 id)  과목 하나만. 다른 과목에서 들어오는 선은 inherit 에 따로 담는다
    배치
-     layout()      단원별: 과목 = 세로 줄 → 영역 = 가로 띠(같은 번호끼리 같은 높이) → 성취기준 = 상자(폭을 넘으면 다음 줄) → 상자 안에서 유도 깊이대로
+     pageLayout()  과목 하나 · 단원별: 화면 폭에 맞춰 영역 → 성취기준 상자를 위아래로 늘어놓는다. 상자 밖에서 온 공식은 상자 맨 위에 작은 이름표(refs)로
+     layout()      전체 · 단원별: 과목 = 세로 줄 → 영역 = 가로 띠(같은 번호끼리 같은 높이) → 성취기준 = 상자 → 상자 안에서 유도 깊이대로
      fieldLayout() 분야별: 분야 = 세로 레인. 위에서 아래로 출발점 띠 · 유도 · 응용, 그 아래 ext 공식(임용 칸). 임용 키를 켜도 고교 공식의 자리는 바뀌지 않는다
      sheetLayout() 공식표: 화면 폭에 맞춰 차례로 늘어놓는다(위아래로만 넘긴다)
      chainLayout() 한 공식의 뿌리(출발점까지)와 바로 이어지는 공식만 모은다 */
@@ -16,17 +18,24 @@
     subjTop: 170, subjGap: 220,
   };
 
-  /** 임용 키: 꺼짐(exam 없음) = 2022 개정 공식만 / 켜짐 = 임용 물리 + 2022 밖 공식까지 */
+  /** 임용 키: 꺼짐(exam 없음) = 2022 개정 세 과목 / 켜짐 = 임용 물리까지 */
   function compose(data, exam) {
-    if (!exam) {
-      const nodes = data.nodes.filter(n => n.scope !== 'out'), ok = new Set(nodes.map(n => n.id));
-      return Object.assign({}, data, {nodes, edges: data.edges.filter(e => ok.has(e.from) && ok.has(e.to))});
-    }
+    if (!exam) return data;
     return Object.assign({}, data, {
       subjects: data.subjects.concat(exam.subjects), bigUnits: data.bigUnits.concat(exam.bigUnits), units: data.units.concat(exam.units),
-      nodes: data.nodes.map(n => n.scope === 'out' ? Object.assign({ext: true}, n) : n).concat(exam.nodes.map(n => Object.assign({ext: true, level: 'exam'}, n))),
+      nodes: data.nodes.concat(exam.nodes.map(n => Object.assign({ext: true, level: 'exam'}, n))),
       edges: data.edges.concat(exam.edges),
     });
+  }
+
+  /** 과목 하나(sid)만 뽑는다. edges = 과목 안의 선, inherit = 다른 과목의 공식에서 이 과목으로 들어오는 선 */
+  function pick(data, sid) {
+    const bigUnits = data.bigUnits.filter(b => b.subject === sid), bs = new Set(bigUnits.map(b => b.id));
+    const units = data.units.filter(u => bs.has(u.big)), us = new Set(units.map(u => u.code));
+    const nodes = data.nodes.filter(n => us.has(n.unit)).map(n => n.ext ? Object.assign({}, n, {ext: false}) : n), ok = new Set(nodes.map(n => n.id));
+    const fs = new Set(nodes.map(n => n.field)), fields = data.fields.filter(f => fs.has(f.id)), gs = new Set(fields.map(f => f.group));
+    return Object.assign({}, data, {subjects: data.subjects.filter(q => q.id === sid), bigUnits, units, nodes, fields, fieldGroups: data.fieldGroups.filter(g => gs.has(g.id)),
+      edges: data.edges.filter(e => ok.has(e.from) && ok.has(e.to)), inherit: data.edges.filter(e => ok.has(e.to) && !ok.has(e.from))});
   }
 
   /** 찾아보기 표: id → 노드, 들어오는·나가는 간선 */
@@ -40,7 +49,8 @@
     const unitOf = new Map(data.units.map(u => [u.code, u]));
     const bigOf = new Map(data.bigUnits.map(b => [b.id, b]));
     const subjOf = new Map(data.subjects.map(s => [s.id, s]));
-    return {byId, inE, outE, unitOf, bigOf, subjOf};
+    const sidOf = id => bigOf.get(unitOf.get(byId.get(id).unit).big).subject;      // 공식 id → 과목 id
+    return {byId, inE, outE, unitOf, bigOf, subjOf, sidOf};
   }
 
   /** 순환 찾기: 있으면 순환을 이루는 id 배열, 없으면 null */
@@ -203,6 +213,156 @@
     return {nodes: pos, units, bigs, subjects, bounds: {x: 0, y: 0, w: sx - o.subjGap, h: Math.max(...Object.values(subjects).map(q => q.h))}};
   }
 
+  // ───────── 과목 하나 · 단원별 ─────────
+  // 화면 폭(W)에 맞춘 한 장짜리 쪽지. 배율을 바꾸지 않고 위아래로만 넘겨 본다.
+  //  · 영역 = 큰 상자, 성취기준 = 그 안의 상자. 상자들은 데이터 차례대로 한 줄에 1~maxBoxes 개씩, 전체 높이가 가장 낮아지게 나눈다(좁고 길쭉한 상자는 벌점).
+  //  · 상자 안: 출발점이 맨 위, 나머지는 상자 안 부모보다 아래. 상자 밖의 공식을 쓰면 그 공식의 이름표(ref)를 상자 맨 위에 둔다.
+  //    그래서 상자를 넘나드는 긴 선이 없고, 상자 하나만 봐도 무엇에서 나왔는지 알 수 있다.
+  const GP = {
+    pad: 16, titleH: 112, bigHead: 64, bigPadX: 14, bigPadBottom: 14, bigGap: 26, boxGap: 14, maxBoxes: 3,
+    boxHead: 70, boxPadX: 18, boxPadBottom: 20, cardGapX: 22, lineGap: 44, rowGap: 18, sweeps: 4,
+    refH: 28, refGapX: 8, refGapY: 7, refPad: 34, refBelow: 34, noteLine: 22, step: 56, slim: 1.35, slimCost: 0.8,
+  };
+
+  const GP_PHONE = {pad: 8, bigPadX: 8, boxPadX: 14, bigHead: 58, titleH: 130};      // 휴대폰에서 바꾸는 값
+
+  /** 이름표들을 줄로 나누어 놓는다: 이어지는 카드들의 가운데(target) 가까이, 겹치지 않게. 돌려주는 것 [{id, row, x, w}] */
+  function refRows(ids, wOf, target, x0, x1, gap) {
+    const rows = [], out = [], w = id => Math.min(wOf(id), x1 - x0);
+    let cur = null;
+    for (const id of ids.slice().sort((a, b) => target(a) - target(b))) {
+      if (!cur || cur.w + gap + w(id) > x1 - x0) rows.push(cur = {ids: [], w: -gap});
+      cur.ids.push(id); cur.w += gap + w(id);
+    }
+    rows.forEach((r, i) => { for (const [id, x] of placeRow(r.ids, w, target, x0, x1, gap)) out.push({id, row: i, x, w: w(id)}); });
+    return out;
+  }
+
+  /**
+   * data = pick() 의 결과, size(id) → {w, h}, W = 쪽지 폭(세계), opt.names(밖 공식 id → 이름), opt.textW(글자, 크기, 굵기) → 폭
+   * 돌려주는 것: nodes, units{code}, bigs{id}, refs[{id(밖 공식), unit, x, y, w, h}], links[{from, to, kind, a, b, ref}](선의 두 끝 상자), title, bounds
+   */
+  function pageLayout(data, size, W, opt) {
+    const o = Object.assign({}, GP, opt || {}), textW = o.textW || ((t, px) => [...t].length * px * 0.95);
+    const ord = new Map(data.nodes.map((n, i) => [n.id, i])), byId = new Map(data.nodes.map(n => [n.id, n])), names = o.names || (id => (byId.get(id) || {name: id}).name);
+    const every = data.edges.concat(data.inherit || []);
+    const inner = W - 2 * o.pad - 2 * o.bigPadX, tier = {basis: 0, derived: 1, applied: 2};
+    const refW = id => Math.ceil(textW(names(id), 12.5, 600)) + o.refPad;
+
+    // 1) 성취기준마다: 상자 안 부모·자식, 밖에서 온 공식, 놓는 차례
+    const info = new Map();
+    for (const u of data.units) {
+      const ids = data.nodes.filter(n => n.unit === u.code).map(n => n.id), here = new Set(ids), par = new Map(ids.map(i => [i, []])), kid = new Map(ids.map(i => [i, []])), refs = new Map(), edges = [];
+      for (const e of every) {
+        if (!here.has(e.to)) continue;
+        if (here.has(e.from)) { par.get(e.to).push(e.from); kid.get(e.from).push(e.to); }
+        else { if (!refs.has(e.from)) refs.set(e.from, []); refs.get(e.from).push(e.to); }
+        edges.push(e);
+      }
+      const dep = new Map(), get = id => { if (dep.has(id)) return dep.get(id); dep.set(id, 0); let v = 0; for (const p of par.get(id)) v = Math.max(v, get(p) + 1); dep.set(id, v); return v; };
+      ids.forEach(get);
+      const role = id => tier[byId.get(id).role], hasIn = new Set(edges.map(e => e.to));
+      const seq = ids.slice().sort((a, b) => (role(a) ? 1 : 0) - (role(b) ? 1 : 0) || dep.get(a) - dep.get(b) || role(a) - role(b) || ord.get(a) - ord.get(b));
+      const min = Math.max(ids.length ? 0 : 260, ...ids.map(i => size(i).w), Math.min(404, Math.ceil(textW(u.name, 18, 700)) + 6));
+      info.set(u.code, {u, ids, par, kid, refs, edges, seq, hasIn, min, memo: new Map()});
+    }
+
+    /** 성취기준 상자 하나를 안쪽 폭 cap 으로 놓아 본다(왼쪽 위 = 0,0) */
+    function box(code, cap) {
+      const q = info.get(code), key = Math.round(cap);
+      if (q.memo.has(key)) return q.memo.get(key);
+      const w = id => size(id).w, line = new Map(), used = [], rows = [];
+      let B = 0;
+      for (const id of q.seq) {
+        const basis = byId.get(id).role === 'basis';
+        let k = basis ? 0 : B;
+        for (const p of q.par.get(id)) k = Math.max(k, line.get(p) + 1);
+        while (used[k] !== undefined && used[k] + o.cardGapX + w(id) > cap + 0.5) k++;
+        used[k] = used[k] === undefined ? w(id) : used[k] + o.cardGapX + w(id);
+        (rows[k] = rows[k] || []).push(id); line.set(id, k);
+        if (basis) B = Math.max(B, k + 1);
+      }
+      const X = new Map(), c = id => X.get(id) + w(id) / 2;
+      for (const r of rows) { let x = (cap - r.reduce((a, id) => a + w(id) + o.cardGapX, -o.cardGapX)) / 2; for (const id of r) { X.set(id, x); x += w(id) + o.cardGapX; } }
+      const pull = (list, up, down) => {
+        for (const r of list) {
+          const t = new Map(r.map(id => { const z = (up ? q.par.get(id) : []).concat(down ? q.kid.get(id) : []); return [id, z.length ? z.reduce((a, j) => a + c(j), 0) / z.length : c(id)]; }));
+          r.sort((a, b) => t.get(a) - t.get(b) || X.get(a) - X.get(b) || ord.get(a) - ord.get(b));
+          for (const [id, v] of placeRow(r, w, id => t.get(id), 0, cap, o.cardGapX)) X.set(id, v);
+        }
+      };
+      const back = rows.slice().reverse();
+      for (let s = 0; s < o.sweeps; s++) { pull(rows, true, false); pull(back, false, true); }
+      pull(rows, true, true);
+      // 다 놓은 뒤 통째로 상자 가운데로
+      const x0 = Math.min(cap, ...X.values()), x1 = Math.max(0, ...[...X.keys()].map(id => X.get(id) + w(id)));
+      for (const [id, v] of X) X.set(id, v + (cap - x1 - x0) / 2);
+      const refs = refRows([...q.refs.keys()], refW, id => q.refs.get(id).reduce((a, j) => a + c(j), 0) / q.refs.get(id).length, 0, cap, o.refGapX);
+      const nR = refs.length ? refs[refs.length - 1].row + 1 : 0, nodes = {};
+      let y = o.boxHead + (nR ? nR * (o.refH + o.refGapY) - o.refGapY + o.refBelow : 0);
+      rows.forEach((r, k) => {
+        if (k) y += r.some(id => q.hasIn.has(id)) ? o.lineGap : o.rowGap;
+        const h = Math.max(...r.map(id => size(id).h));
+        for (const id of r) { const s = size(id); nodes[id] = {x: X.get(id), y: y + (h - s.h) / 2, w: s.w, h: s.h}; }
+        y += h;
+      });
+      if (!q.ids.length) y = o.boxHead + Math.ceil(textW(q.u.note || '', 14, 400) / cap) * o.noteLine;
+      const out = {cap, nodes, refs: refs.map(r => ({id: r.id, x: r.x, y: o.boxHead + r.row * (o.refH + o.refGapY), w: r.w, h: o.refH})), h: y + o.boxPadBottom, spare: rows.length ? cap - (x1 - x0) : 0};
+      q.memo.set(key, out);
+      return out;
+    }
+
+    /** 이웃한 상자 codes 를 한 줄에: 폭을 나누는 방법 가운데 줄 높이(+ 길쭉한 상자 벌점)가 가장 작은 것 */
+    function shelf(codes) {
+      const m = codes.length, S = inner - (m - 1) * o.boxGap - m * 2 * o.boxPadX, mins = codes.map(c => info.get(c).min);
+      if (m > 1 && mins.reduce((a, b) => a + b, 0) > S) return null;
+      let best = null;
+      const go = (i, left, caps) => {
+        if (i === m - 1) {
+          const bs = caps.concat(left).map((c, j) => box(codes[j], c)), hs = bs.map(b => b.h), h = Math.max(...hs), slack = hs.reduce((a, v) => a + h - v, 0) + Math.max(...bs.map(b => b.spare));      // 높이가 같으면 빈 곳이 고르게
+          const cost = h + (m > 1 ? bs.reduce((a, b) => a + Math.max(0, b.h - o.slim * (b.cap + 2 * o.boxPadX)) * o.slimCost, 0) : 0);
+          if (!best || cost < best.cost - 0.5 || (cost < best.cost + 0.5 && slack < best.slack)) best = {cost, h, slack, boxes: bs};
+          return;
+        }
+        const rest = mins.slice(i + 1).reduce((a, b) => a + b, 0);
+        for (let c = mins[i]; c <= left - rest + 0.5; c += o.step) go(i + 1, left - c, caps.concat(c));
+      };
+      go(0, S, []);
+      return best;
+    }
+
+    // 2) 영역마다 줄 나누기(동적 계획법) → 좌표
+    const nodes = {}, units = {}, bigs = {}, refs = [];
+    let y = o.titleH;
+    for (const b of data.bigUnits) {
+      const codes = data.units.filter(u => u.big === b.id).map(u => u.code), n = codes.length, best = new Array(n + 1).fill(null);
+      best[n] = {cost: 0};
+      for (let i = n - 1; i >= 0; i--) for (let m = 1; m <= o.maxBoxes && i + m <= n; m++) {
+        const s = shelf(codes.slice(i, i + m));
+        if (s && (!best[i] || s.cost + o.boxGap + best[i + m].cost < best[i].cost - 0.5)) best[i] = {cost: s.cost + o.boxGap + best[i + m].cost, s, m};
+      }
+      const top = y;
+      y += o.bigHead;
+      for (let i = 0; i < n; i += best[i].m) {
+        let x = o.pad + o.bigPadX;
+        best[i].s.boxes.forEach((bx, j) => {
+          const code = codes[i + j], w = bx.cap + 2 * o.boxPadX;
+          units[code] = {x, y, w, h: best[i].s.h};
+          for (const id in bx.nodes) { const p = bx.nodes[id]; nodes[id] = {x: x + o.boxPadX + p.x, y: y + p.y, w: p.w, h: p.h}; }
+          for (const r of bx.refs) refs.push({id: r.id, unit: code, x: x + o.boxPadX + r.x, y: y + r.y, w: r.w, h: r.h});
+          x += w + o.boxGap;
+        });
+        y += best[i].s.h + o.boxGap;
+      }
+      y += o.bigPadBottom - o.boxGap;
+      bigs[b.id] = {x: o.pad, y: top, w: W - 2 * o.pad, h: y - top};
+      y += o.bigGap;
+    }
+    const refAt = new Map(refs.map(r => [r.unit + '|' + r.id, r])), links = [];
+    for (const [code, q] of info) for (const e of q.edges) { const r = refAt.get(code + '|' + e.from); links.push({from: e.from, to: e.to, kind: e.kind, a: r || nodes[e.from], b: nodes[e.to], ref: !!r}); }
+    return {nodes, units, bigs, refs, links, title: {x: o.pad, y: 0, w: W - 2 * o.pad, h: o.titleH}, bounds: {x: 0, y: 0, w: W, h: y - o.bigGap + o.pad}};
+  }
+
   // ───────── 분야별 보기 ─────────
   // 분야 = 세로 줄(레인). 모든 레인은 같은 간격의 가로줄(격자)을 나눠 쓴다.
   //  · 맨 위 띠 = 출발점(정의·법칙). 모든 레인이 같은 높이에서 시작한다.
@@ -212,22 +372,36 @@
   const GF = {
     cardGapX: 26, lineGap: 54, secGap: 34, extGap: 60, secPad: 24, laneMin: 400,
     lanePadX: 26, laneHead: 140, lanePadBottom: 40, laneGap: 54,
+    refH: 28, refGapX: 8, refGapY: 7, refPad: 34, refBelow: 26,
     labelTop: 190, groupPadX: 36, groupPadTop: 44, groupPadBottom: 40, groupGap: 150,
     aspect: 2.3, minPerLine: 1, maxPerLine: 6, basisLines: 5, extraLines: 30, sweeps: 4, flow: 400,
   };
 
-  /** 응용 깊이: 응용 공식끼리 이어진 사슬에서 몇 번째인지(1부터) */
-  function appliedDepths(data, ix) {
+  /** 레인 안의 칸: 출발점 · 유도 · 응용. 응용 공식에서 다시 나온 유도 공식은 응용 칸에 둔다(부모보다 아래에 놓여야 하므로) */
+  function sections(data, ix) {
+    const s = new Map(), get = id => {
+      if (s.has(id)) return s.get(id);
+      const r = ix.byId.get(id).role;
+      s.set(id, r);
+      if (r === 'derived' && ix.inE.get(id).some(e => get(e.from) === 'applied')) s.set(id, 'applied');
+      return s.get(id);
+    };
+    for (const n of data.nodes) get(n.id);
+    return s;
+  }
+
+  /** 응용 깊이: 응용 칸의 공식끼리 이어진 사슬에서 몇 번째인지(1부터) */
+  function appliedDepths(data, ix, sec) {
     const d = new Map();
     const get = id => {
       if (d.has(id)) return d.get(id);
       d.set(id, 1);
       let v = 1;
-      for (const e of ix.inE.get(id)) if (ix.byId.get(e.from).role === 'applied') v = Math.max(v, get(e.from) + 1);
+      for (const e of ix.inE.get(id)) if (sec.get(e.from) === 'applied') v = Math.max(v, get(e.from) + 1);
       d.set(id, v);
       return v;
     };
-    for (const n of data.nodes) if (n.role === 'applied') get(n.id);
+    for (const n of data.nodes) if (sec.get(n.id) === 'applied') get(n.id);
     return d;
   }
 
@@ -335,14 +509,15 @@
   /**
    * 분야별 배치. size(id) → {w, h}.
    * 돌려주는 것: nodes{id:{x,y,w,h}}, lanes{분야 id:{x,y,w,h,group,basis,derived,applied}}, groups{묶음 id:{x,y,w,h}},
-   *            order[분야 id], line{id: 줄 번호}, B(출발점 띠의 줄 수), lines(고교 줄 수), bounds
+   *            order[분야 id], line{id: 줄 번호}, B(출발점 띠의 줄 수), lines(고교 줄 수), bounds,
+   *            refs · links(과목 하나만 볼 때 다른 과목에서 온 공식의 이름표와 그 선. pageLayout 과 같은 모양)
    * ext 공식(임용 · 2022 밖)이 있으면 고교 공식을 먼저 똑같이 놓고, 레인마다 그 아래에 이어 붙인다(lanes[].ext).
    */
   function fieldLayout(all, size, opt) {
     const o = Object.assign({}, GF, opt || {});
     const extIds = new Set(all.nodes.filter(n => n.ext).map(n => n.id));
     const data = extIds.size ? Object.assign({}, all, {nodes: all.nodes.filter(n => !n.ext), edges: all.edges.filter(e => !extIds.has(e.from) && !extIds.has(e.to))}) : all;
-    const ix = index(data), dep = depths(data), ad = appliedDepths(data, ix);
+    const ix = index(data), dep = depths(data), sec = sections(data, ix), ad = appliedDepths(data, ix, sec);
     const fields = data.fields, fi = new Map(fields.map((f, i) => [f.id, i]));
     const ord0 = new Map(data.nodes.map((n, i) => [n.id, i]));
     const sz = new Map(data.nodes.map(n => [n.id, size(n.id)]));
@@ -350,8 +525,7 @@
     const tier = {basis: 0, derived: 1, applied: 2};
     // 놓는 차례 = 부모가 언제나 먼저: 출발점 → 유도(깊이 순) → 응용(응용 깊이 순)
     const seq = data.nodes.map(n => n.id).sort((a, b) => {
-      const A = ix.byId.get(a), Bn = ix.byId.get(b);
-      return tier[A.role] - tier[Bn.role] || (ad.get(a) || 0) - (ad.get(b) || 0) || dep.get(a) - dep.get(b) || ord0.get(a) - ord0.get(b);
+      return tier[sec.get(a)] - tier[sec.get(b)] || (ad.get(a) || 0) - (ad.get(b) || 0) || dep.get(a) - dep.get(b) || ord0.get(a) - ord0.get(b);
     });
 
     // 1) 줄 나누기: 레인 안쪽 폭(cap)이 정해지면, 차례대로 「부모보다 아래 줄 가운데 자리가 남는 첫 줄」에 놓는다
@@ -359,18 +533,18 @@
       const used = fields.map(() => []), line = new Map(), lastD = fields.map(() => -1);
       let B = 0, lines = 0;
       for (const id of seq) {
-        const n = ix.byId.get(id), f = fi.get(n.field), w = sz.get(id).w, u = used[f];
+        const n = ix.byId.get(id), role = sec.get(id), f = fi.get(n.field), w = sz.get(id).w, u = used[f];
         let k = 0;
-        if (n.role !== 'basis') {
+        if (role !== 'basis') {
           k = B;
           for (const e of ix.inE.get(id)) k = Math.max(k, line.get(e.from) + 1);
-          if (n.role === 'applied') k = Math.max(k, lastD[f] + 1);
+          if (role === 'applied') k = Math.max(k, lastD[f] + 1);
         }
         while (u[k] && u[k] + o.cardGapX + w > cap[f]) k++;
         u[k] = (u[k] ? u[k] + o.cardGapX : 0) + w;
         line.set(id, k);
-        if (n.role === 'basis') B = Math.max(B, k + 1);
-        else if (n.role === 'derived') lastD[f] = Math.max(lastD[f], k);
+        if (role === 'basis') B = Math.max(B, k + 1);
+        else if (role === 'derived') lastD[f] = Math.max(lastD[f], k);
         lines = Math.max(lines, k + 1);
       }
       return {line, B, lines};
@@ -412,7 +586,7 @@
     }
     const linesOf = line => {
       const m = new Map();
-      for (const n of data.nodes) { const k = line.get(n.id), key = n.field + '|' + k; if (!m.has(key)) m.set(key, {f: fi.get(n.field), k, ids: [], sec: n.role}); m.get(key).ids.push(n.id); }
+      for (const n of data.nodes) { const k = line.get(n.id), key = n.field + '|' + k; if (!m.has(key)) m.set(key, {f: fi.get(n.field), k, ids: [], sec: sec.get(n.id)}); m.get(key).ids.push(n.id); }
       return [...m.values()];
     };
     const heightOf = r => { box.clear(); return Math.max(...settle(linesOf(r.line), fields.map(() => top + o.laneHead + o.secPad), ix, id => sz.get(id))) - o.lineGap + o.lanePadBottom + o.groupPadBottom; };
@@ -484,21 +658,34 @@
     for (let s = 0; s < o.sweeps; s++) { sweep(rows, true, false); sweep(rev, false, true); }
     sweep(rows, true, true);
 
+    // 과목 하나만 볼 때: 다른 과목에서 온 공식은 레인 이름 아래에 작은 이름표(refs)로
+    const refs = [], head = fields.map(() => top + o.laneHead), textW = o.textW || ((t, px) => [...t].length * px * 0.95), names = o.names || (id => id);
+    if (data.inherit) fields.forEach((F, f) => {
+      const kids = new Map(), L = lanes[F.id];
+      for (const e of data.inherit) if (ix.byId.get(e.to).field === F.id) { if (!kids.has(e.from)) kids.set(e.from, []); kids.get(e.from).push(e.to); }
+      if (!kids.size) return;
+      const out = refRows([...kids.keys()], id => Math.ceil(textW(names(id), 12.5, 600)) + o.refPad, id => kids.get(id).reduce((a, j) => a + cxOf(j), 0) / kids.get(id).length, L.x + o.lanePadX, L.x + L.w - o.lanePadX, o.refGapX);
+      for (const r of out) refs.push({id: r.id, field: F.id, x: r.x, y: head[f] + r.row * (o.refH + o.refGapY), w: r.w, h: o.refH});
+      head[f] += (out[out.length - 1].row + 1) * (o.refH + o.refGapY) + o.refBelow;
+    });
+
     // 5) 세로 자리와 레인 안 칸(출발점·유도·응용). 레인은 제 공식이 끝나는 데서 끝난다
     box.clear();
-    const cur = settle(rows, fields.map(() => top + o.laneHead + o.secPad), ix, id => sz.get(id)), pos = {}, line = {};
+    const cur = settle(rows, head.map(y => y + o.secPad), ix, id => sz.get(id)), pos = {}, line = {};
     for (const [id, k] of res.line) line[id] = k;
     for (const n of data.nodes) { const s = sz.get(n.id); pos[n.id] = {x: X.get(n.id), y: box.get(n.id).y, w: s.w, h: s.h}; }
     fields.forEach((F, f) => {
       const L = lanes[F.id], of = sec => rows.filter(r => r.f === f && r.sec === sec), at = {};
       for (const sec of ['basis', 'derived', 'applied']) { const q = of(sec); if (q.length) at[sec] = {y0: Math.min(...q.map(r => r.y)), y1: Math.max(...q.map(r => r.y + r.h))}; }
-      const end = cur[f] - o.lineGap + o.lanePadBottom, bEnd = at.basis ? at.basis.y1 + o.secPad : top + o.laneHead, aTop = at.applied ? at.applied.y0 - o.lineGap / 2 : null;
+      const end = cur[f] - o.lineGap + o.lanePadBottom, bEnd = at.basis ? at.basis.y1 + o.secPad : head[f], aTop = at.applied ? at.applied.y0 - o.lineGap / 2 : null;
       L.h = end - L.y;
-      L.basis = {y: top + o.laneHead, h: bEnd - top - o.laneHead};
+      L.basis = {y: head[f], h: bEnd - head[f]};
       L.derived = at.derived ? {y: bEnd, h: (aTop !== null ? aTop : end) - bEnd} : null;
       L.applied = aTop !== null ? {y: aTop, h: end - aTop} : null;
       L.counts = {}; for (const sec of ['basis', 'derived', 'applied']) L.counts[sec] = of(sec).reduce((a, r) => a + r.ids.length, 0);
     });
+    const refAt = new Map(refs.map(r => [r.field + '|' + r.id, r]));
+    const links = (data.inherit || []).map(e => ({from: e.from, to: e.to, kind: e.kind, a: refAt.get(ix.byId.get(e.to).field + '|' + e.from), b: pos[e.to], ref: true}));
     if (extIds.size) placeExt();
     const bottom = Math.max(...fields.map(F => lanes[F.id].y + lanes[F.id].h)) + o.groupPadBottom;
     for (const g of Object.values(groups)) g.h = bottom - g.y;
@@ -546,7 +733,7 @@
         L.ext = {y, h: end - y}; L.h = end - L.y;
       });
     }
-    return {nodes: pos, lanes, groups, order: order.map(i => fields[i].id), line, B: res.B, lines: res.lines, bounds};
+    return {nodes: pos, lanes, groups, refs, links, order: order.map(i => fields[i].id), line, B: res.B, lines: res.lines, bounds};
   }
 
   // ───────── 공식표 · 뿌리 모아 보기 ─────────
@@ -554,15 +741,15 @@
   const tierOf = n => n.ext ? 3 : n.role === 'basis' ? 0 : n.role === 'derived' ? 1 : 2;
 
   /**
-   * 공식표: 분야(fieldOrder 차례)마다 제목 한 줄 + 카드들. 폭 w 안에서 줄을 바꾸고 줄마다 카드를 늘려 양 끝을 맞춘다.
+   * 공식표: 묶음(order 차례)마다 제목 한 줄 + 카드들. 묶음은 분야(opt.by = 'field') 또는 성취기준('unit'). 폭 w 안에서 줄을 바꾸고 줄마다 카드를 늘려 양 끝을 맞춘다.
    * 돌려주는 것: nodes, heads[{id, x, y, w, h}], bounds
    */
-  function sheetLayout(data, size, w, fieldOrder, opt) {
-    const o = Object.assign({pad: 16, gap: 12, head: 62, secGap: 26, grow: 1.35}, opt || {});
+  function sheetLayout(data, size, w, order, opt) {
+    const o = Object.assign({by: 'field', pad: 16, gap: 12, head: 62, secGap: 26, grow: 1.35}, opt || {});
     const pos = {}, heads = [], ord = new Map(data.nodes.map((n, i) => [n.id, i])), dep = depths(data), W = Math.max(200, w - 2 * o.pad);
     let y = o.pad;
-    for (const f of fieldOrder) {
-      const ns = data.nodes.filter(n => n.field === f).sort((a, b) => tierOf(a) - tierOf(b) || (tierOf(a) ? dep.get(a.id) - dep.get(b.id) : 0) || ord.get(a.id) - ord.get(b.id));
+    for (const f of order) {
+      const ns = data.nodes.filter(n => n[o.by] === f).sort((a, b) => tierOf(a) - tierOf(b) || (tierOf(a) ? dep.get(a.id) - dep.get(b.id) : 0) || ord.get(a.id) - ord.get(b.id));
       if (!ns.length) continue;
       const hd = {id: f, x: o.pad, y, w: W, h: 0};
       heads.push(hd); y += o.head;
@@ -682,6 +869,6 @@
   }
 
   const api = {texKey, G, GF, index, findCycle, ancestors, descendants, depths, unitRows, layout, edgePath, search, allTex, norm,
-    appliedDepths, fieldWeights, orderCost, laneOrder, placeRow, fieldLayout, compose, tierOf, sheetLayout, chainLayout};
+    appliedDepths, fieldWeights, orderCost, laneOrder, placeRow, refRows, fieldLayout, compose, pick, tierOf, pageLayout, sheetLayout, chainLayout, GP, GP_PHONE};
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.FormulaGraph = api;
 })(typeof self !== 'undefined' ? self : this);

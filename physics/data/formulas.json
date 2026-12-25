@@ -1,23 +1,23 @@
 {
  "meta": {
   "title": "물리 공식 지도 데이터 (2022 개정)",
-  "about": "2022 개정 교육과정(교육부 고시 제2022-33호 [별책 9]) 물리학 · 역학과 에너지 · 전자기와 양자의 공식(노드)과 유도 관계(간선). 단원(units) 하나 = 성취기준 하나. 임용 물리는 formulas-exam.json 에 따로 있고 화면의 「임용」 키를 켜면 합쳐진다. 만드는 법은 physics/kit/GUIDE.md 맨 끝 「공식 지도」.",
+  "about": "2022 개정 교육과정(교육부 고시 제2022-33호 [별책 9])의 물리 과목 셋 — 물리학 · 역학과 에너지 · 전자기와 양자 — 의 공식(노드)과 유도 관계(간선). 과목(subjects) → 영역(bigUnits) → 단원(units, 성취기준 하나). 임용 물리는 formulas-exam.json 에 따로 있고 화면의 「임용」 키를 켜면 합쳐진다. 만드는 법은 physics/kit/GUIDE.md 맨 끝 「공식 지도」.",
   "roles": {
    "basis": "출발점: 정의·법칙처럼 유도하지 않고 정하거나 실험으로 확인하는 것",
    "derived": "유도: 다른 공식에서 이끌어 낸 핵심 공식",
    "applied": "응용: 특정 상황에 맞춰 쓴 공식"
   },
   "fields": {
-   "node": "id(바뀌지 않는 이름. 앞부분은 처음 넣을 때의 단원), unit(units 의 code), field, name, role, scope?(deep|out), why?(그렇게 둔 까닭), tex(LaTeX), basis{type,what,check} | steps[{tex?, say, uses?[노드 id]}], calc?, forms?, note?, concepts[개념 실험 ID], keys?(찾기 낱말), exam?(기출 소재 학년도)",
+   "node": "id(바뀌지 않는 이름. 앞부분은 처음 넣을 때의 단원), unit(units 의 code), field, name, role, scope?(deep), why?(그렇게 둔 까닭), tex(LaTeX), basis{type,what,check} | steps[{tex?, say, uses?[노드 id]}], calc?, forms?, note?, concepts[개념 실험 ID], keys?(찾기 낱말)",
    "edge": "from → to, kind(kinds 의 키). 유도 단계의 uses 를 모두 합친 것과 그 노드로 들어오는 간선의 from 이 같아야 한다(테스트로 확인).",
-   "field": "분야별 보기의 세로 줄 하나. id, group(fieldGroups 의 id), name, about(무엇이 들어 있나). 물리학 Ⅰ·Ⅱ 를 가리지 않고 같은 분야의 공식을 모은다.",
-   "fieldGroup": "분야 묶음(색). id, name, color(1~3, 단원별 보기의 대단원 색과 같은 뜻)."
+   "field": "분야별 보기의 세로 줄 하나. id, group(fieldGroups 의 id), name, about(무엇이 들어 있나). 과목을 가리지 않고 같은 분야의 공식을 모은다.",
+   "fieldGroup": "분야 묶음. id, name. 과목 · 영역 이름과 헷갈리지 않는 이름을 쓴다.",
+   "subject": "과목. id(P 물리학 · M 역학과 에너지 · E 전자기와 양자 · X 임용 물리), name, short(카드 귀퉁이에 쓰는 짧은 이름), kind, color(1 파랑 · 2 보라 · 3 초록 · 4 먹색). 카드 색 = 과목 색. bigUnits 의 color 도 과목 색과 같다."
   },
   "source": "교육부 고시 제2022-33호 [별책 9] 과학과 교육과정",
   "scope": {
    "(없음)": "성취기준에서 다루는 공식",
-   "deep": "심화: 성취기준의 주제지만 정성적으로만 다루거나 계산을 요구하지 않는 식. 유도를 잇거나 이해를 돕기 위해 둔다",
-   "out": "2022 밖: 2022 성취기준에 없거나 해설에서 다루지 않는다고 밝힌 식. 임용 키를 켤 때만 보인다"
+   "deep": "심화: 성취기준의 주제지만 정성적으로만 다루거나 계산을 요구하지 않는 식. 유도를 잇거나 이해를 돕기 위해 둔다"
   }
  },
  "kinds": {
@@ -34,19 +34,22 @@
    "id": "P",
    "name": "물리학",
    "short": "물리학",
-   "kind": "일반 선택"
+   "kind": "일반 선택",
+   "color": 1
   },
   {
    "id": "M",
    "name": "역학과 에너지",
    "short": "역학",
-   "kind": "진로 선택"
+   "kind": "진로 선택",
+   "color": 3
   },
   {
    "id": "E",
    "name": "전자기와 양자",
    "short": "전자기",
-   "kind": "진로 선택"
+   "kind": "진로 선택",
+   "color": 2
   }
  ],
  "bigUnits": [
@@ -62,28 +65,28 @@
    "subject": "P",
    "roman": "Ⅱ",
    "name": "전기와 자기",
-   "color": 2
+   "color": 1
   },
   {
    "id": "P3",
    "subject": "P",
    "roman": "Ⅲ",
    "name": "빛과 물질",
-   "color": 3
+   "color": 1
   },
   {
    "id": "M1",
    "subject": "M",
    "roman": "Ⅰ",
    "name": "시공간과 운동",
-   "color": 1
+   "color": 3
   },
   {
    "id": "M2",
    "subject": "M",
    "roman": "Ⅱ",
    "name": "열과 에너지",
-   "color": 1
+   "color": 3
   },
   {
    "id": "M3",
@@ -104,14 +107,14 @@
    "subject": "E",
    "roman": "Ⅱ",
    "name": "빛과 정보 통신",
-   "color": 3
+   "color": 2
   },
   {
    "id": "E3",
    "subject": "E",
    "roman": "Ⅲ",
    "name": "양자와 미시세계",
-   "color": 3
+   "color": 2
   }
  ],
  "units": [
@@ -514,18 +517,15 @@
  "fieldGroups": [
   {
    "id": "G1",
-   "name": "역학과 에너지",
-   "color": 1
+   "name": "역학 · 열 · 상대성"
   },
   {
    "id": "G2",
-   "name": "전기와 자기",
-   "color": 2
+   "name": "전기 · 자기"
   },
   {
    "id": "G3",
-   "name": "파동과 양자",
-   "color": 3
+   "name": "파동 · 양자"
   }
  ],
  "fields": [
@@ -2754,36 +2754,6 @@
    ]
   },
   {
-   "id": "I3.simul",
-   "unit": "P36",
-   "field": "relativity",
-   "name": "동시성의 상대성",
-   "role": "derived",
-   "scope": "out",
-   "why": "해설: 동시성의 상대성은 다루지 않는다.",
-   "tex": "\\text{A 관성계에서 동시} \\;\\not\\Rightarrow\\; \\text{B 관성계에서 동시}",
-   "steps": [
-    {
-     "say": "움직이는 우주선 한가운데에서 앞뒤로 빛을 쏜다. 우주선 안에서는 두 빛이 같은 거리를 같은 속력 c 로 가므로 앞뒤 벽에 동시에 닿는다.",
-     "uses": [
-      "I3.postulates"
-     ]
-    },
-    {
-     "say": "밖에서 보아도 빛의 속력은 c 로 같다. 그런데 뒷벽은 빛을 맞으러 다가오고 앞벽은 빛에서 멀어진다."
-    },
-    {
-     "say": "그래서 밖에서는 뒷벽에 먼저 닿는다. 한 관성계에서 동시인 두 사건이 다른 관성계에서는 동시가 아니다."
-    }
-   ],
-   "concepts": [
-    "I3-04"
-   ],
-   "keys": [
-    "동시성"
-   ]
-  },
-  {
    "id": "I3.lighttime",
    "unit": "P36",
    "field": "relativity",
@@ -2921,73 +2891,6 @@
    ]
   },
   {
-   "id": "I3.relmass",
-   "unit": "P36",
-   "field": "relativity",
-   "name": "상대론적 질량",
-   "role": "derived",
-   "scope": "out",
-   "why": "2022 개정에 상대론적 질량은 없다.",
-   "tex": "m = \\gamma m_0 = \\frac{m_0}{\\sqrt{1 - v^2/c^2}}",
-   "steps": [
-    {
-     "tex": "v < c",
-     "say": "빠르게 움직이는 물체에 같은 힘을 계속 주어도 속력은 c 에 다가갈 뿐 넘지 못한다."
-    },
-    {
-     "say": "운동량 보존이 모든 관성계에서 성립하려면(상대성 원리) 빠를수록 관성, 곧 질량이 커져야 한다.",
-     "uses": [
-      "I1.pcons",
-      "I3.postulates"
-     ]
-    },
-    {
-     "tex": "m = \\gamma m_0",
-     "say": "그 비율이 시간 팽창과 같은 γ 다. 고교에서는 결과로 쓴다. v → c 이면 m → ∞ 라서 질량 있는 물체는 c 에 이를 수 없다.",
-     "uses": [
-      "I3.dilation"
-     ]
-    }
-   ],
-   "concepts": [
-    "I3-09"
-   ],
-   "keys": [
-    "정지 질량",
-    "상대론적 질량"
-   ]
-  },
-  {
-   "id": "I3.rest",
-   "unit": "P36",
-   "field": "relativity",
-   "name": "정지 에너지",
-   "role": "derived",
-   "scope": "out",
-   "why": "2022 개정에 정지 에너지 유도는 없다.",
-   "tex": "E_0 = m_0 c^2",
-   "steps": [
-    {
-     "tex": "E = mc^2 = \\gamma m_0 c^2",
-     "say": "움직이는 물체의 전체 에너지에 상대론적 질량을 넣는다.",
-     "uses": [
-      "I3.massE",
-      "I3.relmass"
-     ]
-    },
-    {
-     "tex": "E_0 = m_0 c^2",
-     "say": "정지(v = 0)하면 γ = 1 이다. 정지해 있어도 질량만큼 에너지를 가진다."
-    }
-   ],
-   "concepts": [
-    "I3-09"
-   ],
-   "keys": [
-    "정지 에너지"
-   ]
-  },
-  {
    "id": "I3.defect",
    "unit": "E35",
    "field": "relativity",
@@ -3060,43 +2963,6 @@
    ]
   },
   {
-   "id": "I3.fission",
-   "unit": "E35",
-   "field": "relativity",
-   "name": "우라늄 핵분열",
-   "role": "applied",
-   "scope": "out",
-   "why": "2022 물리 과목에는 핵분열이 없다(통합과학2 의 핵발전에서 다룬다).",
-   "tex": "{}^{235}_{92}\\text{U} + {}^{1}_{0}\\text{n} \\rightarrow {}^{141}_{56}\\text{Ba} + {}^{92}_{36}\\text{Kr} + 3\\,{}^{1}_{0}\\text{n}",
-   "steps": [
-    {
-     "tex": "235 + 1 = 141 + 92 + 3\\times 1 = 236",
-     "say": "질량수(위 숫자)의 합이 같다.",
-     "uses": [
-      "I3.nucCons",
-      "I3.nuclide"
-     ]
-    },
-    {
-     "tex": "92 + 0 = 56 + 36 = 92",
-     "say": "전하량(아래 숫자)의 합도 같다."
-    },
-    {
-     "say": "반응 뒤 질량이 조금 줄어들어(질량 결손) 그만큼 에너지(약 200 MeV)가 나온다. 원자력 발전의 원리다.",
-     "uses": [
-      "I3.defect"
-     ]
-    }
-   ],
-   "concepts": [
-    "I3-13"
-   ],
-   "keys": [
-    "핵분열",
-    "원자력"
-   ]
-  },
-  {
    "id": "I3.fusion",
    "unit": "E35",
    "field": "relativity",
@@ -3154,39 +3020,6 @@
    "keys": [
     "태양",
     "핵융합"
-   ]
-  },
-  {
-   "id": "I3.betaPlus",
-   "unit": "E35",
-   "field": "relativity",
-   "name": "양전자 방출과 쌍소멸 (PET)",
-   "role": "applied",
-   "scope": "out",
-   "why": "2022 물리 과목에 쌍소멸 · PET 는 없다.",
-   "tex": "{}^{18}_{9}\\text{F} \\rightarrow {}^{18}_{8}\\text{O} + {}^{0}_{+1}\\text{e}",
-   "steps": [
-    {
-     "tex": "18 = 18 + 0,\\quad 9 = 8 + 1",
-     "say": "질량수와 전하량이 각각 보존된다.",
-     "uses": [
-      "I3.nucCons"
-     ]
-    },
-    {
-     "say": "나온 양전자는 몸속 전자와 만나 쌍소멸하며 질량 전부가 감마선 에너지로 바뀐다. PET 는 이 감마선을 찍는다.",
-     "uses": [
-      "I3.massE"
-     ]
-    }
-   ],
-   "concepts": [
-    "I3-11"
-   ],
-   "keys": [
-    "PET",
-    "양전자",
-    "쌍소멸"
    ]
   },
   {
@@ -6603,75 +6436,6 @@
    ]
   },
   {
-   "id": "B1.capComb",
-   "unit": "E16",
-   "field": "electric",
-   "name": "축전기의 연결",
-   "role": "derived",
-   "scope": "out",
-   "why": "해설: 축전기의 연결은 포함하지 않는다.",
-   "tex": "C_{\\text{병렬}} = C_1 + C_2,\\quad \\frac{1}{C_{\\text{직렬}}} = \\frac{1}{C_1} + \\frac{1}{C_2}",
-   "steps": [
-    {
-     "tex": "Q = Q_1 + Q_2 = (C_1 + C_2)V",
-     "say": "병렬: 두 축전기의 전압이 같고 전하량이 더해진다.",
-     "uses": [
-      "B1.cap"
-     ]
-    },
-    {
-     "tex": "V = V_1 + V_2 = \\frac{Q}{C_1} + \\frac{Q}{C_2}",
-     "say": "직렬: 가운데 이어진 두 극판은 처음에 중성이었으므로(전하량 보존) 두 축전기에 같은 Q 가 모이고, 전압이 더해진다.",
-     "uses": [
-      "II1.charge"
-     ]
-    },
-    {
-     "say": "극판 넓이를 나눠 유전체를 넣으면 병렬, 간격을 나눠 넣으면 직렬로 계산한다."
-    }
-   ],
-   "concepts": [
-    "B1-12"
-   ],
-   "keys": [
-    "직렬",
-    "병렬"
-   ]
-  },
-  {
-   "id": "B1.share",
-   "unit": "E16",
-   "field": "electric",
-   "name": "축전기의 전하 재분배",
-   "role": "applied",
-   "scope": "out",
-   "why": "해설: 축전기의 연결은 포함하지 않는다.",
-   "tex": "V' = \\frac{C_1 V_0}{C_1 + C_2}",
-   "steps": [
-    {
-     "tex": "C_1 V_0 = (C_1 + C_2)\\,V'",
-     "say": "충전된 C₁ 을 빈 C₂ 와 병렬로 이으면 전하량이 보존된 채 같은 전압이 될 때까지 나뉜다.",
-     "uses": [
-      "II1.charge",
-      "B1.capComb"
-     ]
-    },
-    {
-     "tex": "\\Delta U = \\frac{1}{2}\\frac{C_1 C_2}{C_1 + C_2}V_0^2",
-     "say": "연결 전후 저장 에너지를 비교하면 이만큼 줄어든다(도선의 열·전자기파로 나감).",
-     "uses": [
-      "B1.capU"
-     ]
-    }
-   ],
-   "concepts": [
-    "B1-12"
-   ],
-   "keys": [
-    "재분배"
-   ]
-  },
-  {
    "id": "B2.current",
    "unit": "P22",
    "field": "circuit",
@@ -6777,36 +6541,6 @@
     "직렬",
     "병렬",
     "합성 저항"
-   ]
-  },
-  {
-   "id": "B2.bridge",
-   "unit": "P22",
-   "field": "circuit",
-   "name": "휘트스톤 브리지의 평형",
-   "role": "applied",
-   "scope": "out",
-   "why": "2022 성취기준에 없다.",
-   "tex": "R_1 R_4 = R_2 R_3",
-   "steps": [
-    {
-     "tex": "I_1 R_1 = I_2 R_2,\\quad I_1 R_3 = I_2 R_4",
-     "say": "가운데 검류계에 전류가 흐르지 않으면 양쪽 가운데 점의 전위가 같다.",
-     "uses": [
-      "B2.kirch",
-      "B2.ohm"
-     ]
-    },
-    {
-     "tex": "\\frac{R_1}{R_3} = \\frac{R_2}{R_4} \\;\\Rightarrow\\; R_1 R_4 = R_2 R_3",
-     "say": "두 식을 나눈다. 모르는 저항을 정밀하게 잴 때 쓴다."
-    }
-   ],
-   "concepts": [
-    "B2-02"
-   ],
-   "keys": [
-    "브리지"
    ]
   },
   {
@@ -7041,42 +6775,6 @@
    ]
   },
   {
-   "id": "B2.rod",
-   "unit": "E15",
-   "field": "magnetic",
-   "name": "회전하는 막대의 기전력",
-   "role": "applied",
-   "scope": "out",
-   "why": "2022 성취기준에 없다.",
-   "tex": "\\varepsilon = \\frac{1}{2}B\\omega R^2",
-   "steps": [
-    {
-     "tex": "v = r\\omega",
-     "say": "한 끝을 축으로 도는 막대의 각 부분은 축에서 멀수록 빠르다.",
-     "uses": [
-      "A1.circ"
-     ]
-    },
-    {
-     "tex": "\\bar{v} = \\frac{0 + R\\omega}{2}",
-     "say": "속력이 거리에 비례하므로 평균 속력은 끝 속력의 절반이다."
-    },
-    {
-     "tex": "\\varepsilon = BR\\bar{v} = \\frac{1}{2}B\\omega R^2",
-     "say": "BLv 에 길이 R 과 평균 속력을 넣는다.",
-     "uses": [
-      "II2.BLv"
-     ]
-    }
-   ],
-   "concepts": [
-    "B2-11"
-   ],
-   "keys": [
-    "회전 막대"
-   ]
-  },
-  {
    "id": "B2.gen",
    "unit": "E15",
    "field": "magnetic",
@@ -7254,49 +6952,6 @@
     "송전",
     "전력 손실",
     "고전압"
-   ]
-  },
-  {
-   "id": "B2.rms",
-   "unit": "E15",
-   "field": "magnetic",
-   "name": "교류의 실효값",
-   "role": "derived",
-   "scope": "out",
-   "why": "2022 성취기준에 교류의 실효값은 없다.",
-   "tex": "V_{\\text{실효}} = \\frac{V_0}{\\sqrt{2}}",
-   "steps": [
-    {
-     "tex": "V = V_0\\sin\\omega t",
-     "say": "발전기가 만드는 교류 전압.",
-     "uses": [
-      "B2.gen"
-     ]
-    },
-    {
-     "tex": "\\bar{P} = \\frac{\\overline{V^2}}{R} = \\frac{V_0^2}{2R}",
-     "say": "저항에서 쓰는 전력 V²/R 을 한 주기 동안 평균한다. sin² 의 평균은 1/2 이다.",
-     "uses": [
-      "B2.power"
-     ]
-    },
-    {
-     "tex": "V_{\\text{실효}} = \\frac{V_0}{\\sqrt{2}}",
-     "say": "같은 평균 전력을 내는 직류 전압이 실효값이다. 가정용 220 V 는 실효값이다."
-    }
-   ],
-   "calc": [
-    {
-     "tex": "\\frac{1}{T}\\int_0^T \\sin^2\\omega t\\,dt = \\frac{1}{2}",
-     "say": "sin² 의 평균을 적분으로 구한 것이다."
-    }
-   ],
-   "concepts": [
-    "B2-14"
-   ],
-   "keys": [
-    "실효값",
-    "교류"
    ]
   },
   {
@@ -7761,39 +7416,6 @@
     "실상",
     "허상",
     "돋보기"
-   ]
-  },
-  {
-   "id": "C1.twoPos",
-   "unit": "P32",
-   "field": "wave",
-   "name": "두 위치에서 맺히는 상",
-   "role": "applied",
-   "scope": "out",
-   "why": "해설: 결상 공식을 쓰는 계산은 다루지 않는다.",
-   "tex": "f = \\frac{D^2 - s^2}{4D},\\quad m_1 m_2 = 1",
-   "steps": [
-    {
-     "say": "물체와 스크린 사이 거리 D 가 고정이면 렌즈를 두 위치에 놓을 때 선명한 상이 맺힌다. 두 위치에서 a 와 b 가 서로 바뀐다.",
-     "uses": [
-      "C1.lens"
-     ]
-    },
-    {
-     "tex": "a + b = D,\\quad b - a = s \\;\\Rightarrow\\; f = \\frac{ab}{a + b} = \\frac{D^2 - s^2}{4D}",
-     "say": "렌즈 방정식에서 f = ab/(a + b). 두 위치 사이 거리 s 를 쓴다. D ≥ 4f 여야 한다."
-    },
-    {
-     "tex": "m_1 m_2 = 1,\\quad h = \\sqrt{h_1 h_2}",
-     "say": "배율은 서로 역수이므로 두 상 크기의 기하 평균이 물체 크기다."
-    }
-   ],
-   "concepts": [
-    "C1-09"
-   ],
-   "keys": [
-    "두 위치",
-    "상 크기"
    ]
   },
   {
@@ -9309,11 +8931,6 @@
   },
   {
    "from": "I3.postulates",
-   "to": "I3.simul",
-   "kind": "law"
-  },
-  {
-   "from": "I3.postulates",
    "to": "I3.lighttime",
    "kind": "law"
   },
@@ -9343,52 +8960,12 @@
    "kind": "def"
   },
   {
-   "from": "I1.pcons",
-   "to": "I3.relmass",
-   "kind": "law"
-  },
-  {
-   "from": "I3.postulates",
-   "to": "I3.relmass",
-   "kind": "law"
-  },
-  {
-   "from": "I3.dilation",
-   "to": "I3.relmass",
-   "kind": "combine"
-  },
-  {
-   "from": "I3.massE",
-   "to": "I3.rest",
-   "kind": "special"
-  },
-  {
-   "from": "I3.relmass",
-   "to": "I3.rest",
-   "kind": "def"
-  },
-  {
    "from": "I3.massE",
    "to": "I3.defect",
    "kind": "conserve"
   },
   {
    "from": "I3.nucCons",
-   "to": "I3.fission",
-   "kind": "conserve"
-  },
-  {
-   "from": "I3.nuclide",
-   "to": "I3.fission",
-   "kind": "def"
-  },
-  {
-   "from": "I3.defect",
-   "to": "I3.fission",
-   "kind": "law"
-  },
-  {
-   "from": "I3.nucCons",
    "to": "I3.fusion",
    "kind": "conserve"
   },
@@ -9405,16 +8982,6 @@
   {
    "from": "I3.defect",
    "to": "I3.sun",
-   "kind": "law"
-  },
-  {
-   "from": "I3.nucCons",
-   "to": "I3.betaPlus",
-   "kind": "conserve"
-  },
-  {
-   "from": "I3.massE",
-   "to": "I3.betaPlus",
    "kind": "law"
   },
   {
@@ -10293,31 +9860,6 @@
    "kind": "graph"
   },
   {
-   "from": "B1.cap",
-   "to": "B1.capComb",
-   "kind": "def"
-  },
-  {
-   "from": "II1.charge",
-   "to": "B1.capComb",
-   "kind": "conserve"
-  },
-  {
-   "from": "B1.capComb",
-   "to": "B1.share",
-   "kind": "special"
-  },
-  {
-   "from": "B1.capU",
-   "to": "B1.share",
-   "kind": "def"
-  },
-  {
-   "from": "II1.charge",
-   "to": "B1.share",
-   "kind": "conserve"
-  },
-  {
    "from": "II1.charge",
    "to": "B2.kirch",
    "kind": "conserve"
@@ -10335,16 +9877,6 @@
   {
    "from": "B2.ohm",
    "to": "B2.Rcomb",
-   "kind": "def"
-  },
-  {
-   "from": "B2.kirch",
-   "to": "B2.bridge",
-   "kind": "law"
-  },
-  {
-   "from": "B2.ohm",
-   "to": "B2.bridge",
    "kind": "def"
   },
   {
@@ -10414,16 +9946,6 @@
   },
   {
    "from": "II2.BLv",
-   "to": "B2.rod",
-   "kind": "special"
-  },
-  {
-   "from": "A1.circ",
-   "to": "B2.rod",
-   "kind": "def"
-  },
-  {
-   "from": "II2.BLv",
    "to": "B2.gen",
    "kind": "def"
   },
@@ -10475,16 +9997,6 @@
   {
    "from": "B2.trans",
    "to": "B2.loss",
-   "kind": "def"
-  },
-  {
-   "from": "B2.power",
-   "to": "B2.rms",
-   "kind": "def"
-  },
-  {
-   "from": "B2.gen",
-   "to": "B2.rms",
    "kind": "def"
   },
   {
@@ -10585,11 +10097,6 @@
   {
    "from": "C1.lens",
    "to": "C1.mag",
-   "kind": "combine"
-  },
-  {
-   "from": "C1.lens",
-   "to": "C1.twoPos",
    "kind": "combine"
   },
   {
