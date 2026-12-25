@@ -521,7 +521,7 @@
     const fill = (e, t) => {
       if (e.dataset.t === t) return;
       e.dataset.t = t;
-      e.innerHTML = raise(t).replace(/([\d⁰¹²³⁴-⁹]) (?=(?:m|cm|mm|km|kg|g|초|eV|J|kJ|V|A|W|T|N|Ω|C|Hz|K|L|Pa|°C)(?![A-Za-z]))/g, '$1\u00a0').replace(/(\d) × (?=\d)/g, '$1\u00a0×\u00a0');
+      e.innerHTML = raise(t).replace(/([\d⁰¹²³⁴-⁹]|<\/sup>) (?=(?:[pnμµmkMG]?(?:m|g|s|eV|J|V|A|W|T|N|Ω|C|F|H|Hz|L|Pa)|cm|초|K|°C)(?![A-Za-z]))/g, '$1\u00a0').replace(/(\d) × (?=\d)/g, '$1\u00a0×\u00a0');
     };
     let k = 0, i = 0, j = 0, P, m, paint, line, st = null, done = false, say = ['', ''], hint = '', wait = 0;
 

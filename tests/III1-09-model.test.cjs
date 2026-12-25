@@ -58,3 +58,24 @@ test('III1-09 성질 → 용도: 투과, 집중, 살균, 형광, 열, 전자레�
   // 초음파는 진공에서 전달되지 않는다
   assert.equal(M.ultrasoundSpeed('vacuum'), 0);
 });
+
+test('III1-09 새 장면의 계산: 투과, 살균, 전자레인지, 적외선, 산 너머', () => {
+  // 가방: 빛은 천에서 멈추고, X선은 옷을 지나 쇠에서 걸리고, 감마선은 쇠 5 cm 도 지나간다
+  assert.ok(M.through('vis', 'cloth', 20) < 1e-9);
+  assert.ok(M.through('xray', 'cloth', 20) > 0.6 && M.through('xray', 'steel', 1) < 0.06);
+  assert.ok(M.through('gamma', 'steel', 5) > 0.1 && M.through('xray', 'steel', 5) < 1e-5);
+  // 사진의 밝기 차이는 X선이 가장 크다
+  assert.ok(M.shadow('xray', 1) > M.shadow('gamma', 1) && M.shadow('gamma', 1) > M.shadow('vis', 1));
+  // 살균: 255 nm 로 20초면 10 % 쯤, 보이는 빛은 그대로
+  rel(M.photonEV(248), 5);
+  assert.ok(Math.abs(M.bacteriaLeft(255, 20) - 0.097) < 0.002 && M.bacteriaLeft(450, 60) > 0.999);
+  // 700 W 로 물 200 g 을 60초: 42 kJ, 70 °C. 빈 접시는 거의 그대로
+  rel(M.ovenHeat(true, 60), 42);
+  rel(M.waterTemp(60), 70);
+  assert.ok(M.plateTemp(60) < 24);
+  // 물체가 내는 적외선은 절대 온도의 4제곱에 비례
+  rel(M.irWatt(313) / M.irWatt(20), 16);
+  // 파장이 길수록 산 너머에 많이 닿고, 산이 높을수록 적게 닿는다
+  assert.ok(M.behindHill(300) > M.behindHill(3) && M.behindHill(3) > M.behindHill(0.12) && M.behindHill(5e-7) < 1e-3);
+  assert.ok(M.behindHill(300, 200) > 0.25 && M.behindHill(3, 200) < 0.25 && M.behindHill(3, 200) < M.behindHill(3, 50));
+});
