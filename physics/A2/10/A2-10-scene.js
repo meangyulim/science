@@ -221,7 +221,7 @@
       pen.box(g, cx - cw / 2 - wl, cap - (small ? 3 : 5), cw + wl * 2, small ? 8 : 13, 4, '#e6ded1');
       pen.box(g, cx - drum, dy - drum, drum * 2, drum * 1.7, 3, '#b98f63');
       for (let i = 0; i < 4; i++) pen.line(g, [[cx - drum, dy - drum * .75 + i * drum * .42], [cx + drum, dy - drum * .66 + i * drum * .42]], '#8c6640', small ? 1 : 1.6);
-      if (!ui.hand && !(small && ui.dist)) pen.chip(g, `${ui.wait ? 0 : min(R.N, q.n + (q.go ? 1 : 0))}번째`.replace(/^0번째/, `${R.N}번 예정`), cx, dy - drum - (small ? 13 : 22), fs, {c: C.ink, W: w});
+      if (!ui.hand && !(small && ui.dist)) pen.chip(g, ui.wait ? `${R.N}번 예정` : `${min(R.N, (q.n || 0) + 1)}번째`, cx, dy - drum - (small ? 13 : 22), fs, {c: C.ink, W: w});
       /* ── 오른쪽 판 ── */
       const panel = (y, hh) => pen.box(g, px, y, pw, hh, 12, 'rgba(255,255,255,.88)');
       const pad = small ? 9 : 20, full = f - py - (small ? 6 : 16), tt = small ? 12.5 : 15;
