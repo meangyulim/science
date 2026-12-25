@@ -4,77 +4,88 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>공식 지도 · 물리 실험실</title>
-<meta name="description" content="고등학교 물리 공식이 서로 어디에서 나왔는지 노선처럼 이은 지도예요. 공식을 누르면 출발점부터 유도 과정을 한 줄씩 따라가 볼 수 있어요.">
+<meta name="description" content="2022 개정 교육과정의 물리 과목(물리학 · 역학과 에너지 · 전자기와 양자)마다 공식을 유도 관계로 이은 지도. 공식을 누르면 출발점부터 유도 과정을 한 줄씩 펼쳐 볼 수 있어요. 임용을 켜면 전공 물리 공식까지 이어져요.">
+<script>
+  // 어둡게 보기를 골라 두었으면 그리기 전에 붙인다(깜빡임 방지)
+  try { if (localStorage.getItem('formulas.theme') === 'dark') document.documentElement.dataset.theme = 'dark'; } catch (e) {}
+</script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;600;700&display=swap">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.22/dist/katex.min.css" crossorigin="anonymous">
-<link rel="preload" as="script" id="katexSrc" href="https://cdn.jsdelivr.net/npm/katex@0.16.22/dist/katex.min.js" crossorigin="anonymous">
-<link rel="preload" href="../data/formulas.json" as="fetch" crossorigin>
-<link rel="preload" href="sizes.json" as="fetch" crossorigin>
-<link rel="preload" href="../data/labs.json" as="fetch" crossorigin>
-<link rel="stylesheet" href="../kit/flow.css">
+<link rel="prefetch" as="script" id="katexSrc" href="https://cdn.jsdelivr.net/npm/katex@0.16.22/dist/katex.min.js" crossorigin="anonymous">
+<link rel="stylesheet" href="../kit/lab.css">
 <link rel="stylesheet" href="map.css">
 </head>
-<body>
-<!-- 공식 지도. 과목 하나(#page)와 공식의 길(#route)은 view.js 가 그리고, 「전체」 노선도(#plane)는 plane.js 가 그린다. 어느 것을 보일지는 map.js 가 주소를 보고 정한다 -->
-<header class="top">
-  <a class="bk" id="back" href="../"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg><span id="backName">물리 실험실</span></a>
-  <strong>공식 지도</strong>
-  <nav class="tb" id="subj" aria-label="과목">
-    <button type="button" data-s="P">물리학</button>
-    <button type="button" data-s="M">역학과 에너지</button>
-    <button type="button" data-s="E">전자기와 양자</button>
-    <button type="button" data-s="X" hidden>임용<span class="lg"> 물리</span></button>
-    <button type="button" data-s="A">전체</button>
-  </nav>
-  <div class="fd" role="search">
-    <svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="m20 20-4.2-4.2"/></svg>
-    <input id="q" type="search" placeholder="공식 찾기" autocomplete="off" spellcheck="false" aria-label="공식 찾기" aria-controls="results" aria-expanded="false" role="combobox" aria-autocomplete="list">
-    <ul class="rs" id="results" role="listbox" aria-label="찾은 공식" hidden></ul>
+<body class="fm">
+<header class="fm-bar">
+  <a class="fm-back" href="../" aria-label="물리 실험실로"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg><span>물리 실험실</span></a>
+  <h1>공식 지도</h1>
+  <div class="fm-subj" id="subjTabs" role="group" aria-label="2022 개정 과목">
+    <button type="button" class="c1" data-subj="P" aria-pressed="true">물리학</button>
+    <button type="button" class="c3" data-subj="M" aria-pressed="false">역학과 에너지</button>
+    <button type="button" class="c2" data-subj="E" aria-pressed="false">전자기와 양자</button>
+    <button type="button" class="c4" data-subj="X" aria-pressed="false" hidden><span>임용<span class="lg"> 물리</span></span></button>
+    <button type="button" class="c0" data-subj="A" aria-pressed="false" title="모든 과목을 한 지도에 이어서 보기">전체</button>
   </div>
-  <button type="button" class="ol" id="outlineBtn" aria-expanded="false" aria-controls="outline"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M4 6h16M8 12h12M8 18h12M4 12h.01M4 18h.01" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg><span>목차</span></button>
+  <div class="fm-search" role="search">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5" stroke-linecap="round"/></svg>
+    <input id="q" type="search" placeholder="공식 찾기" autocomplete="off" spellcheck="false"
+      aria-label="공식 찾기" aria-controls="results" aria-expanded="false" role="combobox" aria-autocomplete="list">
+    <ul class="fm-results" id="results" role="listbox" aria-label="찾은 공식" hidden></ul>
+  </div>
+  <button type="button" class="fm-ic fm-optbtn" id="optBtn" aria-expanded="false" aria-controls="opts"><span id="optName">단원별</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+  <div class="fm-tools">
+    <button type="button" class="fm-ic" id="outlineBtn" aria-label="목차" title="목차 (목록으로 보기)" aria-expanded="false" aria-controls="panel">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M8 12h12M8 18h12M4 12h.01M4 18h.01" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg><span class="lg">목차</span></button>
+    <button type="button" class="fm-ic" id="themeBtn" data-theme-btn aria-label="밝게·어둡게 바꾸기" title="밝게·어둡게">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a9 9 0 1 0 9 9 7 7 0 0 1-9-9z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg></button>
+  </div>
+  <div class="fm-opts" id="opts">
+    <div class="fm-mode" role="group" aria-label="보기 방식">
+      <button type="button" data-mode="unit" aria-pressed="true" title="영역 › 성취기준 차례대로">단원별</button>
+      <button type="button" data-mode="field" aria-pressed="false" title="같은 분야끼리 모아 위에서 아래로 출발점 → 유도 → 응용">분야별</button>
+      <button type="button" data-mode="sheet" aria-pressed="false" title="선 없이 카드만 촘촘하게">공식표</button>
+    </div>
+    <button type="button" class="fm-key" id="examBtn" role="switch" aria-checked="false" title="임용 물리(전공) 공식도 보기"><i aria-hidden="true"></i><span>임용<small>&nbsp;물리(전공) 공식도 보기</small></span></button>
+    <button type="button" class="fm-ic fm-theme2" data-theme-btn>밝게 · 어둡게 바꾸기</button>
+  </div>
+  <nav class="fm-chips" id="chips" aria-label="바로 가기"></nav>
 </header>
 
-<main>
-  <div class="hd" id="head">
-    <div class="ht" id="headText"><h1 id="h1">공식 지도를 그리고 있어요</h1><p id="legend"></p></div>
-    <div class="ct">
-      <div class="sw" role="group" aria-label="보기">
-        <button type="button" data-m="unit" aria-pressed="true">단원별</button>
-        <button type="button" data-m="field" aria-pressed="false">분야별</button>
-        <button type="button" data-m="sheet" aria-pressed="false">공식표</button>
+<main class="fm-main">
+  <div class="fm-map" id="map">
+    <div class="fm-layers" id="layers" tabindex="0" role="application" aria-label="공식 지도. 위아래로 넘기거나 방향 글쇠로 이동하고, 공식을 누르면 유도 과정이 열립니다. 목록으로 보려면 목차 단추를 쓰세요." aria-describedby="hint"></div>
+    <div class="fm-chainbar" id="chainBar" hidden><b id="chainName"></b><button type="button" id="chainOut">지도로 돌아가기</button></div>
+    <p class="fm-say" id="say" role="status"></p>
+    <i class="fm-thumb" id="thumb" aria-hidden="true"></i>
+    <div class="fm-corner">
+      <canvas class="fm-mini" id="mini" aria-hidden="true" title="누르거나 끌어서 그 자리로" hidden></canvas>
+      <div class="fm-zoom" role="group" aria-label="확대·축소">
+        <button type="button" class="fm-ic" id="zin" aria-label="확대" title="확대"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg></button>
+        <button type="button" class="fm-ic" id="zout" aria-label="축소" title="축소"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg></button>
+        <button type="button" class="fm-ic" id="zfit" aria-label="전체 보기" title="전체 보기"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
       </div>
-      <button type="button" class="ky" id="examBtn" role="switch" aria-checked="false"><i aria-hidden="true"></i><span>임용<span class="lg"> 물리까지 보기</span></span></button>
     </div>
+    <div class="fm-legend" id="legend">
+      <span><i class="k-basis"></i>출발점</span>
+      <span><i class="k-derived"></i>유도</span>
+      <span><i class="k-applied"></i>응용</span>
+      <span class="sel-only"><b class="e-in"></b>나온 곳</span>
+      <span class="sel-only"><b class="e-out"></b>이어지는 곳</span>
+    </div>
+    <p class="fm-hint" id="hint">위아래로 넘겨 보기 · 공식을 누르면 유도 과정</p>
+    <p class="fm-loading" id="loading">지도를 그리는 중…</p>
   </div>
 
-  <div class="pg" id="page" hidden></div>
-  <article class="ro" id="route" hidden></article>
-
-  <section class="pl0" id="plane" aria-label="모든 과목의 노선도" hidden>
-    <div class="map" id="map">
-      <div class="layers" id="layers" tabindex="0" role="application" aria-label="모든 과목의 노선도. 끌거나 방향 글쇠로 이동하고, 더하기와 빼기 글쇠로 크기를 바꿔요. 공식을 누르면 유도 과정이 열려요. 목록으로 보려면 목차 단추를 쓰세요."></div>
-      <i class="pin" id="pin" aria-hidden="true" hidden></i>
-      <nav class="bands" id="bands" aria-label="분야"></nav>
-      <canvas class="mini" id="mini" aria-hidden="true" hidden></canvas>
-      <div class="zoom" role="group" aria-label="크기">
-        <button type="button" id="zfit"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg><span>모두 보기</span></button>
-        <button type="button" id="zout" aria-label="작게"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg></button>
-        <button type="button" id="zin" aria-label="크게"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg></button>
-      </div>
-      <p class="hint" id="hint"></p>
-      <p class="load">노선도를 펼치고 있어요</p>
-    </div>
-  </section>
-  <p class="say0" id="say" role="status"></p>
+  <aside class="fm-panel" id="panel" aria-label="공식 자세히" hidden>
+    <div class="fm-grip" id="grip" aria-hidden="true"><i></i></div>
+    <div class="fm-panel-in" id="panelIn"></div>
+  </aside>
 </main>
 
-<aside class="ot" id="outline" aria-label="목차" hidden></aside>
-
 <script src="formulas-graph.js"></script>
-<script src="nets.js"></script>
-<script src="view.js"></script>
+<script src="paint.js"></script>
 <script src="map.js"></script>
 </body>
 </html>
