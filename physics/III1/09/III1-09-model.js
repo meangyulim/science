@@ -82,9 +82,34 @@
   // 초음파: 매질이 없으면 전달되지 않는다
   const ultrasoundSpeed = (medium) => (medium === 'vacuum' ? 0 : medium === 'water' ? 1500 : 340);
 
+  /* ── 새 틀의 장면이 쓰는 계산 ── */
+  // 선형 감쇠 계수(1/cm). X선은 100 keV, 감마선은 1.25 MeV(코발트 60)의 값에 맞췄다. 짐을 채운 가방은 밀도가 물의 0.15배쯤. 빛은 천과 쇠에서 모두 막힌다
+  const MU_REAL = {vis: {cloth: 9, water: 0.001, steel: 1e5}, xray: {cloth: 0.023, water: 0.17, steel: 2.9}, gamma: {cloth: 0.0095, water: 0.063, steel: 0.42}};
+  const through = (id, material, cm) => Math.exp(-MU_REAL[id][material] * cm);
+  const EV = {vis: 2, xray: 1e5, gamma: 1.25e6};                       // 광자 하나의 에너지 (eV)
+  // 가방(천 20 cm)만 지난 곳과 쇠까지 지난 곳의 밝기 차이
+  const shadow = (id, steelCm, bagCm = 20) => through(id, 'cloth', bagCm) * (1 - through(id, 'steel', steelCm));
+  const photonEV = (nm) => 1240 / nm;                                  // E(eV) = 1240 / λ(nm)
+  // DNA 가 빛을 흡수하는 정도(가장 셀 때 1). 265 nm 근처에서 가장 크고 320 nm 보다 길면 거의 0
+  const dnaAbsorb = (nm) => Math.exp(-Math.pow((nm - 265) / (nm > 265 ? 22 : 38), 2));
+  const bacteriaLeft = (nm, sec) => survival(dnaAbsorb(nm) * sec, 8);  // 8초마다 e 분의 1(가장 잘 듣는 파장일 때)
+  // 전자레인지: 700 W 로 물 200 g 을 데울 때 sec 초 뒤의 온도 (처음 20 °C)
+  const waterTemp = (sec, watt = 700, gram = 200) => Math.min(100, 20 + watt * sec / (4.2 * gram));
+  // 물기가 없는 접시(400 g)는 마이크로파를 거의 받지 않는다: 20 W 쯤
+  const ovenHeat = (wet, sec) => (wet ? 0.7 : 0.02) * sec;                       // kJ
+  const plateTemp = (sec) => 20 + 1000 * ovenHeat(false, sec) / (0.9 * 400);
+  const irWatt = (celsius) => 5.67e-8 * Math.pow(celsius + 273, 4);              // 1 m² 마다 1초에 내는 에너지 (W/m²)
+  // 칼날처럼 뾰족한 가장자리 뒤의 진폭(가리는 것이 없을 때 = 1). v 는 가린 정도
+  const edge = (v) => Math.pow(10, -(6.9 + 20 * Math.log10(Math.sqrt((v - 0.1) * (v - 0.1) + 1) + v - 0.1)) / 20);
+  const edgeV = (lambda, h, d1 = 2000, d2 = 2000) => h * Math.sqrt(2 * (d1 + d2) / (lambda * d1 * d2));
+  // 산 너머에 닿는 전파의 진폭(산이 없을 때 = 1). 산이 가리는 높이 h, 양쪽 거리 2 km
+  const behindHill = (lambda, h = 100) => edge(edgeV(lambda, h));
+  const regionAt = (lambda) => (lambda >= 4e-7 && lambda <= 7e-7 ? byId('vis') : REGIONS.find((r) => lambda >= r.lam[0] && lambda < r.lam[1]));
+
   const api = {C, H, REGIONS, USES, byId, findUse, regionOf, checkPair, correctChoices, orderByFrequency, isRadioWave,
     freq, wavelength, photonEnergy, MU, transmit, focusDoseRatio, survival, fluorescence, irPower, OVEN_F, dipoleAngle,
-    radarDistance, spread, ultrasoundSpeed};
+    radarDistance, spread, ultrasoundSpeed,
+    MU_REAL, EV, through, shadow, photonEV, dnaAbsorb, bacteriaLeft, waterTemp, ovenHeat, plateTemp, irWatt, edge, edgeV, behindHill, regionAt};
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.III1_09 = api;
 })(typeof window !== 'undefined' ? window : globalThis);

@@ -10,6 +10,9 @@
   /* 소리의 속력: 기온이 높을수록 빠르다 (m/s, T 는 °C) */
   const soundSpeed = (T) => 331 + 0.6 * T;
 
+  /* 공기 속 빛의 속력 (km/s, T 는 °C). 0 °C 공기의 굴절률 1.000293, 1을 뺀 값은 절대 온도에 반비례한다 → 더운 공기에서 조금 빠르다 */
+  const airLight = (T) => 299792.458 / (1 + 2.93e-4 * 273 / (273 + T));
+
   /* 느린 쪽 = 휘는 쪽. 아래(지면·수면 쪽) 속력 vBelow, 위쪽 속력 vAbove → 'down' | 'up' | 'none' */
   function slowSide(vBelow, vAbove) {
     const d = vAbove - vBelow;
@@ -184,7 +187,7 @@
     return {x: xs + dir * L * Math.sin(alphaDeg * DEG), y: up * L * Math.cos(alphaDeg * DEG), xs, phi};
   }
 
-  const api = {DEG, N_WATER, soundSpeed, slowSide, bendDir, layered, trace, at, crossX, listenerLevel, aim, image, mirage,
+  const api = {DEG, N_WATER, soundSpeed, airLight, slowSide, bendDir, layered, trace, at, crossX, listenerLevel, aim, image, mirage,
     snell, crossPoint, apparent, apparentNormal, placeEye};
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.III1_05 = api;

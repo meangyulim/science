@@ -82,3 +82,19 @@ test('A1-05 가속도는 속도와 무관: 위로 던진 공은 최고점에서 
   assert.equal(M.parts(up, 0.5).kind, 'slower'); close(M.parts(up, 0.5).ang, 180);   // 올라갈 때: 속도와 반대
   assert.equal(M.parts(up, 1.5).kind, 'faster'); close(M.parts(up, 1.5).ang, 0);     // 내려올 때: 같은 방향
 });
+
+test('A1-05 달리는 차: 나란한 몫은 속력만, 수직인 몫은 방향만 바꾼다', () => {
+  const ahead = M.drive(10, 5, 0, 2), back = M.drive(10, 5, 180, 2), side = M.drive(10, 5, 90, 1);
+  close(ahead.v, 20); close(ahead.x, 30, 1e-9); close(ahead.y, 0); close(ahead.th, 0);
+  close(back.v, 0, 1e-9); close(back.x, 10, 1e-9); close(back.th, 0);
+  close(side.v, 10, 1e-9); close(side.th, 0.5, 1e-9);                          // 1초에 0.5 rad, 약 28.6도
+  for (const t of [0.5, 1, 2]) {                                              // 옆으로만 밀면 반지름 v²/a = 20 m 인 원
+    const p = M.drive(10, 5, 90, t);
+    close(Math.hypot(p.x, p.y - 20), 20, 1e-6);
+  }
+  assert.ok(M.drive(10, 5, 60, 1).v > 10 && M.drive(10, 5, 120, 1).v < 10);
+  close(M.split(5, 120).par, -2.5, 1e-9);                                      // 1초에 2.5 m/s씩 느려지면서 왼쪽으로
+  assert.ok(M.drive(10, 5, 120, 1).th > 0);
+  for (const p of [150, 179]) assert.ok(Object.values(M.drive(10, 6, p, 2.5)).every(Number.isFinite));   // 멈춘 뒤에도 자리가 있다
+  close(M.drive(10, 12.5, 90, Math.PI * 10 / 12.5).th, Math.PI, 1e-9);         // 반 바퀴 돌면 속도 변화는 20 m/s
+});

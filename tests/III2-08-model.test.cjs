@@ -77,3 +77,16 @@ test('III2-08 바람개비: 전자선을 맞는 동안 회전이 빨라지고, �
   assert.equal(M.torqueSign(true, 1), 1);
   assert.ok(M.momentum(54) > 0);
 });
+
+test('III2-08 맨 위 원자만 따진 모형: 54 V 는 50°, 전압을 높이면 파장이 짧아져 더 작은 각에서 가장 많다', () => {
+  close(M.surfPeak(54), 50, 1e-9);
+  assert.ok(Math.abs(M.surfPeak(100) - 34.3) < 0.1, `${M.surfPeak(100)}`);
+  assert.ok(M.surfPeak(40) > 60 && M.surfPeak(40) < 65);
+  for (const V of [40, 54, 100]) {
+    const top = M.surfPeak(V);
+    close(M.surfCount(top, V), 1, 1e-9);
+    close(M.pathDiff(top), M.lambdaV(V), 1e-20);
+    for (const d of [-20, -14, 14, 20]) if (top + d > 14 && top + d < 86) assert.ok(M.surfCount(top + d, V) < 0.6, `${V} V, ${top + d}°`);
+  }
+  assert.ok(M.surfCount(30, 54) < 0.25);          // 30° 에서는 0.65 파장 어긋나 훨씬 적다
+});

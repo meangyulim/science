@@ -68,7 +68,26 @@
     return {v, a, speed: sp, par, perp, ang: angle(v, a), kind, u};
   }
 
-  const api = {PI, R, G, V0, K, VB, add, sub, mul, dot, cross, len, angle, PRESETS, disp, distance, avgVel, avgSpeed, dV, avgAcc, chordAngle, parts};
+  /* 달리는 차: 처음 속력 v0, 가속도의 크기 a, 진행 방향에서 잰 가속도의 각 phi(도, 왼쪽이 +). 가속도는 차와 함께 돈다.
+     나란한 몫 a cos φ 는 속력만, 수직인 몫 a sin φ 는 방향만 바꾼다: v' = a∥, θ' = a⊥/v */
+  const split = (a, phi) => ({par: a * Math.cos(phi * PI / 180), perp: a * Math.sin(phi * PI / 180)});
+  const speedAt = (v0, a, phi, t) => Math.max(0, v0 + split(a, phi).par * t);
+  function turnAt(v0, a, phi, t) {                 // 처음 방향에서 왼쪽으로 돈 각 (라디안)
+    const {par, perp} = split(a, phi);
+    if (Math.abs(perp) < 1e-9) return 0;
+    return Math.abs(par) < 1e-9 ? perp * t / v0 : perp / par * Math.log(Math.max(speedAt(v0, a, phi, t), 1e-9) / v0);   // 멈춘 순간에도 유한한 값
+  }
+  function drive(v0, a, phi, t, n = 60) {          // 자리는 속도를 심프슨 공식으로 더해서 구한다
+    const f = (u) => { const v = speedAt(v0, a, phi, u), th = turnAt(v0, a, phi, u); return [v * Math.cos(th), v * Math.sin(th)]; };
+    let x = 0, y = 0;
+    if (t > 0) for (let i = 0; i <= n; i++) {
+      const w = (i === 0 || i === n ? 1 : i % 2 ? 4 : 2) * t / n / 3, q = f(t * i / n);
+      x += q[0] * w; y += q[1] * w;
+    }
+    return {x, y, v: speedAt(v0, a, phi, t), th: turnAt(v0, a, phi, t)};
+  }
+
+  const api = {PI, R, G, V0, K, VB, add, sub, mul, dot, cross, len, angle, PRESETS, disp, distance, avgVel, avgSpeed, dV, avgAcc, chordAngle, parts, split, speedAt, turnAt, drive};
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.A1_05 = api;
 })(typeof window !== 'undefined' ? window : globalThis);

@@ -156,6 +156,26 @@
   const rt = t => `<span class="rt"><span class="sr">루트 </span>${t}</span>`;
   const tint = (c, t) => `<i style="color:${c}">${t}</i>`;
   const esc = s => String(s).replace(/[&<>"]/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;'}[c]));
+  /* √2 나 √(2mE) 의 근호는 한글 글꼴에서 떨어져 보이므로 줄이 이어진 근호로 바꾼다 */
+  const roots = t => {
+    for (let i = t.indexOf('√'); i >= 0; i = t.indexOf('√')) {
+      let j = i + 1, k;
+      if (t[j] === '(') {
+        for (let d = 0; j < t.length; j++) if (t[j] === '(') d++; else if (t[j] === ')' && !--d) break;
+        k = t.slice(i + 2, j++);
+      } else {
+        while (/[\d.]/.test(t[j] || '')) j++;
+        k = t.slice(i + 1, j);
+      }
+      t = t.slice(0, i) + rt(k) + t.slice(j);
+    }
+    return t;
+  };
+  /* 10⁻¹⁵ 같은 지수와 V₀ 같은 아래 숫자는 글꼴마다 크기가 달라서 위·아래 첨자로 바꾼다. m/s² 은 그대로 둔다.
+     sin 60° 와 30°로, 6 m 는 줄 끝에서 갈라지지 않게 붙인다. 막대가 움직이는 사이에 나오는 긴 소수는 줄인다 */
+  const raise = t => roots(t.replace(/\d+\.\d{6,}/g, v => `${+(+v).toFixed(v < 1 ? 2 : 1)}`)).replace(/\b(sin|cos|tan) (?=[\dθ<])/g, '$1\u00a0').replace(/°(?=[가-힣])/g, '°\u2060').replace(/[⁰¹²³⁴-⁹⁻⁺]*[⁰⁴-⁹⁻⁺][⁰¹²³⁴-⁹⁻⁺]*/g, q => `<sup>${[...q].map(c => '0123456789−+'['⁰¹²³⁴⁵⁶⁷⁸⁹⁻⁺'.indexOf(c)]).join('')}</sup>`)
+    .replace(/[₀-₉]+/g, q => `<sub>${[...q].map(c => '₀₁₂₃₄₅₆₇₈₉'.indexOf(c)).join('')}</sub>`)
+    .replace(/([\d⁰¹²³⁴-⁹]|<\/sup>) (?=(?:[pnμµmkMG]?(?:m|g|s|eV|J|V|A|W|T|N|Ω|C|F|H|Hz|L|Pa)|cm|초|K|°C|AU)(?![A-Za-z]))/g, '$1\u00a0').replace(/\(g = (?=\d)/g, '(g\u00a0=\u00a0');
 
   /* ── 실험 하나의 상태 ──
      m.s 지금 값, m.b 처음 값(회색), m.act 지금 바꾸는 값, m.ui 장면에서 켜 둔 것, m.mem 장면이 기억하는 것 */
@@ -291,7 +311,7 @@
       });
       return;
     }
-    const x0 = A.x0 ?? 0, x1 = A.max, N = 60, v = [];
+    const x0 = A.x0 ?? (A.max > 0 ? 0 : A.min), x1 = A.max, N = 60, v = [];
     for (let i = 0; i <= N; i++) { const a = x0 + (x1 - x0) * i / N; v.push([a, f(a)]); }
     const B = +n.f(m.b), vs = v.map(k => k[1]).filter(isFinite);
     const lo = n.lo ? n.lo(m.s) : min(0, ...vs) * 1.1, hi = n.hi ? n.hi(m.s) : max(...vs, B, lo + 1e-9) * 1.1;
@@ -386,7 +406,7 @@
             d = `M${x1} ${y1}H${x2}`;
             tx = (x1 + x2) / 2;
           } else {
-            const q = max(x1, x2 - (head ? 96 : 120)), z = (x2 - q) * .55;
+            const q = max(x1, x2 - (o.flat ? (head ? 96 : 120) : 88)), z = (x2 - q) * .55;
             d = `M${x1} ${y1}H${q}C${q + z} ${y1} ${x2 - z} ${y2} ${x2} ${y2}`;
             tx = (x1 + q) / 2;
           }
@@ -407,6 +427,20 @@
           k.x.setAttribute('y', ty - 13);
         }
       }
+      /* 합쳐지는 노선이 작은 그래프 위를 지나가면 그 앞에서 그래프를 끝낸다 */
+      for (const id in N) {
+        const {d, mg} = N[id];
+        if (!mg) continue;
+        mg.style.width = '';
+        const c = mg.getBoundingClientRect(), R = d.getBoundingClientRect(), top = c.top - B.top - 4, bot = c.bottom - B.top + 2, l = R.left - B.left + 60, r = R.right - B.left + 6;
+        if (!c.width) continue;
+        let e = r;
+        for (const k of L) for (let i = 0, n = k.p.getTotalLength(); i <= n; i += 4) {
+          const q = k.p.getPointAtLength(i);
+          if (q.x > l && q.x < e && q.y > top && q.y < bot) e = q.x;
+        }
+        if (e < r) mg.style.width = `calc(100% - ${Math.ceil(R.right - B.left - e + 12)}px)`;
+      }
     };
     /* 처음 값의 몇 배인지 적는 말 */
     const word = (n, id, x, y, see, same) => {
@@ -418,7 +452,12 @@
       if (!n.fmt && abs(x) < .5 * 10 ** -(n.d || 0) && abs(y) > abs(x)) return '거의 0';
       return x / y < 0 ? '' : times(x / y);
     };
-    const put = (e, t) => { if (e.textContent !== t) e.textContent = t; };
+    const put = (e, t) => {
+      if (e.t === t) return;
+      e.t = t;
+      const h = raise(esc(t));
+      if (h === t) e.textContent = t; else e.innerHTML = h;
+    };
     const paint = () => {
       const S = m.show, lit = m.lit;
       const same = !Object.keys(X.n).some(k => X.n[k].i && abs(m.s[k] - m.b[k]) > 1e-9);
@@ -450,7 +489,7 @@
           ip.style.setProperty('--p', clamp((x - n.min) / (n.max - n.min), 0, 1));
           ip.setAttribute('aria-valuetext', `${n.fmt ? n.fmt(x, m.s) : num(x, n.d || 0)} ${n.un ? n.un(m.s) : n.u || ''}`);
         }
-        if (eq) { const t = see && n.e ? n.e(m.s, m) : ''; if (eq.dataset.t !== t) { eq.dataset.t = t; eq.innerHTML = t; } }
+        if (eq) { const t = see && n.e ? n.e(m.s, m) : ''; if (eq.t !== t) { eq.t = t; eq.innerHTML = raise(t); } }
         if (mg) { if (see) mini(mg, m, id); mg.style.visibility = see ? '' : 'hidden'; }
       }
       let up = false;
@@ -497,7 +536,7 @@
     const fill = (e, t) => {
       if (e.dataset.t === t) return;
       e.dataset.t = t;
-      e.innerHTML = t.replace(/([\d⁰¹²³⁴-⁹]) (?=(?:m|cm|mm|km|kg|g|초|eV|J|kJ|V|A|W|T|N|Ω|C|Hz|K|L|Pa|°C)(?![A-Za-z]))/g, '$1\u00a0').replace(/(\d) × (?=\d)/g, '$1\u00a0×\u00a0');
+      e.innerHTML = raise(t).replace(/(\d) × (?=\d)/g, '$1\u00a0×\u00a0');
     };
     let k = 0, i = 0, j = 0, P, m, paint, line, st = null, done = false, say = ['', ''], hint = '', wait = 0;
 
@@ -539,7 +578,7 @@
       q.innerHTML = '';
       q.className = 'op' + (list && list.length > 3 ? ' two' : '');
       (list || []).forEach((t, n) => {
-        const b = el('button', {type: 'button'}, t);
+        const b = el('button', {type: 'button'}, raise(t));
         b.onclick = () => f(n, b);
         q.append(b);
       });

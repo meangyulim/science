@@ -34,6 +34,18 @@
   const dgBackground = (thetaDeg) => 0.2 + 0.35 * Math.cos(thetaDeg * DEG) ** 2;
   const DG_P = 1 - dgBackground(DG_PEAK);
   const dgCount = (thetaDeg, V = DG_V) => dgBackground(thetaDeg) + DG_P * dgInterference(thetaDeg, V);
+  /* 맨 위에 늘어선 원자만 따진 모형: 전압을 바꾸면 전자가 가장 많이 오는 각도가 d sin θ = λ 를 따라 옮겨 간다.
+     보강되는 방향에서 1, 고르게 흩어진 몫은 작게 잡았다 */
+  const surfBack = (thetaDeg) => 0.06 + 0.16 * Math.cos(thetaDeg * DEG) ** 2;
+  function surfCount(thetaDeg, V = DG_V) {
+    const k = TAU / lambdaV(V), t = thetaDeg * DEG;
+    let a = 0, b = 0;
+    DG_W.forEach((w, i) => { const ph = k * (i - (DG_N - 1) / 2) * DG_D * Math.sin(t); a += w * Math.cos(ph); b += w * Math.sin(ph); });
+    const I = (a * a + b * b) / (sumW * sumW), g = surfBack(thetaDeg);
+    return g + (1 - g) * I;
+  }
+  const surfPeak = (V = DG_V) => Math.asin(Math.min(1, lambdaV(V) / DG_D)) / DEG;      // d sin θ = λ
+
   // 0°~90° 에서 전자 수가 가장 많은 각도 (0.1° 간격)
   function dgPeakAngle(V = DG_V, from = 15, to = 90) {
     let best = from, bv = -1;
@@ -112,7 +124,7 @@
   const correctMarks = (list = STATEMENTS) => list.filter(judge).map((s) => s.mark).join(', ');
 
   const api = {h, m, e, DEG, momentum, lambdaV,
-    DG_V, DG_PEAK, DG_D, DG_C, DG_N, DG_SIG, DG_W, DG_LAYERS, pathDiff, pathRatio, dgInterference, dgBackground, dgCount, dgPeakAngle,
+    DG_V, DG_PEAK, DG_D, DG_C, DG_N, DG_SIG, DG_W, DG_LAYERS, pathDiff, pathRatio, dgInterference, dgBackground, dgCount, dgPeakAngle, surfCount, surfPeak,
     SLIT_A, fringeScale, slitWave, slitParticle, PART_U, PART_W, sample, countPeaks,
     RING_N, RING_I, ringRadii, ringProfile,
     wheelOmega, torqueSign,

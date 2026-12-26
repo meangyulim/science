@@ -64,3 +64,23 @@ test('III1-12 간섭의 이용 분류: 상쇄 = 소음 제거 헤드폰·무반�
   close(M.pulsePeak(srcs, [0, 0]), 5, 1e-9);
   assert.ok(M.pulsePeak(srcs, [0.25, 0.1]) < 2);
 });
+
+test('III1-12 줄 사이 λL/d: 600 nm, 0.3 mm, 2 m 이면 4 mm 이고 경로차가 꼭 한 파장인 곳이다', () => {
+  close(M.fringeGap(600, 0.3, 2), 4, 1e-12);
+  close(M.fringeGap(600, 0.15, 2), 8, 1e-12);                 // 틈을 절반으로 좁히면 두 배로 넓어진다
+  close(M.fringeGap(600, 0.2, 2), 6, 1e-12);
+  // 실제 크기(m)로 두 길을 재어도 한 파장 차이
+  close(M.slitDiff(4e-3, 0.3e-3, 2) / 600e-9, 1, 1e-4);
+});
+
+test('III1-12 막 속을 다녀온 길: 비누막 500 nm 는 1330 nm, 비스듬히 보면 짧아져 색이 바뀐다', () => {
+  close(M.filmPath(500, 1.33), 1330, 1e-9);
+  const D = M.filmPath(500, 1.33, Math.PI / 3);
+  assert.ok(D < 1020 && D > 1000);
+  close(M.filmDelta(500, 532, 1, 1.33, 1, Math.PI / 3), M.TAU * D / 532 + Math.PI, 1e-9);
+  const see = (th) => M.spectrumRGB((l) => M.twoBeam(M.filmDelta(500, l, 1, 1.33, 1, th)));
+  const a = see(0), b = see(Math.PI / 3);
+  assert.ok(a[1] > a[0] && a[1] > a[2] && b[1] < b[0] && b[1] < b[2]);   // 초록 → 자줏빛
+  // 500 nm 에서 얇아질 때 초록이 처음 지워지는 두께는 400 nm
+  assert.equal(M.phaseJudge(M.filmDelta(400, 532, 1, 1.33, 1)), 'des');
+});

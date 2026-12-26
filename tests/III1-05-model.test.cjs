@@ -24,6 +24,14 @@ test('III1-05 소리의 속력은 기온이 높을수록 크다 (331 + 0.6t)', (
   assert.ok(M.soundSpeed(30) > M.soundSpeed(10));
 });
 
+test('III1-05 빛은 더운 공기에서 조금 더 빠르다 (0 °C 에서 n = 1.000293, 50 °C 와 25 °C 의 차이는 약 6 km/s)', () => {
+  close(299792.458 / M.airLight(0), 1.000293, 1e-12);
+  const d = M.airLight(50) - M.airLight(25);
+  assert.ok(d > 5.5 && d < 6.8, `차이 ${d} km/s`);
+  assert.equal(M.bendDir(M.airLight(50), M.airLight(25)), 'up');       // 뜨거운 도로
+  assert.equal(M.bendDir(M.airLight(5), M.airLight(25)), 'down');      // 차가운 바다
+});
+
 test('III1-05 경로는 느린 쪽으로 휘고, 속력이 고르면 곧게 간다', () => {
   const D = M.DEG, o = {xmax: 0.3, ymax: 2, ground: 'stop'};       // 땅에 닿기 전까지
   const end = (prof) => { const r = M.trace(prof, 0, 0.2, 0, o); return r.ps[r.ps.length - 1]; };
