@@ -103,8 +103,9 @@
 .mr:hover{background:var(--p)}
 /* 성취기준 묶음 */
 .gs{display:flex;flex-wrap:wrap;row-gap:22px;margin-top:4px}
-.gs h4{display:flex;align-items:flex-end;min-height:2.7em;margin:0;padding-right:16px;font-size:16px;font-weight:500;line-height:1.35;color:var(--ink);word-break:keep-all}
+.gs h4{display:flex;flex-direction:column;justify-content:flex-end;min-height:calc(2.7em + 20px);margin:0;padding-right:16px;font-size:16px;font-weight:500;line-height:1.35;color:var(--ink);word-break:keep-all}
 .gs ol{margin-top:8px}
+.gs h4 small,.qs h4 small{display:block;font-size:14px;font-weight:400;line-height:20px;color:var(--soft)}
 .as{margin-top:14px;font-size:16px;color:var(--soft)}
 .as a{display:inline-block;margin-left:10px;color:var(--ink);font-weight:500;text-decoration:underline;text-decoration-color:#a8b5bf;text-underline-offset:4px}
 .as a:hover{text-decoration-color:var(--ink)}
