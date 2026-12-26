@@ -15,6 +15,7 @@
   const mix = (a, b, t) => { const x = rgb(a), y = rgb(b); return `rgb(${x.map((v, i) => Math.round(v * t + y[i] * (1 - t))).join(',')})`; };
   const alpha = (a, t) => `rgba(${rgb(a).join(',')},${t})`;
 
+  const TONES = ['mech', 'heat', 'em', 'wave', 'modern'];      // 분야 색(labs.json 의 fields 와 같다)
   const TS = 512, MAX_TILES = 40;              // 조각 크기(css px)와 들고 있을 조각 수
 
   function create(host) {
@@ -44,13 +45,11 @@
     }
     function theme() {
       const cs = getComputedStyle(document.documentElement), v = n => cs.getPropertyValue(n).trim();
-      const paper = v('--paper'), ink = v('--ink'), dark = rgb(paper)[0] < 100, u = [v('--muted'), v('--u1'), v('--u2'), v('--u3'), v('--u4')];      // 0 색 없음(분야별의 바탕) · 1~4 과목 색
-      T = {paper, ink, ink2: v('--ink-2'), muted: v('--muted'), line: v('--line'), bg: v('--map-bg'), copper: v('--copper'), copperSoft: v('--copper-soft'), copperInk: v('--copper-ink'), onCopper: v('--on-copper'), out: v('--vel'), dark,
-        u: u.map(c => ({
-          c, on: dark ? '#0c1118' : '#ffffff', deep: mix(c, dark ? '#ffffff' : '#101828', dark ? .72 : .66),
-          pale: mix(c, paper, dark ? .34 : .24), ext: mix(c, paper, dark ? .16 : .11), ink: dark ? mix(c, '#ffffff', .72) : mix(c, '#101828', .72), soft: mix(c, v('--map-bg'), dark ? .09 : .075), line: alpha(c, .34), wash: mix(c, paper, dark ? .1 : .05),
-        }))};
-      T.basisBand = mix(T.copper, paper, dark ? .13 : .13);
+      const paper = v('--paper'), ink = v('--ink'), muted = v('--muted'), dark = rgb(paper)[0] < 100, u = {};
+      // 분야 색 네 단계(진한 글자 · 본색 · 옅은 바탕 · 아주 옅은 바탕). none = 색 없음(과목 이름, 분야별의 큰 상자)
+      for (const t of TONES) { const c = v('--' + t), d = v(`--${t}-ink`); u[t] = {c, ink: d, pale: v(`--${t}-pale`), wash: v(`--${t}-wash`), soft: v(`--${t}-wash`), line: alpha(c, .5), solid: dark ? c : d, on: dark ? '#0c1118' : '#ffffff'}; }
+      u.none = {c: ink, ink, pale: mix(ink, paper, .12), wash: mix(ink, paper, .035), soft: mix(ink, v('--map-bg'), .035), line: alpha(muted, .4), solid: ink, on: paper};
+      T = {paper, ink, ink2: v('--ink-2'), muted, line: v('--line'), bg: v('--map-bg'), from: v('--from'), to: v('--to'), dark, u, band: mix(ink, paper, .05), deep: mix(ink, paper, .025)};
       sprites.clear(); spritePx = 0; ver++; tipId = null;
     }
     function resize(w, h) {
@@ -75,25 +74,35 @@
       }
     }
     const ROLE = {basis: '출발점', derived: '유도', applied: '응용'};
-    /** 카드 하나. b = {x, y, w, h}(세계) */
+    /** 정거장: 출발점 = 채운 동그라미, 유도 = 고리, 응용 = 점선 고리(첫 화면의 「공식의 길」과 같다) */
+    function stop(c, x, y, u, role) {
+      c.beginPath(); c.arc(x, y, role === 'basis' ? 5.4 : 4.3, 0, 7);
+      if (role === 'basis') { c.fillStyle = u.c; c.fill(); return; }
+      c.strokeStyle = u.c; c.lineWidth = role === 'applied' ? 1.7 : 2.6; if (role === 'applied') c.setLineDash([2.6, 2.1]);
+      c.stroke(); c.setLineDash([]);
+    }
+    /** 카드 하나. b = {x, y, w, h}(세계). 색 = 분야, 모양 = 역할(출발점은 옅게 칠하고 테두리를 진하게, 응용은 점선) */
     function card(c, d, b, mode, K, X, Y) {
       const it = d.it, n = d.n, u = T.u[d.c], basis = n.role === 'basis', applied = n.role === 'applied';
       c.setTransform(K, 0, 0, K, X, Y);
       c.textAlign = 'left'; c.textBaseline = 'alphabetic';
       if (mode === 'cell') {
-        c.fillStyle = basis ? T.copper : applied ? u.pale : u.c;
+        c.fillStyle = basis ? u.solid : applied ? u.wash : u.pale;
         c.beginPath(); c.roundRect(b.x + 2, b.y + 2, b.w - 4, b.h - 4, 20); c.fill();
+        if (applied) { c.strokeStyle = u.line; c.lineWidth = Math.max(1.5, 1 / K); c.stroke(); }
         const s = Math.min((b.w - 30) / it.tw, (b.h - 26) / it.th, 40);
-        tex(c, it, b.x + (b.w - it.tw * s) / 2, b.y + (b.h - it.th * s) / 2, s, basis ? T.onCopper : applied ? u.ink : u.on, K, X, Y);
+        tex(c, it, b.x + (b.w - it.tw * s) / 2, b.y + (b.h - it.th * s) / 2, s, basis ? u.on : u.ink, K, X, Y);
         return;
       }
       c.beginPath(); c.roundRect(b.x, b.y, b.w, b.h, 14);
-      c.fillStyle = basis ? T.copperSoft : T.paper; c.fill();
-      c.lineWidth = Math.max(1.5, 1 / K); c.strokeStyle = basis ? alpha(T.copper, .5) : applied ? u.line : T.line;
+      c.fillStyle = basis ? u.wash : T.paper; c.fill();
+      c.lineWidth = Math.max(basis ? 2 : 1.5, 1 / K); c.strokeStyle = basis ? u.c : applied ? u.line : T.line;
       if (applied) c.setLineDash([6, 4]);
       c.stroke(); c.setLineDash([]);
-      c.fillStyle = basis ? T.copper : applied ? alpha(u.c, .35) : u.c;      // 왼쪽 색 띠 = 과목 색
-      c.beginPath(); c.roundRect(b.x, b.y + 12, 4, b.h - 24, [0, 4, 4, 0]); c.fill();
+      if (!basis) {                                  // 왼쪽 색 띠 = 분야 색
+        c.fillStyle = applied ? alpha(u.c, .35) : u.c;
+        c.beginPath(); c.roundRect(b.x, b.y + 12, 4, b.h - 24, [0, 4, 4, 0]); c.fill();
+      }
       if (mode === 'mid') {
         let fs = 23; c.font = `600 ${fs}px ${KR}`;
         const nm = n.name, tw = c.measureText(nm).width, max = b.w - 24;
@@ -104,9 +113,10 @@
         return;
       }
       // full
-      c.font = `600 12px ${KR}`; c.fillStyle = basis ? T.copperInk : T.muted;
-      c.fillText(basis ? `출발점 · ${n.basis.type}` : ROLE[n.role], b.x + 15, b.y + 23);
-      if (d.tag) { c.fillStyle = d.sub ? u.ink : T.muted; c.fillText(d.tag, b.x + b.w - 14 - c.measureText(d.tag).width, b.y + 23); }   // 귀퉁이: 과목 이름(d.sub) 또는 심화 · 기출
+      stop(c, b.x + 20.5, b.y + 18.7, u, n.role);
+      c.font = `600 12px ${KR}`; c.fillStyle = basis ? u.ink : T.muted;
+      c.fillText(basis ? `출발점 · ${n.basis.type}` : ROLE[n.role], b.x + 31, b.y + 23);
+      if (d.tag) { c.fillStyle = d.sub ? T.ink2 : T.muted; c.fillText(d.tag, b.x + b.w - 14 - c.measureText(d.tag).width, b.y + 23); }   // 귀퉁이: 과목 이름(d.sub) 또는 심화 · 기출
       c.font = `600 14.5px ${KR}`; c.fillStyle = T.ink;
       let y = b.y + 45;
       for (const ln of it.n) { c.fillText(ln, b.x + 15, y); y += 19.5; }
@@ -164,7 +174,7 @@
         if (k < .16 && !r.strong) return;
         const fs = Math.min(r.strong ? 60 : 34, Math.max(20, (r.strong ? 11 : 9.5) / k)); c.font = `700 ${fs}px ${KR}`;
         const w = c.measureText(r.text).width + fs * 1.3, h = fs * 1.5;
-        c.fillStyle = r.strong ? u.deep : T.paper; c.strokeStyle = r.strong ? u.deep : u.line; c.lineWidth = Math.max(1.5, 1 / k);
+        c.fillStyle = r.strong ? u.solid : T.paper; c.strokeStyle = r.strong ? u.solid : u.line; c.lineWidth = Math.max(1.5, 1 / k);
         c.beginPath(); c.roundRect(r.x + 14, r.y - h / 2, w, h, h / 2); c.fill(); c.stroke();
         c.fillStyle = r.strong ? u.on : u.ink; c.fillText(r.text, r.x + 14 + fs * .65, r.y + fs * .36);
       } else if (r.kind === 'title') {                // 과목 하나: 맨 위 과목 이름
@@ -255,7 +265,7 @@
           if (!seen(b)) continue;
           c.beginPath(); if (b.r) c.roundRect(b.x, b.y, b.w, b.h, b.r); else c.rect(b.x, b.y, b.w, b.h);
           const u = T.u[b.c];
-          if (b.fill) { c.fillStyle = b.fill === 'paper' ? T.paper : b.fill === 'basis' ? T.basisBand : u[b.fill]; c.fill(); }
+          if (b.fill) { c.fillStyle = b.fill === 'paper' ? T.paper : b.fill === 'basis' ? T.band : b.fill === 'later' ? T.deep : u[b.fill]; c.fill(); }
           if (b.line) { c.strokeStyle = u.line; c.lineWidth = Math.max(1.5, 1 / k); c.stroke(); }
           if (b.dash) { c.beginPath(); c.moveTo(b.x, b.y); c.lineTo(b.x + b.w, b.y); c.strokeStyle = u.line; c.lineWidth = Math.max(2, 1 / k); c.setLineDash([9, 7]); c.stroke(); c.setLineDash([]); }
         }
@@ -267,7 +277,7 @@
         lines(c, g.base, T.ink2, (far ? .2 : .42) * dim, (far ? 1 : 1.3) / k, null, !far, box);
         lines(c, g.cross, T.ink2, (far ? .09 : .22) * dim, 1.1 / k, far ? null : [5 / k, 6 / k], !far, box);
         lines(c, g.ref, T.ink2, .24 * dim, 1.1 / k, far ? null : [4 / k, 5 / k], false, box);      // 이름표에서 나오는 선은 화살촉 없이
-        lines(c, g.in, T.copper, 1, 2.4 / k, null, true, box); lines(c, g.out, T.out, 1, 2.4 / k, null, true, box);
+        lines(c, g.in, T.from, 1, 2.6 / k, null, true, box); lines(c, g.out, T.to, 1, 2.6 / k, null, true, box);
       }
       const mode = how && how.mode || (S.sheet ? 'full' : MODE(k));
       let missed = 0;
@@ -279,17 +289,17 @@
           const s = sprite(d, mode, K);
           c.setTransform(1, 0, 0, 1, 0, 0);
           if (s) c.drawImage(s.cv, X + d.x * K - K / s.q, Y + d.y * K - K / s.q, s.cv.width * K / s.q, s.cv.height * K / s.q);
-          else { missed++; c.setTransform(K, 0, 0, K, X, Y); c.fillStyle = mode === 'cell' ? (d.n.role === 'basis' ? T.copper : d.n.role === 'applied' ? T.u[d.c].pale : T.u[d.c].c) : T.paper; c.fillRect(d.x + 2, d.y + 2, d.w - 4, d.h - 4); }
+          else { missed++; c.setTransform(K, 0, 0, K, X, Y); c.fillStyle = mode === 'cell' ? (d.n.role === 'basis' ? T.u[d.c].solid : d.n.role === 'applied' ? T.u[d.c].wash : T.u[d.c].pale) : T.paper; c.fillRect(d.x + 2, d.y + 2, d.w - 4, d.h - 4); }
         } else card(c, d, d, mode, K, X, Y);
         if (sel) {
-          const col = id === S.cur || sel.anc.has(id) ? T.copper : sel.kids.has(id) ? T.out : null;
+          const col = id === S.cur || sel.anc.has(id) ? T.from : sel.kids.has(id) ? T.to : null;
           if (col) { c.setTransform(K, 0, 0, K, X, Y); c.globalAlpha = d.a; ring(c, d, col, id === S.cur, mode, k); }
         }
       }
       c.setTransform(K, 0, 0, K, X, Y);      // 이름표는 카드 위에
       for (const R of S.regions) { if (R.a <= 0) continue; c.globalAlpha = R.a; for (const r of R.labels) if (r.x < x1 && r.x + r.w > x0 && r.y - 200 < y1 && r.y + 200 > y0) label(c, r, k); }
       c.globalAlpha = 1;
-      for (const b of S.marks || []) if (seen(b)) { c.strokeStyle = b.t === 'in' ? T.copper : T.out; c.lineWidth = Math.max(2, 1.6 / k); c.beginPath(); c.roundRect(b.x, b.y, b.w, b.h, b.h / 2); c.stroke(); }
+      for (const b of S.marks || []) if (seen(b)) { c.strokeStyle = b.t === 'in' ? T.from : T.to; c.lineWidth = Math.max(2, 1.6 / k); c.beginPath(); c.roundRect(b.x, b.y, b.w, b.h, b.h / 2); c.stroke(); }
       return missed;
     }
     function ring(c, d, col, cur, mode, k) {
@@ -392,7 +402,7 @@
       size(over, Math.round(W * dpr), Math.round(H * dpr)); over.style.width = W + 'px'; over.style.height = H + 'px';
       const c = over.getContext('2d'), k = view.k, K = k * dpr;
       c.setTransform(1, 0, 0, 1, 0, 0); c.clearRect(0, 0, over.width, over.height); c.setTransform(K, 0, 0, K, view.x * dpr, view.y * dpr);
-      lines(c, es.filter(e => e.t === 'in'), T.copper, 1, 2.2 / k, null, true); lines(c, es.filter(e => e.t === 'out'), T.out, 1, 2.2 / k, null, true);
+      lines(c, es.filter(e => e.t === 'in'), T.from, 1, 2.4 / k, null, true); lines(c, es.filter(e => e.t === 'out'), T.to, 1, 2.4 / k, null, true);
       c.globalAlpha = 1; ring(c, d, T.ink2, false, sheet ? 'full' : MODE(k), k);
     }
     /** 멀리서 마우스를 올린 공식을 크게. t = {d, x, y, w(보이는 폭)} */
@@ -412,7 +422,7 @@
         const e = sticks.children[i], s = list[i], x0 = s ? Math.max(8, s.x * view.k + view.x + 4) : 0, x1 = s ? Math.min(w - 8, (s.x + s.w) * view.k + view.x - 4) : 0;
         if (x1 - x0 < 64) { e.style.display = 'none'; continue; }
         if (e.textContent !== s.text) e.textContent = s.text;
-        const cls = 'c' + s.c; if (e.className !== cls) e.className = cls;
+        const cls = 't-' + s.c; if (e.className !== cls) e.className = cls;
         e.style.display = ''; e.style.maxWidth = (x1 - x0) + 'px'; e.style.transform = `translate3d(${((x0 + x1) / 2).toFixed(1)}px,0,0) translateX(-50%)`;
       }
     }
@@ -424,7 +434,7 @@
       const q = mini.k * dpr, m = mini.cv, c = m.getContext('2d'); m.width = mini.w * dpr; m.height = mini.h * dpr;
       c.setTransform(q, 0, 0, q, 0, 0);
       for (const g of Object.values(L.groups || L.bigs || {})) { const r = g; c.fillStyle = alpha(T.muted, .16); c.fillRect(r.x, r.y, r.w, r.h); }
-      for (const d of nodes) { const p = L.nodes[d.n.id]; if (!p) continue; c.fillStyle = d.n.role === 'basis' ? T.copper : d.n.role === 'applied' ? alpha(T.u[d.c].c, .45) : T.u[d.c].c; c.fillRect(p.x, p.y, p.w, p.h); }
+      for (const d of nodes) { const p = L.nodes[d.n.id]; if (!p) continue; c.fillStyle = d.n.role === 'basis' ? T.u[d.c].solid : d.n.role === 'applied' ? alpha(T.u[d.c].c, .45) : T.u[d.c].c; c.fillRect(p.x, p.y, p.w, p.h); }
       return mini;
     }
     function miniDraw(cv, view, area) {
@@ -432,7 +442,7 @@
       const c = cv.getContext('2d'); c.setTransform(1, 0, 0, 1, 0, 0); c.clearRect(0, 0, cv.width, cv.height); if (mini.cv.width) c.drawImage(mini.cv, 0, 0);
       const q = mini.k * dpr, x = -view.x / view.k * q, y = -view.y / view.k * q, w = area.w / view.k * q, h = area.h / view.k * q;
       const x0 = Math.max(1, x), y0 = Math.max(1, y), x1 = Math.min(cv.width - 1, x + w), y1 = Math.min(cv.height - 1, y + h);
-      c.strokeStyle = T.copper; c.lineWidth = 2 * dpr; c.fillStyle = alpha(T.copper, .14); c.beginPath(); c.rect(x0, y0, Math.max(4, x1 - x0), Math.max(4, y1 - y0)); c.fill(); c.stroke();
+      c.strokeStyle = T.ink; c.lineWidth = 2 * dpr; c.fillStyle = alpha(T.ink, .1); c.beginPath(); c.rect(x0, y0, Math.max(4, x1 - x0), Math.max(4, y1 - y0)); c.fill(); c.stroke();
     }
     return {add, items, loadFonts, textW, chop, theme, resize, scene, frame, flight, hover, tip, sticky, tex, miniBuild, miniDraw, mini, T: () => T, sets: () => sets, render: (c, w, h, q, v, over) => render(c, w, h, q, v, Object.assign({}, S, over), over && over.how)};
   }

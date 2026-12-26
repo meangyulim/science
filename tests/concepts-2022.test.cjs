@@ -42,13 +42,14 @@ test('성취기준은 고시 차례 그대로 하나씩 있다', () => {
   }
 });
 
-test('물리학 · 역학과 에너지 · 전자기와 양자는 과목·영역·성취기준 이름과 색이 공식 지도와 같다', () => {
+test('과목 · 영역 · 성취기준 이름이 공식 지도와 같다', () => {
   for (const f of F.subjects) {
     const s = T.subjects.find(x => x.id === f.id);
-    assert.deepEqual([s.name, s.kind, s.color], [f.name, f.kind, f.color]);
+    assert.ok(s, f.id);
+    assert.deepEqual([s.name, s.kind], [f.name, f.kind]);
   }
   for (const b of F.bigUnits) assert.equal(areas.find(a => a.id === b.id).name, b.name);
-  for (const u of units.filter(u => u.s.id !== 'G')) {
+  for (const u of units) {
     const f = F.units.find(x => x.std.includes(u.std));
     assert.ok(f, `${u.std}: 공식 지도에 없음`);
     if (f.std.length === 1) assert.deepEqual([u.code, u.name], [f.code, f.name]);   // 공식 지도가 두 기준을 묶은 곳(P15·P25)은 여기서 나눈다

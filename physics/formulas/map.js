@@ -1,6 +1,7 @@
-/* 공식 지도 — 화면. 데이터 ../data/formulas.json(2022 개정 세 과목) + 「임용」 키를 켜면 ../data/formulas-exam.json
+/* 공식 지도 — 화면. 데이터 ../data/formulas.json(2022 개정 네 과목) + 「임용」 키를 켜면 ../data/formulas-exam.json
    계산 formulas-graph.js(FormulaGraph) · 그리기 paint.js(FormulaPaint, 캔버스) · 여기는 과목·보기·움직임·패널·찾기·주소.
-   과목(subj): P 물리학 · M 역학과 에너지 · E 전자기와 양자 · X 임용 물리(키를 켰을 때) · A 전체. 처음에는 물리학.
+   과목(subj): P 물리학 · M 역학과 에너지 · E 전자기와 양자 · G 고급 물리학 · X 임용 물리(키를 켰을 때) · A 전체. 처음에는 물리학.
+   색은 과목이 아니라 분야(tone: 역학 mech · 열 heat · 전자기 em · 파동 wave · 현대 물리 modern)를 따른다. 물리 실험실 첫 화면과 같은 색이다.
    보기(mode): 단원별(u) · 분야별(f) · 공식표(s). 과목 × 보기로 무엇을 어떻게 볼지 정한다.
      과목 하나의 단원별과 공식표는 화면 폭에 맞춘 쪽지(flow)라 위아래로만 넘기면 된다. 전체와 분야별은 자유롭게 옮겨 다니는 지도다.
    공식을 고른 뒤 「뿌리만 모아 보기」를 누르면 그 공식의 조상만 모은다(chain). 다른 과목의 공식으로 가면 과목도 따라 바뀐다.
@@ -15,14 +16,14 @@
   const store = {get(k) { try { return localStorage.getItem('formulas.' + k); } catch (e) { return null; } }, set(k, v) { try { localStorage.setItem('formulas.' + k, v); } catch (e) {} }};
   const map = $('map'), layers = $('layers'), panel = $('panel'), panelIn = $('panelIn'), qIn = $('q'), results = $('results'), chips = $('chips'), miniEl = $('mini');
   const P = window.FormulaPaint.create(layers);
-  const ROLE = {basis: '출발점', derived: '유도', applied: '응용'}, K_MAX = 2.4, DATA = '../data/';
+  const ROLE = {basis: '출발점', derived: '유도', applied: '응용'}, LATER = {adv: '고급 물리학', ext: '임용 물리'}, K_MAX = 2.4, DATA = '../data/';
   const MODES = {f: 'field', u: 'unit', s: 'sheet'}, KEY = {field: 'f', unit: 'u', sheet: 's'}, MODE_NAME = {unit: '단원별', field: '분야별', sheet: '공식표'};
 
-  let BASE = null, EXAM = null, D = null, IX = null, L = null;      // D = 모든 과목(임용은 켰을 때), IX = 그 찾아보기 표, L = 지금 배치
+  let BASE = null, EXAM = null, D = null, IX = null, L = null, layer = null, tier = null;      // D = 모든 과목(임용은 켰을 때), IX = 그 찾아보기 표, L = 지금 배치, layer = 고교 0 · 고급 1 · 임용 2
   let subj = 'P', V = null, LK = [];           // V = 고른 과목의 데이터, LK = 지금 배치에서 그릴 선 [{from, to, a, b, ref}]
   let mode = 'unit', exam = false, chain = null, cur = null, sel = null, hov = null, tipAt = null;
   let concepts = new Map(), built = new Set();
-  const all = new Map();                      // id → {n, it, c(과목 색), tag(귀퉁이 글), sub(과목 이름인가), x, y, w, h, a}
+  const all = new Map();                      // id → {n, it, c(분야 색), tag(귀퉁이 글), sub(과목 이름인가), x, y, w, h, a}
   const view = {x: 0, y: 0, k: 1}, reveal = new Map(), layouts = new Map(), picks = new Map();
   let regions = [], E = [], marks = [], drawList = [], chipKey = '', area = {w: 1, h: 1};
 
@@ -31,7 +32,7 @@
   const fieldById = id => D.fields.find(f => f.id === id), groupById = id => D.fieldGroups.find(g => g.id === id);
   const subjById = id => D.subjects.find(s => s.id === id), sidOf = id => IX.sidOf(id), unitSid = code => IX.bigOf.get(IX.unitOf.get(code).big).subject;
   function register(nodes, ext) {
-    for (const n of nodes) if (!all.has(n.id)) all.set(n.id, {n, it: P.items.get(n.id), c: 1, tag: '', x: 0, y: 0, w: 1, h: 1, a: 0, ext});
+    for (const n of nodes) if (!all.has(n.id)) all.set(n.id, {n, it: P.items.get(n.id), c: 'none', tag: '', x: 0, y: 0, w: 1, h: 1, a: 0, ext});
   }
   let examJob = null;
   function loadExam() {
@@ -40,9 +41,9 @@
     }).catch(e => { examJob = null; throw e; }));
   }
   function setData() {
-    D = FG.compose(BASE, exam ? EXAM : null); IX = FG.index(D); layouts.clear(); picks.clear();
+    D = FG.compose(BASE, exam ? EXAM : null); IX = FG.index(D); layer = FG.layerOf(D); tier = FG.tierOf(D); layouts.clear(); picks.clear();
     register(D.nodes);
-    for (const n of D.nodes) { const d = all.get(n.id); d.n = n; d.c = subjById(sidOf(n.id)).color; }
+    for (const n of D.nodes) { const d = all.get(n.id); d.n = n; d.c = fieldById(n.field).tone; }
     useSubject(subj);
   }
   /** 과목을 고른다(화면은 그대로). 임용은 키를 켰을 때만 */
@@ -55,7 +56,7 @@
     const mixed = !!chain || subj === 'A';
     for (const n of D.nodes) {
       const d = all.get(n.id); d.sub = mixed;
-      d.tag = mixed ? subjById(sidOf(n.id)).short : n.scope === 'deep' ? '심화' : n.exam ? `기출 ${n.exam.length}회` : '';
+      d.tag = mixed ? subjById(sidOf(n.id)).short : exam && n.exam ? `기출 ${n.exam.length}회` : n.scope === 'deep' ? '심화' : '';
     }
   }
   const size = id => { const it = P.items.get(id); return {w: it.w, h: it.h}; };
@@ -84,40 +85,40 @@
     const refs = () => { for (const r of L.refs || []) labels.push({kind: 'ref', x: r.x, y: r.y, w: r.w, h: r.h, text: IX.byId.get(r.id).name, c: all.get(r.id).c}); };
     if (page()) {
       const s = V.subjects[0], std = V.units.reduce((a, u) => a + (u.std ? u.std.length : 0), 0);
-      labels.push({kind: 'title', ...L.title, c: s.color, text: s.name, sub: `${std ? '2022 개정 ' : ''}${s.kind} · ${std ? `성취기준 ${std}개 · ` : ''}공식 ${V.nodes.length}개`, tip: '둥근 이름표는 다른 단원 · 과목에서 온 공식이에요. 누르면 그리로 가요.'});
-      for (const g of V.bigUnits) { const b = L.bigs[g.id]; boxes.push({...b, r: 26, c: g.color, fill: 'soft', line: 1}); labels.push({kind: 'area', ...b, c: g.color, text: g.name, sub: `공식 ${count(n => IX.unitOf.get(n.unit).big === g.id)}개`}); }
+      labels.push({kind: 'title', ...L.title, c: 'none', text: s.name, sub: `${std ? '2022 개정 ' : ''}${s.kind} · ${std ? `성취기준 ${std}개 · ` : ''}공식 ${V.nodes.length}개`, tip: '둥근 이름표는 다른 단원 · 과목에서 온 공식이에요. 누르면 그리로 가요.'});
+      for (const g of V.bigUnits) { const b = L.bigs[g.id]; boxes.push({...b, r: 26, c: g.tone, fill: 'soft', line: 1}); labels.push({kind: 'area', ...b, c: g.tone, text: g.name, sub: `공식 ${count(n => IX.unitOf.get(n.unit).big === g.id)}개`}); }
       for (const u of V.units) {
-        const b = L.units[u.code]; boxes.push({...b, r: 18, c: s.color, fill: 'paper', line: 1});
-        labels.push({kind: 'std', ...b, c: s.color, text: u.name, sub: stdText(u) || `공식 ${count(n => n.unit === u.code)}개`});
+        const b = L.units[u.code], c = IX.bigOf.get(u.big).tone; boxes.push({...b, r: 18, c, fill: 'paper', line: 1});
+        labels.push({kind: 'std', ...b, c, text: u.name, sub: stdText(u) || `공식 ${count(n => n.unit === u.code)}개`});
         if (u.note) labels.push({kind: 'note', x: b.x + 18, y: b.y + FG.GP.boxHead, w: b.w - 36, text: u.note});
       }
       refs();
     } else if (mode === 'field') {
       for (const g of V.fieldGroups) {
-        const b = L.groups[g.id]; boxes.push({...b, r: 40, c: 0, fill: 'soft', line: 1});
+        const b = L.groups[g.id]; boxes.push({...b, r: 40, c: 'none', fill: 'soft', line: 1});
         labels.push({kind: 'group', x: b.x + 10, y: b.y - 24, w: b.w, text: g.name});
       }
       for (const f of V.fields) {
-        const b = L.lanes[f.id];
-        boxes.push({...b, r: 26, c: 0, fill: 'paper'}, {x: b.x, w: b.w, ...b.basis, c: 0, fill: 'basis'});
-        if (b.applied) boxes.push({x: b.x, w: b.w, ...b.applied, c: 0, fill: 'wash', dash: 1});
-        if (b.ext) boxes.push({x: b.x + 2, y: b.ext.y, w: b.w - 4, h: b.ext.h - 2, r: [0, 0, 24, 24], c: 4, fill: 'ext'});
-        boxes.push({...b, r: 26, c: 0, line: 1});
-        labels.push({kind: 'lane', x: b.x, y: b.y, w: b.w, text: f.name, sub: f.about, c: 0});
-        for (const s of ['derived', 'applied', 'ext']) if (b[s]) labels.push({kind: 'sec', x: b.x, y: b[s].y, w: b.w, c: s === 'ext' ? 4 : 0, text: s === 'ext' ? '임용 물리' : ROLE[s], strong: s === 'ext'});
+        const b = L.lanes[f.id], c = f.tone, last = b.ext ? 'ext' : 'adv';
+        boxes.push({...b, r: 26, c, fill: 'paper'}, {x: b.x, w: b.w, ...b.basis, c, fill: 'basis'});
+        if (b.applied) boxes.push({x: b.x, w: b.w, ...b.applied, c, dash: 1});
+        for (const s of ['adv', 'ext']) if (b[s]) boxes.push({x: b.x + 2, y: b[s].y, w: b.w - 4, h: b[s].h - 2, r: s === last ? [0, 0, 24, 24] : 0, c, fill: s === 'adv' ? 'later' : 'basis', dash: 1});
+        boxes.push({...b, r: 26, c, line: 1});
+        labels.push({kind: 'lane', x: b.x, y: b.y, w: b.w, text: f.name, sub: f.about, c});
+        for (const s of ['derived', 'applied', 'adv', 'ext']) if (b[s]) labels.push({kind: 'sec', x: b.x, y: b[s].y, w: b.w, c: LATER[s] ? 'none' : c, text: LATER[s] || ROLE[s], strong: !!LATER[s]});
       }
       refs();
     } else if (mode === 'unit') {
-      for (const s of V.subjects) { const b = L.subjects[s.id]; labels.push({kind: 'subject', x: b.x, y: b.y + FG.G.subjTop - 34, w: b.w, c: s.color, text: s.name, sub: s.kind}); }
-      for (const g of V.bigUnits) { const b = L.bigs[g.id]; boxes.push({...b, r: 40, c: g.color, fill: 'soft', line: 1}); labels.push({kind: 'big', x: b.x, y: b.y, w: b.w, c: g.color, text: g.name}); }
+      for (const s of V.subjects) { const b = L.subjects[s.id]; labels.push({kind: 'subject', x: b.x, y: b.y + FG.G.subjTop - 34, w: b.w, c: 'none', text: s.name, sub: s.kind}); }
+      for (const g of V.bigUnits) { const b = L.bigs[g.id]; boxes.push({...b, r: 40, c: g.tone, fill: 'soft', line: 1}); labels.push({kind: 'big', x: b.x, y: b.y, w: b.w, c: g.tone, text: g.name}); }
       for (const u of V.units) {
         const b = L.units[u.code]; if (!b) continue;
-        const c = IX.bigOf.get(u.big).color; boxes.push({...b, r: 26, c, fill: 'paper', line: 1});
+        const c = IX.bigOf.get(u.big).tone; boxes.push({...b, r: 26, c, fill: 'paper', line: 1});
         labels.push({kind: 'unit', x: b.x, y: b.y, w: b.w, c, text: u.name, sub: stdText(u)});
       }
     } else for (const h of L.heads) {
       const f = subj === 'A' ? fieldById(h.id) : null, u = f ? null : IX.unitOf.get(h.id);
-      labels.push({kind: 'head', x: h.x, y: h.y, w: h.w, c: f ? 0 : IX.bigOf.get(u.big).color, text: (f || u).name, sub: f ? f.about : stdText(u)});
+      labels.push({kind: 'head', x: h.x, y: h.y, w: h.w, c: f ? f.tone : IX.bigOf.get(u.big).tone, text: (f || u).name, sub: f ? f.about : stdText(u)});
     }
     return {a: 1, boxes, labels};
   }
@@ -186,9 +187,9 @@
   function stickies() {
     if (chain) return [];
     const gone = (b, up) => { const y = b.y * view.k + view.y; return y < -up && (b.y + b.h) * view.k + view.y > 60; };
-    if (mode === 'field' && view.k > .2) return V.fields.filter(f => gone(L.lanes[f.id], 50 * view.k + 20)).map(f => ({...L.lanes[f.id], text: f.name, c: 0}));
-    if (page() && view.k > .5) return V.units.filter(u => gone(L.units[u.code], 44 * view.k)).map(u => ({...L.units[u.code], text: u.name, c: V.subjects[0].color}));
-    if (mode === 'sheet') { const h = L.heads.find(q => gone(q, 30)); return h ? [{x: h.x, w: h.w, text: subj === 'A' ? fieldById(h.id).name : IX.unitOf.get(h.id).name, c: subj === 'A' ? 0 : V.subjects[0].color}] : []; }
+    if (mode === 'field' && view.k > .2) return V.fields.filter(f => gone(L.lanes[f.id], 50 * view.k + 20)).map(f => ({...L.lanes[f.id], text: f.name, c: f.tone}));
+    if (page() && view.k > .5) return V.units.filter(u => gone(L.units[u.code], 44 * view.k)).map(u => ({...L.units[u.code], text: u.name, c: IX.bigOf.get(u.big).tone}));
+    if (mode === 'sheet') { const h = L.heads.find(q => gone(q, 30)); return h ? [{x: h.x, w: h.w, text: subj === 'A' ? fieldById(h.id).name : IX.unitOf.get(h.id).name, c: subj === 'A' ? fieldById(h.id).tone : IX.bigOf.get(IX.unitOf.get(h.id).big).tone}] : []; }
     return [];
   }
 
@@ -284,11 +285,11 @@
     const anchor = o.anchor || cur || nearest(), A = anchor && all.get(anchor), sx = A ? A.x * view.k + view.x : 0, sy = A ? A.y * view.k + view.y : 0;
     const old = regions.filter(r => r.a > 0).slice(-1);
     setTags(); L = layoutNow(); LK = linksOf(); area = visibleArea();
-    const R = regionsOf(), lag = [0, .1, .2, .24], span = 1 - .24, moves = [];
+    const R = regionsOf(), lag = [0, .1, .18, .21, .24], span = 1 - .24, moves = [];
     for (const d of all.values()) {
       const p = L.nodes[d.n.id], on = !!p, was = d.a > .01;
       if (!on && !was) { d.a = 0; continue; }
-      moves.push({d, lag: lag[FG.tierOf(d.n)], a0: was ? d.a : 0, a1: on ? 1 : 0, x0: was ? d.x : p.x, y0: was ? d.y : p.y - 46, w0: was ? d.w : p.w, h0: was ? d.h : p.h,
+      moves.push({d, lag: lag[tier(d.n)], a0: was ? d.a : 0, a1: on ? 1 : 0, x0: was ? d.x : p.x, y0: was ? d.y : p.y - 46, w0: was ? d.w : p.w, h0: was ? d.h : p.h,
         x1: on ? p.x : d.x, y1: on ? p.y : d.y, w1: on ? p.w : d.w, h1: on ? p.h : d.h});
     }
     drawList = moves.map(m => m.d);
@@ -522,10 +523,10 @@
   // ───────── 바로 가기 단추(분야 · 영역) ─────────
   function buildChips() {
     const key = mode + subj + exam; if (key === chipKey) return; chipKey = key;
-    const big = b => `<button type="button" class="c${b.color}" data-big="${b.id}">${esc(b.name)}</button>`, field = f => `<button type="button" class="c0" data-field="${f.id}">${esc(f.name)}</button>`;
+    const big = b => `<button type="button" class="t-${b.tone}" data-big="${b.id}">${esc(b.name)}</button>`, field = f => `<button type="button" class="t-${f.tone}" data-field="${f.id}">${esc(f.name)}</button>`;
     if (mode === 'field') chips.innerHTML = L.order.map(id => field(fieldById(id))).join('');
     else if (subj !== 'A') chips.innerHTML = V.bigUnits.map(big).join('');
-    else if (mode === 'unit') chips.innerHTML = V.subjects.map(s => `<span class="fm-chg c${s.color}">${esc(s.name)}</span>` + V.bigUnits.filter(b => b.subject === s.id).map(big).join('')).join('');
+    else if (mode === 'unit') chips.innerHTML = V.subjects.map(s => `<span class="fm-chg">${esc(s.name)}</span>` + V.bigUnits.filter(b => b.subject === s.id).map(big).join('')).join('');
     else chips.innerHTML = V.fields.map(field).join('');
     active = '';
   }
@@ -580,12 +581,12 @@
   function chip(id, extra, cls) {
     const n = IX.byId.get(id); if (!n) return '';
     const s = sidOf(id), other = cur && panelMode !== 'outline' && s !== sidOf(cur) ? `<em>${esc(subjById(s).short)}</em>` : '';      // 다른 과목의 공식이면 과목 이름을 붙인다
-    return `<button type="button" class="fm-chip ${n.role} c${all.get(id).c} ${cls || ''}" data-go="${esc(id)}"><i></i><span class="nm">${esc(n.name)}</span>${other}${extra ? `<small>${esc(extra)}</small>` : ''}</button>`;
+    return `<button type="button" class="fm-chip ${n.role} t-${all.get(id).c} ${cls || ''}" data-go="${esc(id)}"><i></i><span class="nm">${esc(n.name)}</span>${other}${extra ? `<small>${esc(extra)}</small>` : ''}</button>`;
   }
   function crumb(n) {
     const u = IX.unitOf.get(n.unit), b = IX.bigOf.get(u.big), s = IX.subjOf.get(b.subject), f = fieldById(n.field), g = groupById(f.group), sep = '<span aria-hidden="true">›</span>';
     const std = u.std ? `<span class="p-std">${u.std.map(x => `[${x}]`).join(' ')}</span>` : '';
-    const a = `<div class="p-crumb"><b class="c${s.color}">${esc(s.name)}</b>${sep}<span>${esc(b.name)}</span>${sep}<button type="button" data-fit-unit="${u.code}">${esc(u.name)}</button>${std}</div>`;
+    const a = `<div class="p-crumb"><b>${esc(s.name)}</b>${sep}<span>${esc(b.name)}</span>${sep}<button type="button" data-fit-unit="${u.code}">${esc(u.name)}</button>${std}</div>`;
     const c = `<div class="p-crumb"><span>${esc(g.name)}</span>${sep}<button type="button" data-fit-field="${f.id}">${esc(f.name)}</button></div>`;
     return `<div class="p-crumbs">${a + c}</div>`;
   }
@@ -600,16 +601,15 @@
     else if (t > 1) h += '<button type="button" class="btn" data-reset>처음부터 한 줄씩</button>';
     return h + '</div>';
   }
-  const SCOPE = {deep: '심화', out: '2022 밖'};
   function showNode(id, keep) {
     if (!window.katex) needKatex().then(() => { if (panelMode === 'node' && cur === id) showNode(id, true); }).catch(() => {});
     const n = IX.byId.get(id), y = panelIn.scrollTop; panelMode = 'node';
-    let h = `<div class="p-top c${all.get(id).c}">${crumb(n)}${closeBtn}</div><div class="p-tags"><span class="p-role ${n.role}">${esc(roleText(n))}</span>`;
-    if (n.scope) h += `<span class="p-tag ${n.scope}">${SCOPE[n.scope]}</span>`;
+    let h = `<div class="p-top">${crumb(n)}${closeBtn}</div><div class="p-tags"><span class="p-role ${n.role}"><i></i>${esc(roleText(n))}</span>`;
+    if (n.scope) h += '<span class="p-tag">심화</span>';
     h += `</div><h2>${esc(n.name)}</h2><div class="p-tex">${tex(n.tex, true)}</div>`;
     if (n.forms) h += `<div class="p-forms">다른 꼴 ${n.forms.map(f => `<span class="f">${tex(f)}</span>`).join('')}</div>`;
     if (n.scope) h += `<p class="p-why"><b>2022 개정에서는</b> ${esc(n.why || '성취기준에 따로 나오지 않거나 정성적으로만 다루는 내용이다. 유도를 잇거나 이해를 돕기 위해 심화로 두었다.')}</p>`;
-    if (n.exam) h += `<p class="p-why ex"><b>기출 소재</b> ${n.exam.map(x => `${x.slice(0, 4)}학년도 전공${x[4]}`).join(' · ')}</p>`;
+    if (exam && n.exam) h += `<p class="p-why"><b>기출 소재</b> ${n.exam.map(x => `${x.slice(0, 4)}학년도 전공${x[4]}`).join(' · ')}</p>`;
     if (n.role === 'basis') h += `<h3>출발점 <small>유도하지 않고 정하거나 실험으로 확인한 것</small></h3><div class="p-basis"><div><b>무엇을 정한 것인지</b>${esc(n.basis.what)}</div><div><b>무엇으로 확인하는지</b>${esc(n.basis.check)}</div></div>`;
     else {
       h += `<button type="button" class="btn p-chain" data-chain>${chain === id ? '지도로 돌아가기' : '이 공식의 뿌리만 모아 보기'}</button>`;
@@ -619,11 +619,12 @@
     }
     if (n.calc) h += `<details class="p-calc"><summary>참고: 미적분으로 보면</summary>${n.calc.map(s => `<div class="s-tex">${tex(s.tex, true)}</div><p>${esc(s.say)}</p>`).join('')}</details>`;
     if (n.note) h += `<p class="p-note">${esc(n.note)}</p>`;
-    const outs = IX.outE.get(id), hs = outs.filter(e => !IX.byId.get(e.to).ext), ex = outs.filter(e => IX.byId.get(e.to).ext);
-    if (hs.length) h += `<h3>이 공식에서 이어지는 것 <small>${hs.length}개</small></h3><div class="p-chips">${hs.map(e => chip(e.to, D.kinds[e.kind], 'down')).join('')}</div>`;
-    if (ex.length) h += `<h3>임용 물리로 이어지는 것 <small>${ex.length}개</small></h3><div class="p-chips">${ex.map(e => chip(e.to, D.kinds[e.kind], 'down')).join('')}</div>`;
+    const outs = IX.outE.get(id), me = layer(n);
+    ['이 공식에서 이어지는 것', '고급 물리학으로 이어지는 것', '임용 물리로 이어지는 것'].forEach((t, i) => {
+      const es = outs.filter(e => layer(IX.byId.get(e.to)) === i); if (es.length) h += `<h3>${i === me ? '이 공식에서 이어지는 것' : t} <small>${es.length}개</small></h3><div class="p-chips">${es.map(e => chip(e.to, D.kinds[e.kind], 'down')).join('')}</div>`;
+    });
     if (n.concepts && n.concepts.length) h += `<h3>관련 개념 실험</h3><ul class="p-concepts">${n.concepts.map(cid => { const c = concepts.get(cid), name = c ? c.concept.split(':')[0] : cid; return built.has(cid) && c ? `<li><a href="../${c.unit_code}/${pad(c.no)}/"><span>${esc(name)}</span><em>실험 열기 →</em></a></li>` : `<li><span class="c"><span>${esc(name)}</span><em>준비 중</em></span></li>`; }).join('')}</ul>`;
-    panelIn.innerHTML = h; openPanel('node'); panelIn.scrollTop = keep ? y : 0;
+    panelIn.innerHTML = h; panelIn.className = 'fm-panel-in t-' + all.get(id).c; openPanel('node'); panelIn.scrollTop = keep ? y : 0;
   }
   const tiers = ns => [['출발점 (정의·법칙)', n => n.role === 'basis'], ['유도', n => n.role === 'derived'], ['응용', n => n.role === 'applied']].map(([t, f]) => { const r = ns.filter(f); return r.length ? `<div><h4>${t}</h4><div class="p-chips">${r.map(x => chip(x.id)).join('')}</div></div>` : ''; }).join('');
   function showOutline() {
@@ -634,17 +635,17 @@
     if (byField) for (const g of V.fieldGroups) h += `<div class="o-big"><h3>${esc(g.name)}</h3>${V.fields.filter(f => f.group === g.id).map(f => sec(f.id, 'field', f.name, '', V.nodes.filter(x => x.field === f.id), f.about)).join('')}</div>`;
     else {
       for (const s of D.subjects) {
-        h += `<section class="o-subj c${s.color}" data-s="${s.id}"><h2>${esc(s.name)} <small>${esc(s.kind)} · 공식 ${D.nodes.filter(n => sidOf(n.id) === s.id).length}개</small></h2>`;
+        h += `<section class="o-subj" data-s="${s.id}"><h2>${esc(s.name)} <small>${esc(s.kind)} · 공식 ${D.nodes.filter(n => sidOf(n.id) === s.id).length}개</small></h2>`;
         for (const b of D.bigUnits.filter(x => x.subject === s.id)) {
-          h += `<div class="o-big"><h3>${esc(b.name)}</h3>`;
+          h += `<div class="o-big t-${b.tone}"><h3>${esc(b.name)}</h3>`;
           for (const u of D.units.filter(x => x.big === b.id)) { const ns = D.nodes.filter(x => x.unit === u.code), std = stdText(u); h += ns.length ? sec(u.code, 'unit', u.name, std, ns) : `<p class="o-none">${esc(u.name)} <i>${std}</i><br>${esc(u.note || '')}</p>`; }
           h += '</div>';
         }
         h += '</section>';
       }
-      h += '<p class="o-src">교육부 고시 제2022-33호 [별책 9] 과학과 교육과정</p>';
+      h += '<p class="o-src">교육부 고시 제2022-33호 [별책 9] 과학과 교육과정, [별책 20] 과학 계열 선택 과목 교육과정</p>';
     }
-    panelIn.innerHTML = h; openPanel('outline'); const at = one && !byField && panelIn.querySelector(`[data-s="${one.id}"]`); panelIn.scrollTop = at && one.id !== 'P' ? at.offsetTop - 60 : 0; area = visibleArea(); redraw();
+    panelIn.innerHTML = h; panelIn.className = 'fm-panel-in'; openPanel('outline'); const at = one && !byField && panelIn.querySelector(`[data-s="${one.id}"]`); panelIn.scrollTop = at && one.id !== 'P' ? at.offsetTop - 60 : 0; area = visibleArea(); redraw();
   }
   panelIn.addEventListener('click', e => {
     const t = e.target, go = t.closest('[data-go]');
@@ -690,7 +691,7 @@
     const q = qIn.value.trim(); if (!q) { shut(); return; }
     if (!window.katex) { await needKatex().catch(() => {}); if (qIn.value.trim() !== q) return; }
     hits = FG.search(D, q, 14); hitI = hits.length ? 0 : -1;
-    results.innerHTML = hits.length ? hits.map((id, i) => { const n = IX.byId.get(id); return `<li role="option" id="r${i}" data-id="${esc(id)}" aria-selected="${!i}"><span class="r-name">${esc(n.name)}</span><span class="r-unit c${all.get(id).c}"><b>${esc(subjById(sidOf(id)).name)}</b></span><span class="r-tex">${tex(n.tex)}</span></li>`; }).join('')
+    results.innerHTML = hits.length ? hits.map((id, i) => { const n = IX.byId.get(id); return `<li role="option" id="r${i}" data-id="${esc(id)}" aria-selected="${!i}"><span class="r-name t-${all.get(id).c}"><i></i>${esc(n.name)}</span><span class="r-unit">${esc(subjById(sidOf(id)).name)}</span><span class="r-tex">${tex(n.tex)}</span></li>`; }).join('')
       : `<li class="r-none">찾는 공식이 없어요.${exam ? ' 다른 낱말로 찾아보세요.' : ' 대학 수준 공식이면 「임용」을 켜고 다시 찾아보세요.'}</li>`;
     results.hidden = false; qIn.setAttribute('aria-expanded', 'true'); mark();
   }
@@ -718,7 +719,7 @@
   }));
   function readHash() {
     const p = new URLSearchParams(location.hash.slice(1)), c = (p.get('c') || '').split(',').map(Number), s = p.get('s');
-    return {any: location.hash.length > 1, s: /^[PMEXA]$/.test(s || '') ? s : null, m: MODES[p.get('m')], x: p.has('x') ? p.get('x') === '1' : null, f: p.get('f'), u: p.get('u'), c: c.length === 3 && c.every(isFinite) && c[2] > 0 ? c : null};
+    return {any: location.hash.length > 1, s: /^[PMEGXA]$/.test(s || '') ? s : null, m: MODES[p.get('m')], x: p.has('x') ? p.get('x') === '1' : null, f: p.get('f'), u: p.get('u'), c: c.length === 3 && c.every(isFinite) && c[2] > 0 ? c : null};
   }
   let goal = '';                                              // 바로 가기로 찾아간 성취기준
   /** 쪽지에서 지금 맨 위에 있는 성취기준 · 분야(맨 처음이면 빈 글자) */
@@ -789,7 +790,7 @@
     $('loading').remove(); fonts.then(() => { redraw(); }); setTimeout(goneHint, 9000);
     window.__fm = {view, S: () => ({subj, mode, exam, chain, cur, n: drawList.length, L}), select, setSubj, setMode, setExam, setChain, all, P, redraw, D: () => D, flyTo, viewBox, area: () => area};   // 확인용
     const later = window.requestIdleCallback || (f => setTimeout(f, 600));
-    later(() => { needKatex().catch(() => {}); Promise.all([getJSON('physics_concepts.json').catch(() => ({concepts: []})), getJSON('built.json').catch(() => ({built: []}))]).then(([c, b]) => { concepts = new Map(c.concepts.map(x => [x.id, x])); built = new Set(b.built); if (panelMode === 'node') showNode(cur, true); }); });
+    later(() => { needKatex().catch(() => {}); Promise.all([getJSON('physics_concepts.json').catch(() => ({concepts: []})), getJSON('concepts_advanced.json').catch(() => ({concepts: []})), getJSON('built.json').catch(() => ({built: []}))]).then(([c, a, b]) => { concepts = new Map(c.concepts.concat(a.concepts).map(x => [x.id, x])); built = new Set(b.built); if (panelMode === 'node') showNode(cur, true); }); });
   }
   start().catch(err => { console.error(err); const l = $('loading'); if (l) l.textContent = '공식 지도를 불러오지 못했어요. 새로고침해 주세요.'; });
 })();

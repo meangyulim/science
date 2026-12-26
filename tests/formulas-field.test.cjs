@@ -2,7 +2,7 @@
 //  · 모든 공식은 분야 하나에 들고, 분야는 묶음 하나에 든다
 //  · 카드끼리 겹치지 않고, 카드는 제 분야 레인 안, 레인은 제 묶음 안
 //  · 모든 선이 위(부모)에서 아래(자식)로만 내려간다
-//  · 레인마다 위에서 아래로 출발점 → 유도 → 응용 (→ 임용 칸). 임용 키를 켜도 고교 공식의 자리는 바뀌지 않는다
+//  · 레인마다 위에서 아래로 출발점 → 유도 → 응용 (→ 고급 물리학 칸 → 임용 칸). 임용 키를 켜도 나머지 공식의 자리는 바뀌지 않는다
 //  · 레인 순서는 분야 사이 선 길이(+ 거꾸로 가는 선)의 값이 가장 작다(동적 계획법 = 전부 따져 본 답)
 const {test} = require('node:test');
 const assert = require('node:assert/strict');
@@ -14,6 +14,7 @@ const D = FG.compose(H, null), DX = FG.compose(H, X);         // 임용 키 끔 
 const I = {...require('../physics/data/formulas.glyphs.json').items, ...require('../physics/data/formulas-exam.glyphs.json').items};
 const size = id => ({w: I[id].w, h: I[id].h});
 const F = FG.fieldLayout(D, size), FX = FG.fieldLayout(DX, size);
+const layer = FG.layerOf(D);
 const byId = new Map(D.nodes.map(n => [n.id, n]));
 const overlap = (a, b) => a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h;
 const inside = (a, b) => a.x >= b.x - 0.01 && a.y >= b.y - 0.01 && a.x + a.w <= b.x + b.w + 0.01 && a.y + a.h <= b.y + b.h + 0.01;
@@ -62,7 +63,7 @@ test('분야별 배치: 모든 선이 부모 아래 → 자식 위로, 위에서
 
 test('분야별 배치: 레인마다 위에서 아래로 출발점 → 유도 → 응용', () => {
   for (const f of D.fields) {
-    const ns = D.nodes.filter(n => n.field === f.id);
+    const ns = D.nodes.filter(n => n.field === f.id && !layer(n));       // 고교 공식. 고급 물리학은 그 아래 제 칸에 모인다
     const top = r => Math.min(...ns.filter(n => n.role === r).map(n => F.nodes[n.id].y));
     const bot = r => Math.max(...ns.filter(n => n.role === r).map(n => F.nodes[n.id].y + F.nodes[n.id].h));
     const has = r => ns.some(n => n.role === r);
@@ -74,10 +75,12 @@ test('분야별 배치: 레인마다 위에서 아래로 출발점 → 유도 �
       const s = L[n.role], p = F.nodes[n.id];
       assert.ok(s && p.y >= s.y - 0.01 && p.y + p.h <= s.y + s.h + 0.01, `${n.id}: ${n.role} 칸 밖`);
     }
+    for (const n of D.nodes.filter(n => n.field === f.id && layer(n))) assert.ok(L.adv && inside(F.nodes[n.id], {...L.adv, x: L.x, w: L.w}), `${n.id}: 고급 물리학 칸 밖`);
+    if (L.adv) for (const n of ns) assert.ok(F.nodes[n.id].y + F.nodes[n.id].h <= L.adv.y, `${n.id}: 고교 공식이 고급 물리학 칸 안에 있다`);
   }
 });
 
-test('임용 키: 켜도 고교 공식·레인의 가로 자리는 그대로고, 임용 공식은 레인마다 맨 아래 임용 칸에 든다', () => {
+test('임용 키: 켜도 고교 · 고급 물리학 공식과 레인의 가로 자리는 그대로고, 임용 공식은 레인마다 맨 아래 임용 칸에 든다', () => {
   assert.deepEqual(FX.order, F.order);
   for (const n of D.nodes) assert.deepEqual(FX.nodes[n.id], F.nodes[n.id], n.id);
   for (const f of D.fields) { assert.equal(FX.lanes[f.id].x, F.lanes[f.id].x); assert.equal(FX.lanes[f.id].w, F.lanes[f.id].w); }
