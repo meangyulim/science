@@ -2,7 +2,7 @@
    1) 다섯 장면: 실험의 장면과 노선을 줄여서 그 자리에서 움직여 본다
    2) 공식 지도 띠: 위에서 움직여 본 실험의 공식이 어디에서 나왔는지 노선으로 보여 준다
    3) 실험 찾기: 실험을 「바꾸는 것 → 변하는 것」으로 보여 준다. 모든 과목은 분야별, 과목을 고르면 영역 · 성취기준별
-   이름과 차례는 data/labs.json, 개념의 자리는 data/concepts_2022.json 에서 읽는다 */
+   이름과 차례는 data/labs.json, 성취기준마다 있는 실험과 만들 실험은 data/concepts_2022.json 에서 읽는다 */
 (function () {
   'use strict';
   const {$, el, esc, num, C, mount, Stage, Line} = Flow;
@@ -125,9 +125,6 @@
         $('fmc').textContent = `공식 ${D.nodes.length}개가`;
         ROUTE.forEach(([, t], i) => { const b = el('button', {type: 'button'}, t); b.onclick = () => go(D, i); $('pk').append(b); });
         go(D, at);
-        /* 준비 중인 개념에도 「공식 보기」를 단다 */
-        for (const n of D.nodes) for (const c of n.concepts) formula[c] = formula[c] || n.id;
-        if (tab !== 'A' || $('q').value) list();
       }).catch(() => {});
     }, {rootMargin: '500px'});
     near.observe($('net'));
@@ -137,10 +134,9 @@
 
   /* ── 3. 실험 찾기 ── */
   const TABS = [['A', '모든 과목'], ['P', '물리학'], ['M', '역학과 에너지'], ['E', '전자기와 양자'], ['G', '고급 물리학']];
-  let tab = 'A', full = {}, fold = {}, subjects = null, concept = new Map(), formula = {}, home = new Map();
+  let tab = 'A', full = {}, fold = {}, subjects = null, plan = new Map(), home = new Map();
   const done = () => kept('localStorage', 'physics.done') || {};
   const per = () => (innerWidth < 600 ? 2 : innerWidth < 1000 ? 5 : innerWidth < 1200 ? 6 : 7);
-  const short = t => t.replace(/^비교형:\s*/, '').split(':')[0].replace(/\s*\(.*?\)\s*$/, '');
   const norm = s => s.toLowerCase().replace(/[\s·,:()[\]]/g, '');
   const card = (x, D) => `<li style="${paint(field[x.f].c)}"${D[x.id] ? ' class="done"' : ''}><a href="${href(x.id)}"><canvas data-id="${x.id}" aria-hidden="true"></canvas><i></i><span>${esc(x.from)}</span><b>${esc(x.to)}</b><small>${esc(x.name)}${D[x.id] ? '<span class="sr"> (끝까지 해 봄)</span>' : ''}</small></a></li>`;
 
@@ -151,36 +147,43 @@
       const all = labs.filter(x => x.f === k), open = full[k] || all.length <= first, L = open ? all : all.slice(0, first);
       return `<section class="rw" style="${paint(F.c)}" aria-label="${F.name}"><h3>${F.name} <small>${all.length}</small></h3><ol style="--n:${n}"${open ? '' : ' class="go-on"'}>${L.map(x => card(x, D)).join('')}</ol>`
         + (all.length > first ? `<button type="button" class="mr" data-k="${k}" aria-expanded="${!!full[k]}">${full[k] ? '접기' : `${F.name} ${all.length - first}개 더 보기`}</button>` : '') + '</section>';
-    }).join('') + (concept.size ? `<p class="mt">2022 개정 교육과정의 물리 개념 ${concept.size}개 가운데 ${labs.length}개를 실험으로 만들었어요. 과목을 고르면 준비 중인 개념까지 볼 수 있어요.</p>` : '');
+    }).join('') + (subjects ? `<p class="mt">${covered(subjects.flatMap(s => s.areas), '2022 개정 성취기준')} 과목을 고르면 앞으로 만들 실험까지 볼 수 있어요.</p>` : '');
   }
 
-  /* 준비 중인 개념: 이름 대신 질문을 앞에 보여 준다 */
-  const ask = c => `<li><p>${esc(c.question)}</p><small>${esc(short(c.concept))}</small>${formula[c.id] ? `<a href="formulas/#f=${formula[c.id]}" aria-label="${esc(short(c.concept))} 공식 보기">공식 보기</a>` : ''}</li>`;
+  /* 성취기준 가운데 실험이 있는 것의 수 */
+  function covered(areas, name) {
+    const U = areas.flatMap(a => a.units), k = U.filter(u => u.labs.length).length;
+    return k === U.length ? `${name} ${U.length}개에 모두 실험이 있어요.` : `${name} ${U.length}개 가운데 ${k}개에 실험이 있어요.`;
+  }
+
+  /* 만들 실험: 이름 대신 질문을 앞에 보여 준다 */
+  const ask = x => `<li><p>${esc(x.ask)}</p><small>${esc(x.name)}</small>${x.formulas.length ? `<a href="formulas/#f=${x.formulas[0]}" aria-label="${esc(x.name)} 공식 보기">공식 보기</a>` : ''}</li>`;
+  const std = u => `<h4><small>${esc(u.std)}</small>${esc(u.name)}</h4>`;
 
   /* 과목 하나: 영역마다 노선 하나, 성취기준마다 작은 이름표 */
   function bySubject(s, D) {
-    const n = per(), G = s.id === 'G', own = c => home.get(c).s === s;
-    const reused = s.areas.flatMap(a => a.units.flatMap(u => u.cs)).filter(c => lab.has(c) && !own(c)).length;
-    const intro = !G ? '' : `<p class="mt top">앞 과목에서 만든 실험 ${reused}개를 이어서 쓰고, 새로 배우는 개념을 더했어요. 새 개념은 실험을 만드는 동안 공식이 나오는 과정부터 볼 수 있어요.</p>`;
-    return intro + s.areas.map(a => {
-      const F = field[a.f], have = a.units.map(u => [u, u.cs.filter(c => lab.has(c)).map(c => lab.get(c))]).filter(u => u[1].length);
-      const soon = a.units.map(u => [u, u.cs.filter(c => !lab.has(c))]).filter(u => u[1].length), nh = have.reduce((v, u) => v + u[1].length, 0), ns = soon.reduce((v, u) => v + u[1].length, 0);
-      const also = [...new Set(a.units.flatMap(u => u.also))].filter(c => lab.has(c) && !a.units.some(u => u.cs.includes(c)));
+    const n = per(), G = s.id === 'G', own = new Set(s.areas.flatMap(a => a.units.flatMap(u => u.labs)));
+    const intro = G ? `앞 과목에서 만든 실험 ${own.size}개를 이어서 써요. 새로 배우는 내용은 실험을 만드는 동안 공식이 나오는 과정부터 볼 수 있어요.` : `${covered(s.areas, `${s.name} 성취기준`)}${s.areas.some(a => a.units.some(u => u.plan.length)) ? ' 앞으로 만들 실험은 영역마다 아래에 적어 두었어요.' : ''}`;
+    return `<p class="mt top">${intro}</p>` + s.areas.map(a => {
+      const F = field[a.f], have = a.units.filter(u => u.labs.length), soon = a.units.filter(u => u.plan.length);
+      const nh = have.reduce((v, u) => v + u.labs.length, 0), ns = soon.reduce((v, u) => v + u.plan.length, 0);
+      const also = [...new Set(a.units.flatMap(u => u.also))].filter(c => !a.units.some(u => u.labs.includes(c)));
       return `<section class="rw" id="${a.id}" style="${paint(F.c)}"><h3>${esc(a.name)} <small>${nh ? `실험 ${nh}` : '실험을 만들고 있어요'}</small></h3>`
-        + (have.length ? `<div class="gs">${have.map(([u, L]) => { const k = Math.min(L.length, n); return `<section style="width:${100 * k / n}%"><h4>${esc(u.name)}</h4><ol style="--n:${k}">${L.map(x => card(x, D)).join('')}</ol></section>`; }).join('')}</div>` : '')
+        + (have.length ? `<div class="gs">${have.map(u => { const k = Math.min(u.labs.length, n); return `<section style="width:${100 * k / n}%">${std(u)}<ol style="--n:${k}">${u.labs.map(c => card(lab.get(c), D)).join('')}</ol></section>`; }).join('')}</div>` : '')
         + (also.length ? `<p class="as">함께 보면 좋은 실험 ${also.map(c => `<a href="${href(c)}">${esc(lab.get(c).name)}</a>`).join(' ')}</p>` : '')
-        + (soon.length ? `<details class="sn" data-k="${a.id}"${fold[a.id] ?? (G || !have.length) ? ' open' : ''}><summary>${G ? '새로 배우는 개념과 준비 중인 개념' : '준비 중인 개념'} ${ns}개</summary><div class="qs">${soon.map(([u, L]) => `<section><h4>${esc(u.name)}</h4><ul>${L.map(c => ask(concept.get(c))).join('')}</ul></section>`).join('')}</div></details>` : '') + '</section>';
+        + (soon.length ? `<details class="sn" data-k="${a.id}"${fold[a.id] ?? (G || !have.length || innerWidth >= 1000) ? ' open' : ''}><summary>만들 실험 ${ns}개</summary><div class="qs">${soon.map(u => `<section>${std(u)}<ul>${u.plan.map(ask).join('')}</ul></section>`).join('')}</div></details>` : '') + '</section>';
     }).join('');
   }
 
   /* 낱말로 찾기 */
   function byWord(q, D) {
-    const words = id => { const x = lab.get(id), c = concept.get(id), p = home.get(id); return norm([id, x && `${x.name} ${x.from} ${x.to} ${x.ask} ${field[x.f].name}`, c && `${c.concept} ${c.question}`, p && `${p.s.name} ${p.a.name} ${p.u.name} ${p.u.std}`].join(' ')); };
-    const ids = [...new Set([...labs.map(x => x.id), ...concept.keys()])].filter(id => words(id).includes(q)), have = ids.filter(id => lab.has(id)), soon = ids.filter(id => !lab.has(id));
-    if (!ids.length) return '<p class="mt">찾는 실험이 없어요. 다른 낱말로 찾아보세요.</p>';
-    return `<section class="rw loose" style="${paint(['#23303b', '#8b97a2', '#e4eaee', '#f4f7f9'])}"><h3>${have.length ? `실험 ${have.length}개를 찾았어요` : '아직 실험이 없는 개념이에요'}</h3>`
-      + (have.length ? `<ol style="--n:${per()}">${have.map(id => card(lab.get(id), D)).join('')}</ol>` : '')
-      + (soon.length ? `<details class="sn"${have.length > 3 ? '' : ' open'}><summary>준비 중인 개념 ${soon.length}개</summary><div class="qs one"><ul>${soon.map(id => ask(concept.get(id))).join('')}</ul></div></details>` : '') + '</section>';
+    const place = id => { const p = home.get(id); return p ? `${p.s.name} ${p.a.name} ${p.u.name} ${p.u.std} ${p.u.text || ''}` : ''; };
+    const words = x => norm(`${x.id} ${x.name} ${x.from || ''} ${x.to || ''} ${x.ask} ${x.f ? field[x.f].name : ''} ${place(x.id)}`);
+    const have = labs.filter(x => words(x).includes(q)), soon = [...plan.values()].filter(x => words(x).includes(q));
+    if (!have.length && !soon.length) return '<p class="mt">찾는 실험이 없어요. 다른 낱말로 찾아보세요.</p>';
+    return `<section class="rw loose" style="${paint(['#23303b', '#8b97a2', '#e4eaee', '#f4f7f9'])}"><h3>${have.length ? `실험 ${have.length}개를 찾았어요` : '아직 만들지 않은 실험이에요'}</h3>`
+      + (have.length ? `<ol style="--n:${per()}">${have.map(x => card(x, D)).join('')}</ol>` : '')
+      + (soon.length ? `<details class="sn"${have.length > 3 ? '' : ' open'}><summary>만들 실험 ${soon.length}개</summary><div class="qs one"><ul>${soon.map(ask).join('')}</ul></div></details>` : '') + '</section>';
   }
 
   let seen = null;
@@ -200,16 +203,16 @@
   }
   function choose(t) { tab = t; $('q').value = ''; list(); }
 
-  /* 개념의 자리: 과목 → 영역 → 성취기준. cs 는 보이는 개념(고급 물리학은 앞 과목에서 다시 쓰는 것까지) */
-  function place(T, old, adv, areas) {
-    for (const c of [...old.concepts, ...adv.concepts]) concept.set(c.id, c);
-    formula = {...formula, ...adv.formula};
-    const ok = L => (L || []).filter(c => concept.has(c));
-    subjects = T.subjects.map(s => ({...s, areas: s.areas.map(a => ({...a, f: areas[a.id] || 'mech', units: a.units.map(u => ({...u, own: ok(u.concepts), cs: ok([...u.concepts, ...(u.reuse || [])]), also: ok(u.also)}))}))}));
-    for (const s of subjects) for (const a of s.areas) for (const u of a.units) for (const c of u.own) home.set(c, {s, a, u});
-    /* 자리를 아직 정하지 않은 새 개념도 숨기지 않는다 */
-    const lost = [...concept.keys()].filter(c => !home.has(c)), s = subjects[0], a = s.areas[0];
-    if (lost.length) { const u = {name: '자리를 정하지 않은 개념', std: '', own: lost, cs: lost, also: []}; a.units.push(u); lost.forEach(c => home.set(c, {s, a, u})); }
+  /* 실험의 자리: 과목 → 영역 → 성취기준. labs 는 있는 실험, plan 은 만들 실험(고급 물리학의 이름과 질문은 concepts_advanced.json) */
+  function place(T, adv, areas) {
+    const more = new Map(adv.concepts.map(c => [c.id, {name: c.concept.split(':')[0], ask: c.question}]));
+    const ok = L => (L || []).filter(c => lab.has(c));
+    subjects = T.subjects.map(s => ({...s, areas: s.areas.map(a => ({...a, f: areas[a.id] || 'mech', units: a.units.map(u => ({...u, labs: ok(u.labs), also: ok(u.also),
+      plan: (u.plan || []).filter(x => !lab.has(x.id)).map(x => ({formulas: adv.formula[x.id] ? [adv.formula[x.id]] : [], ...more.get(x.id), ...x}))}))}))}));
+    for (const s of subjects) for (const a of s.areas) for (const u of a.units) {
+      for (const x of u.plan) { plan.set(x.id, x); home.set(x.id, {s, a, u}); }
+      for (const c of u.labs) if (!home.has(c)) home.set(c, {s, a, u});
+    }
   }
 
   /* 주소: #find 실험 찾기, #M 과목, #M2 과목의 영역 */
@@ -237,7 +240,7 @@
     Object.keys(TILE).forEach(tile);
     setWay();
     list();
-    const rest = Promise.all(['concepts_2022', 'physics_concepts', 'concepts_advanced'].map(get)).then(([T, old, adv]) => { place(T, old, adv, d.areas); list(); });
+    const rest = Promise.all(['concepts_2022', 'concepts_advanced'].map(get)).then(([T, adv]) => { place(T, adv, d.areas); list(); });
 
     /* 실험을 보고 돌아오면 보던 자리로 */
     if ('scrollRestoration' in history) history.scrollRestoration = 'manual';
