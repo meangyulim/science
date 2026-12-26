@@ -125,6 +125,8 @@ for n, x in enumerate(labs):
     if os.path.exists(os.path.join(folder(x['id']), f"{x['id']}-scene.js")):
         save(index, page(x, nxt))
         new += 1
+    elif not os.path.exists(index):
+        print('아직 장면이 없음', x['id'])
     else:
         s = open(index, encoding='utf-8').read()
         if '<!-- topbar -->' in s:

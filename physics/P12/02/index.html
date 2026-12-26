@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>힘과 가속도 · 물리 실험실</title>
+<meta name="description" content="같은 힘으로 밀어도 무거운 수레는 왜 천천히 빨라질까?">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;600;700&display=swap">
+<link rel="stylesheet" href="../../kit/flow.css">
+</head>
+<body>
+<!-- physics/tools/build_index.py 가 만든 파일. 이름과 차례는 data/labs.json, 내용은 P12-02-scene.js 에서 고친다 -->
+<main id="lab"><h1>힘과 가속도</h1><p>같은 힘으로 밀어도 무거운 수레는 왜 천천히 빨라질까?</p></main>
+<script src="../../kit/flow.js"></script>
+<script src="P12-02-model.js"></script>
+<script src="P12-02-scene.js"></script>
+<script>
+Flow.page({
+  id: "P12-02",
+  name: "힘과 가속도",
+  next: {"href": "../../P13/01/", "name": "작용 반작용과 분리"},
+  more: [
+    {"href": "../../formulas/#f=I1.newton2", "name": "가속도 법칙 (뉴턴 제2법칙)"},
+    {"href": "../../formulas/#f=I1.sysacc", "name": "한 덩어리로 보기: 연결된 물체의 가속도"}
+  ]
+});
+</script>
+</body>
+</html>

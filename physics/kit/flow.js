@@ -536,7 +536,7 @@
     const fill = (e, t) => {
       if (e.dataset.t === t) return;
       e.dataset.t = t;
-      e.innerHTML = raise(t).replace(/(\d) × (?=\d)/g, '$1\u00a0×\u00a0');
+      e.innerHTML = raise(t).replace(/(\d) ([×÷+−]) (?=\d)/g, '$1\u00a0$2\u00a0');
     };
     let k = 0, i = 0, j = 0, P, m, paint, line, st = null, done = false, say = ['', ''], hint = '', wait = 0;
 

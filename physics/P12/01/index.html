@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>등가속도 운동 · 물리 실험실</title>
+<meta name="description" content="속력이 고르게 늘면 간 거리는 왜 점점 더 크게 늘까?">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;600;700&display=swap">
+<link rel="stylesheet" href="../../kit/flow.css">
+</head>
+<body>
+<!-- physics/tools/build_index.py 가 만든 파일. 이름과 차례는 data/labs.json, 내용은 P12-01-scene.js 에서 고친다 -->
+<main id="lab"><h1>등가속도 운동</h1><p>속력이 고르게 늘면 간 거리는 왜 점점 더 크게 늘까?</p></main>
+<script src="../../kit/flow.js"></script>
+<script src="P12-01-model.js"></script>
+<script src="P12-01-scene.js"></script>
+<script>
+Flow.page({
+  id: "P12-01",
+  name: "등가속도 운동",
+  next: {"href": "../02/", "name": "힘과 가속도"},
+  more: [
+    {"href": "../../formulas/#f=I1.vbar", "name": "평균속도법"},
+    {"href": "../../formulas/#f=I1.st", "name": "등가속도: 거리 식"}
+  ]
+});
+</script>
+</body>
+</html>
