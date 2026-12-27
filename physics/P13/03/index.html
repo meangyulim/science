@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>충격량과 안전장치 · 물리 실험실</title>
+<meta name="description" content="에어백은 어떻게 사람을 덜 다치게 할까?">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;600;700&display=swap">
+<link rel="stylesheet" href="../../kit/flow.css">
+</head>
+<body>
+<!-- physics/tools/build_index.py 가 만든 파일. 이름과 차례는 data/labs.json, 내용은 P13-03-scene.js 에서 고친다 -->
+<main id="lab"><h1>충격량과 안전장치</h1><p>에어백은 어떻게 사람을 덜 다치게 할까?</p></main>
+<script src="../../kit/flow.js"></script>
+<script src="P13-03-model.js"></script>
+<script src="P13-03-scene.js"></script>
+<script>
+Flow.page({
+  id: "P13-03",
+  name: "충격량과 안전장치",
+  next: {"href": "../../A1/05/", "name": "운동의 벡터"},
+  more: [
+    {"href": "../../formulas/#f=I1.impulse", "name": "충격량과 운동량 변화"},
+    {"href": "../../formulas/#f=I1.avgF", "name": "평균 힘과 충격 완화"}
+  ]
+});
+</script>
+</body>
+</html>
