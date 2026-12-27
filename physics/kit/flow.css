@@ -202,6 +202,7 @@ input[type=range]:focus-visible::-moz-range-thumb{outline:3px solid var(--ink);o
   .n.mid{grid-template-columns:auto minmax(0,1fr);column-gap:18px}
   .mid .mg{height:92px}
   .sw button{padding:0 11px;font-size:15px}
+  .sw.lg button{padding:0 6px;min-width:36px}
   .nx{min-width:180px;padding:0 18px}
 }
 @media (prefers-reduced-motion:reduce){
@@ -211,4 +212,5 @@ input[type=range]:focus-visible::-moz-range-thumb{outline:3px solid var(--ink);o
 /* 가장 좁은 폰: 오른쪽 노선의 긴 단추가 화면을 넘지 않게 */
 @media (max-width:379px){
   .sw button{padding:0 7px}
+  .sw.lg button{padding:0 3px;min-width:30px}
 }

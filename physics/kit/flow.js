@@ -355,7 +355,7 @@
       let ip = null, mg = null, eq = null;
       const use = x => { if (o.touch) o.touch(id); m.set({[id]: x}, id); };
       if (n.opts) {
-        const w = el('div', {class: 'sw', role: 'group', 'aria-labelledby': `${pre}-${id}-t`});
+        const w = el('div', {class: n.opts.length > 2 && n.opts.join('').length > 6 ? 'sw lg' : 'sw', role: 'group', 'aria-labelledby': `${pre}-${id}-t`});
         n.opts.forEach((t, i) => {
           const k = el('button', {type: 'button'}, t);
           k.onclick = () => use(i);

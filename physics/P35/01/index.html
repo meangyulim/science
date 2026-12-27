@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>에너지띠와 전기 전도 · 물리 실험실</title>
+<meta name="description" content="금속에는 전류가 흐르는데 유리에는 왜 안 흐를까?">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;600;700&display=swap">
+<link rel="stylesheet" href="../../kit/flow.css">
+</head>
+<body>
+<!-- physics/tools/build_index.py 가 만든 파일. 이름과 차례는 data/labs.json, 내용은 P35-01-scene.js 에서 고친다 -->
+<main id="lab"><h1>에너지띠와 전기 전도</h1><p>금속에는 전류가 흐르는데 유리에는 왜 안 흐를까?</p></main>
+<script src="../../kit/flow.js"></script>
+<script src="P35-01-model.js"></script>
+<script src="P35-01-scene.js"></script>
+<script>
+Flow.page({
+  id: "P35-01",
+  name: "에너지띠와 전기 전도",
+  next: {"href": "../02/", "name": "p-n 접합 다이오드"},
+  more: [
+    {"href": "../../formulas/#f=II1.band", "name": "고체의 에너지띠"},
+    {"href": "../../formulas/#f=II1.conduct", "name": "전기 전도도"}
+  ]
+});
+</script>
+</body>
+</html>
