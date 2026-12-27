@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>우주선의 발사 · 물리 실험실</title>
+<meta name="description" content="밀어낼 공기도 없는 우주에서 로켓은 어떻게 빨라질까?">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;600;700&display=swap">
+<link rel="stylesheet" href="../../kit/flow.css">
+</head>
+<body>
+<!-- physics/tools/build_index.py 가 만든 파일. 이름과 차례는 data/labs.json, 내용은 M15-02-scene.js 에서 고친다 -->
+<main id="lab"><h1>우주선의 발사</h1><p>밀어낼 공기도 없는 우주에서 로켓은 어떻게 빨라질까?</p></main>
+<script src="../../kit/flow.js"></script>
+<script src="M15-02-model.js"></script>
+<script src="M15-02-scene.js"></script>
+<script>
+Flow.page({
+  id: "M15-02",
+  name: "우주선의 발사",
+  next: {"href": "../../A1/14/", "name": "단진동과 단진자"},
+  more: [
+    {"href": "../../formulas/#f=I1.pcons", "name": "운동량 보존 법칙"}
+  ]
+});
+</script>
+</body>
+</html>

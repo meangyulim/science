@@ -162,7 +162,7 @@ input[type=range]:focus-visible::-moz-range-thumb{outline:3px solid var(--ink);o
   .op button.do{box-shadow:none}
   .nav{position:fixed;left:0;right:0;bottom:0;z-index:5;margin:0;background:#fff;border-top:1px solid var(--line);
     padding:10px calc(var(--pad) + var(--sr)) calc(10px + var(--sb)) calc(var(--pad) + var(--sl));flex-direction:row-reverse}
-  .nav .pl{margin-right:auto}
+  .nav .pl{margin-right:auto;flex:none;white-space:nowrap}
   .nx{flex:0 1 auto;min-width:220px}
   .cv{position:sticky;top:0;min-height:0;height:clamp(236px,58vw,430px);z-index:2}
   .ch{grid-template-columns:1fr 1fr;grid-template-rows:none;column-gap:14px;row-gap:26px;padding-top:24px;padding-bottom:28px}
@@ -180,6 +180,15 @@ input[type=range]:focus-visible::-moz-range-thumb{outline:3px solid var(--ink);o
   .mg{max-width:none;height:62px}
   .mid .mg{max-width:none;height:118px}
   .in .if{max-width:none}
+}
+@media (min-width:700px) and (max-width:999px){
+  .many .bar{gap:8px}
+  .many .bar strong{font-size:15px}
+  .many .pt button{padding:0 11px}
+  .many .bk{margin-right:-5px}
+  .many .sp{gap:0;margin-right:-6px;flex:none}
+  .many .sp button{padding:0 6px}
+  .many .sp button::after{left:6px;right:6px}
 }
 @media (max-width:699px){
   .vl{flex-wrap:wrap}

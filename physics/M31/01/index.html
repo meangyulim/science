@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>용수철 진자 · 물리 실험실</title>
+<meta name="description" content="용수철에 매단 추는 어디에서 가속도가 가장 클까?">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;600;700&display=swap">
+<link rel="stylesheet" href="../../kit/flow.css">
+</head>
+<body>
+<!-- physics/tools/build_index.py 가 만든 파일. 이름과 차례는 data/labs.json, 내용은 M31-01-scene.js 에서 고친다 -->
+<main id="lab"><h1>용수철 진자</h1><p>용수철에 매단 추는 어디에서 가속도가 가장 클까?</p></main>
+<script src="../../kit/flow.js"></script>
+<script src="M31-01-model.js"></script>
+<script src="M31-01-scene.js"></script>
+<script>
+Flow.page({
+  id: "M31-01",
+  name: "용수철 진자",
+  next: {"href": "../../A1/15/", "name": "관성력"},
+  more: [
+    {"href": "../../formulas/#f=A1.shmT", "name": "용수철 진자의 주기"},
+    {"href": "../../formulas/#f=M31.shmA", "name": "단진동의 가속도와 변위"}
+  ]
+});
+</script>
+</body>
+</html>
