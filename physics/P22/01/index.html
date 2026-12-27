@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>저항의 연결과 소비 전력 · 물리 실험실</title>
+<meta name="description" content="전구를 하나 더 달면 왜 어두워질 때도 있고 그대로일 때도 있을까?">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;600;700&display=swap">
+<link rel="stylesheet" href="../../kit/flow.css">
+</head>
+<body>
+<!-- physics/tools/build_index.py 가 만든 파일. 이름과 차례는 data/labs.json, 내용은 P22-01-scene.js 에서 고친다 -->
+<main id="lab"><h1>저항의 연결과 소비 전력</h1><p>전구를 하나 더 달면 왜 어두워질 때도 있고 그대로일 때도 있을까?</p></main>
+<script src="../../kit/flow.js"></script>
+<script src="P22-01-model.js"></script>
+<script src="P22-01-scene.js"></script>
+<script>
+Flow.page({
+  id: "P22-01",
+  name: "저항의 연결과 소비 전력",
+  next: {"href": "../../P23/01/", "name": "축전기의 에너지 저장"},
+  more: [
+    {"href": "../../formulas/#f=B2.Rcomb", "name": "저항의 직렬·병렬 연결"},
+    {"href": "../../formulas/#f=B2.power", "name": "전력과 전기 에너지"}
+  ]
+});
+</script>
+</body>
+</html>
