@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>확률 파동 · 물리 실험실</title>
+<meta name="description" content="전자를 하나씩 보내도 왜 줄무늬가 생길까?">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;600;700&display=swap">
+<link rel="stylesheet" href="../../kit/flow.css">
+</head>
+<body>
+<!-- physics/tools/build_index.py 가 만든 파일. 이름과 차례는 data/labs.json, 내용은 E31-01-scene.js 에서 고친다 -->
+<main id="lab"><h1>확률 파동</h1><p>전자를 하나씩 보내도 왜 줄무늬가 생길까?</p></main>
+<script src="../../kit/flow.js"></script>
+<script src="E31-01-model.js"></script>
+<script src="E31-01-scene.js"></script>
+<script>
+Flow.page({
+  id: "E31-01",
+  name: "확률 파동",
+  next: {"href": "../../III2/09/", "name": "전자 현미경"},
+  more: [
+    {"href": "../../formulas/#f=E31.prob", "name": "파동의 세기와 발견될 확률"},
+    {"href": "../../formulas/#f=E31.eslit", "name": "전자의 이중 슬릿 무늬 간격"}
+  ]
+});
+</script>
+</body>
+</html>

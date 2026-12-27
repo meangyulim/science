@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>망원경과 현미경 · 물리 실험실</title>
+<meta name="description" content="렌즈 두 개를 겹치면 왜 멀리 있는 것이 크게 보일까?">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;600;700&display=swap">
+<link rel="stylesheet" href="../../kit/flow.css">
+</head>
+<body>
+<!-- physics/tools/build_index.py 가 만든 파일. 이름과 차례는 data/labs.json, 내용은 E22-01-scene.js 에서 고친다 -->
+<main id="lab"><h1>망원경과 현미경</h1><p>렌즈 두 개를 겹치면 왜 멀리 있는 것이 크게 보일까?</p></main>
+<script src="../../kit/flow.js"></script>
+<script src="../../kit/photon.js"></script>
+<script src="E22-01-model.js"></script>
+<script src="E22-01-scene.js"></script>
+<script>
+Flow.page({
+  id: "E22-01",
+  name: "망원경과 현미경",
+  next: {"href": "../02/", "name": "거울과 수차"},
+  more: [
+    {"href": "../../formulas/#f=C1.rays", "name": "얇은 볼록 렌즈의 광선 규칙"}
+  ]
+});
+</script>
+</body>
+</html>
