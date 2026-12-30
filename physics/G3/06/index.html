@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>원형 구멍과 분해능 · 물리 실험실</title>
+<meta name="description" content="먼 자동차의 두 전조등은 왜 하나로 보일까?">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;600;700&display=swap">
+<link rel="stylesheet" href="../../kit/flow.css">
+</head>
+<body>
+<!-- physics/tools/build_index.py 가 만든 파일. 이름과 차례는 data/labs.json, 내용은 G3-06-scene.js 에서 고친다 -->
+<main id="lab"><h1>원형 구멍과 분해능</h1><p>먼 자동차의 두 전조등은 왜 하나로 보일까?</p></main>
+<script src="../../kit/flow.js"></script>
+<script src="../../kit/photon.js"></script>
+<script src="G3-06-model.js"></script>
+<script src="G3-06-scene.js"></script>
+<script>
+Flow.page({
+  id: "G3-06",
+  name: "원형 구멍과 분해능",
+  next: {"href": "../07/", "name": "말뤼스 법칙"},
+  more: [
+    {"href": "../../formulas/#f=X42.rayleigh", "name": "레일리 분해능"}
+  ]
+});
+</script>
+</body>
+</html>

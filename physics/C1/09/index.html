@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>두 번 맺히는 상 · 물리 실험실</title>
+<meta name="description" content="렌즈만 옮겼는데 왜 또렷한 상이 두 번 생길까?">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;600;700&display=swap">
+<link rel="stylesheet" href="../../kit/flow.css">
+</head>
+<body>
+<!-- physics/tools/build_index.py 가 만든 파일. 이름과 차례는 data/labs.json, 내용은 C1-09-scene.js 에서 고친다 -->
+<main id="lab"><h1>두 번 맺히는 상</h1><p>렌즈만 옮겼는데 왜 또렷한 상이 두 번 생길까?</p></main>
+<script src="../../kit/flow.js"></script>
+<script src="../../kit/photon.js"></script>
+<script src="C1-09-model.js"></script>
+<script src="C1-09-scene.js"></script>
+<script>
+Flow.page({
+  id: "C1-09",
+  name: "두 번 맺히는 상",
+  next: {"href": "../../G3/02/", "name": "이중 슬릿 무늬의 밝기"},
+  more: [
+    {"href": "../../formulas/#f=X43.combo", "name": "두 렌즈의 조합"},
+    {"href": "../../formulas/#f=C1.twoPos", "name": "두 위치에서 맺히는 상"}
+  ]
+});
+</script>
+</body>
+</html>
