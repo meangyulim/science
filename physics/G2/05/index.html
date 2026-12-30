@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>정전기 차폐 · 물리 실험실</title>
+<meta name="description" content="번개가 쳐도 자동차 안은 왜 안전할까?">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;600;700&display=swap">
+<link rel="stylesheet" href="../../kit/flow.css">
+</head>
+<body>
+<!-- physics/tools/build_index.py 가 만든 파일. 이름과 차례는 data/labs.json, 내용은 G2-05-scene.js 에서 고친다 -->
+<main id="lab"><h1>정전기 차폐</h1><p>번개가 쳐도 자동차 안은 왜 안전할까?</p></main>
+<script src="../../kit/flow.js"></script>
+<script src="G2-05-model.js"></script>
+<script src="G2-05-scene.js"></script>
+<script>
+Flow.page({
+  id: "G2-05",
+  name: "정전기 차폐",
+  next: {"href": "../../B1/12/", "name": "축전기의 연결"},
+  more: [
+    {"href": "../../formulas/#f=X21.gauss", "name": "가우스 법칙"}
+  ]
+});
+</script>
+</body>
+</html>

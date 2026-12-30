@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>축전기의 연결 · 물리 실험실</title>
+<meta name="description" content="축전기 둘을 이으면 전하는 어떻게 나뉠까?">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;600;700&display=swap">
+<link rel="stylesheet" href="../../kit/flow.css">
+</head>
+<body>
+<!-- physics/tools/build_index.py 가 만든 파일. 이름과 차례는 data/labs.json, 내용은 B1-12-scene.js 에서 고친다 -->
+<main id="lab"><h1>축전기의 연결</h1><p>축전기 둘을 이으면 전하는 어떻게 나뉠까?</p></main>
+<script src="../../kit/flow.js"></script>
+<script src="B1-12-model.js"></script>
+<script src="B1-12-scene.js"></script>
+<script>
+Flow.page({
+  id: "B1-12",
+  name: "축전기의 연결",
+  next: {"href": "../../G2/06/", "name": "유전체와 전기 용량"},
+  more: [
+    {"href": "../../formulas/#f=B1.capComb", "name": "축전기의 연결"},
+    {"href": "../../formulas/#f=B1.share", "name": "축전기의 전하 재분배"}
+  ]
+});
+</script>
+</body>
+</html>
