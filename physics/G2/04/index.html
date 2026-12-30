@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>전기 쌍극자 · 물리 실험실</title>
+<meta name="description" content="전자레인지는 어떻게 물 분자를 흔들까?">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;600;700&display=swap">
+<link rel="stylesheet" href="../../kit/flow.css">
+</head>
+<body>
+<!-- physics/tools/build_index.py 가 만든 파일. 이름과 차례는 data/labs.json, 내용은 G2-04-scene.js 에서 고친다 -->
+<main id="lab"><h1>전기 쌍극자</h1><p>전자레인지는 어떻게 물 분자를 흔들까?</p></main>
+<script src="../../kit/flow.js"></script>
+<script src="G2-04-model.js"></script>
+<script src="G2-04-scene.js"></script>
+<script>
+Flow.page({
+  id: "G2-04",
+  name: "전기 쌍극자",
+  next: {"href": "../05/", "name": "정전기 차폐"},
+  more: [
+    {"href": "../../formulas/#f=X21.dipole", "name": "전기 쌍극자의 전위"},
+    {"href": "../../formulas/#f=X21.dipT", "name": "전기장 속의 쌍극자"}
+  ]
+});
+</script>
+</body>
+</html>

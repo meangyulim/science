@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>유전체와 전기 용량 · 물리 실험실</title>
+<meta name="description" content="전기가 안 통하는 것을 끼웠는데 왜 더 많이 저장될까?">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;600;700&display=swap">
+<link rel="stylesheet" href="../../kit/flow.css">
+</head>
+<body>
+<!-- physics/tools/build_index.py 가 만든 파일. 이름과 차례는 data/labs.json, 내용은 G2-06-scene.js 에서 고친다 -->
+<main id="lab"><h1>유전체와 전기 용량</h1><p>전기가 안 통하는 것을 끼웠는데 왜 더 많이 저장될까?</p></main>
+<script src="../../kit/flow.js"></script>
+<script src="G2-06-model.js"></script>
+<script src="G2-06-scene.js"></script>
+<script>
+Flow.page({
+  id: "G2-06",
+  name: "유전체와 전기 용량",
+  next: {"href": "../07/", "name": "비오–사바르 법칙"},
+  more: [
+    {"href": "../../formulas/#f=B1.capComb", "name": "축전기의 연결"},
+    {"href": "../../formulas/#f=X22.dfield", "name": "유전체의 가우스 법칙"}
+  ]
+});
+</script>
+</body>
+</html>

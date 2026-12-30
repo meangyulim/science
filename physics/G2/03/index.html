@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>전위와 전기장 · 물리 실험실</title>
+<meta name="description" content="전위만 알면 전기장도 알 수 있을까?">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;600;700&display=swap">
+<link rel="stylesheet" href="../../kit/flow.css">
+</head>
+<body>
+<!-- physics/tools/build_index.py 가 만든 파일. 이름과 차례는 data/labs.json, 내용은 G2-03-scene.js 에서 고친다 -->
+<main id="lab"><h1>전위와 전기장</h1><p>전위만 알면 전기장도 알 수 있을까?</p></main>
+<script src="../../kit/flow.js"></script>
+<script src="G2-03-model.js"></script>
+<script src="G2-03-scene.js"></script>
+<script>
+Flow.page({
+  id: "G2-03",
+  name: "전위와 전기장",
+  next: {"href": "../04/", "name": "전기 쌍극자"},
+  more: [
+    {"href": "../../formulas/#f=E11.equip", "name": "등전위면과 전기장"},
+    {"href": "../../formulas/#f=X21.gradV", "name": "전기 퍼텐셜"},
+    {"href": "../../formulas/#f=X21.potpt", "name": "점전하 · 전하 분포의 전위"}
+  ]
+});
+</script>
+</body>
+</html>
