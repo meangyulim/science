@@ -147,9 +147,10 @@
       const all = labs.filter(x => x.f === k), open = full[k] || all.length <= first, L = open ? all : all.slice(0, first);
       return `<section class="rw" style="${paint(F.c)}" aria-label="${F.name}"><h3>${F.name} <small>${all.length}</small></h3><ol style="--n:${n}"${open ? '' : ' class="go-on"'}>${L.map(x => card(x, D)).join('')}</ol>`
         + (all.length > first ? `<button type="button" class="mr" data-k="${k}" aria-expanded="${!!full[k]}">${full[k] ? '접기' : `${F.name} ${all.length - first}개 더 보기`}</button>` : '') + '</section>';
-    }).join('') + (subjects ? `<p class="mt">${covered(subjects.flatMap(s => s.areas), '2022 개정 성취기준')} 과목을 고르면 앞으로 만들 실험까지 볼 수 있어요.</p>` : '');
+    }).join('') + (subjects ? `<p class="mt">${covered(subjects.flatMap(s => s.areas), '2022 개정 성취기준')} ${subjects.some(s => s.areas.some(hasPlan)) ? '과목을 고르면 앞으로 만들 실험까지 볼 수 있어요.' : '과목을 고르면 성취기준마다 모아 볼 수 있어요.'}</p>` : '');
   }
 
+  const hasPlan = a => a.units.some(u => u.plan.length);
   /* 성취기준 가운데 실험이 있는 것의 수 */
   function covered(areas, name) {
     const U = areas.flatMap(a => a.units), k = U.filter(u => u.labs.length).length;
@@ -162,8 +163,8 @@
 
   /* 과목 하나: 영역마다 노선 하나, 성취기준마다 작은 이름표 */
   function bySubject(s, D) {
-    const n = per(), G = s.id === 'G', own = new Set(s.areas.flatMap(a => a.units.flatMap(u => u.labs)));
-    const intro = G ? `앞 과목에서 만든 실험 ${own.size}개를 이어서 써요. 새로 배우는 내용은 실험을 만드는 동안 공식이 나오는 과정부터 볼 수 있어요.` : `${covered(s.areas, `${s.name} 성취기준`)}${s.areas.some(a => a.units.some(u => u.plan.length)) ? ' 앞으로 만들 실험은 영역마다 아래에 적어 두었어요.' : ''}`;
+    const n = per(), G = s.id === 'G', L = s.areas.flatMap(a => a.units.flatMap(u => u.labs)), old = L.filter(c => home.get(c).s !== s).length;
+    const intro = (G ? `새 실험 ${L.length - old}개와 앞 과목에서 이어서 쓰는 실험 ${old}개가 있어요.` : covered(s.areas, `${s.name} 성취기준`)) + (s.areas.some(hasPlan) ? ' 앞으로 만들 실험은 영역마다 아래에 적어 두었어요.' : '');
     return `<p class="mt top">${intro}</p>` + s.areas.map(a => {
       const F = field[a.f], have = a.units.filter(u => u.labs.length), soon = a.units.filter(u => u.plan.length);
       const nh = have.reduce((v, u) => v + u.labs.length, 0), ns = soon.reduce((v, u) => v + u.plan.length, 0);
