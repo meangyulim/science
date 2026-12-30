@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>회절격자 · 물리 실험실</title>
+<meta name="description" content="슬릿을 늘리면 왜 무늬가 가늘어질까?">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;600;700&display=swap">
+<link rel="stylesheet" href="../../kit/flow.css">
+</head>
+<body>
+<!-- physics/tools/build_index.py 가 만든 파일. 이름과 차례는 data/labs.json, 내용은 G3-05-scene.js 에서 고친다 -->
+<main id="lab"><h1>회절격자</h1><p>슬릿을 늘리면 왜 무늬가 가늘어질까?</p></main>
+<script src="../../kit/flow.js"></script>
+<script src="../../kit/photon.js"></script>
+<script src="G3-05-model.js"></script>
+<script src="G3-05-scene.js"></script>
+<script>
+Flow.page({
+  id: "G3-05",
+  name: "회절격자",
+  next: {"href": "../06/", "name": "원형 구멍과 분해능"},
+  more: [
+    {"href": "../../formulas/#f=X42.nslit", "name": "회절격자와 다중 슬릿"}
+  ]
+});
+</script>
+</body>
+</html>

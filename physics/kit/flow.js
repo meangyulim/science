@@ -173,7 +173,7 @@
   };
   /* 10⁻¹⁵ 같은 지수와 V₀ 같은 아래 숫자는 글꼴마다 크기가 달라서 위·아래 첨자로 바꾼다. m/s² 은 그대로 둔다.
      sin 60° 와 30°로, 6 m 는 줄 끝에서 갈라지지 않게 붙인다. 막대가 움직이는 사이에 나오는 긴 소수는 줄인다 */
-  const raise = t => roots(t.replace(/\d+\.\d{6,}/g, v => `${+(+v).toFixed(v < 1 ? 2 : 1)}`)).replace(/\b(sin|cos|tan) (?=[\dθ<])/g, '$1\u00a0').replace(/°(?=[가-힣])/g, '°\u2060').replace(/[⁰¹²³⁴-⁹⁻⁺]*[⁰⁴-⁹⁻⁺][⁰¹²³⁴-⁹⁻⁺]*/g, q => `<sup>${[...q].map(c => '0123456789−+'['⁰¹²³⁴⁵⁶⁷⁸⁹⁻⁺'.indexOf(c)]).join('')}</sup>`)
+  const raise = t => roots(t.replace(/\d+\.\d{6,}/g, v => `${+(+v).toFixed(v < 1 ? 2 : 1)}`)).replace(/\b(sin|cos|tan) (?=[\dθ<])/g, '$1\u00a0').replace(/[°%](?=[가-힣])/g, '$&\u2060').replace(/[⁰¹²³⁴-⁹⁻⁺ⁿ]*[⁰⁴-⁹⁻⁺ⁿ][⁰¹²³⁴-⁹⁻⁺ⁿ]*/g, q => `<sup>${[...q].map(c => '0123456789−+n'['⁰¹²³⁴⁵⁶⁷⁸⁹⁻⁺ⁿ'.indexOf(c)]).join('')}</sup>`)
     .replace(/[₀-₉]+/g, q => `<sub>${[...q].map(c => '₀₁₂₃₄₅₆₇₈₉'.indexOf(c)).join('')}</sub>`)
     .replace(/([\d⁰¹²³⁴-⁹]|<\/sup>) (?=(?:[pnμµmkMG]?(?:m|g|s|eV|J|V|A|W|T|N|Ω|C|F|H|Hz|L|Pa)|cm|초|K|°C|AU)(?![A-Za-z]))/g, '$1\u00a0').replace(/\(g = (?=\d)/g, '(g\u00a0=\u00a0');
 
@@ -709,7 +709,7 @@
       const e = min(.05, (n - last) / 1000 || 0);
       last = n;
       m.tick(e);
-      if (st.need && !done && st.need(m)) {
+      if (st.need && !done && !m.tw && st.need(m)) { // 건너오는 도중의 값으로 저절로 풀리지 않게, 움직임이 끝난 뒤에만 본다
         done = true;
         say = [st.a.h, st.a.p];
         m.ui = {...st.a.ui};
