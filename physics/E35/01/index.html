@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>별의 핵융합 · 물리 실험실</title>
+<meta name="description" content="별은 무엇을 태워서 빛날까?">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;600;700&display=swap">
+<link rel="stylesheet" href="../../kit/flow.css">
+</head>
+<body>
+<!-- physics/tools/build_index.py 가 만든 파일. 이름과 차례는 data/labs.json, 내용은 E35-01-scene.js 에서 고친다 -->
+<main id="lab"><h1>별의 핵융합</h1><p>별은 무엇을 태워서 빛날까?</p></main>
+<script src="../../kit/flow.js"></script>
+<script src="../../kit/photon.js"></script>
+<script src="E35-01-model.js"></script>
+<script src="E35-01-scene.js"></script>
+<script>
+Flow.page({
+  id: "E35-01",
+  name: "별의 핵융합",
+  next: {"href": "../02/", "name": "별빛의 스펙트럼"},
+  more: [
+    {"href": "../../formulas/#f=I3.massE", "name": "질량–에너지 동등성"},
+    {"href": "../../formulas/#f=I3.sun", "name": "태양의 수소 핵융합"}
+  ]
+});
+</script>
+</body>
+</html>
