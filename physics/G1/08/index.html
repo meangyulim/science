@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>구르는 운동 · 물리 실험실</title>
+<meta name="description" content="공, 원판, 고리를 함께 굴리면 무엇이 먼저 내려올까?">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;600;700&display=swap">
+<link rel="stylesheet" href="../../kit/flow.css">
+</head>
+<body>
+<!-- physics/tools/build_index.py 가 만든 파일. 이름과 차례는 data/labs.json, 내용은 G1-08-scene.js 에서 고친다 -->
+<main id="lab"><h1>구르는 운동</h1><p>공, 원판, 고리를 함께 굴리면 무엇이 먼저 내려올까?</p></main>
+<script src="../../kit/flow.js"></script>
+<script src="G1-08-model.js"></script>
+<script src="G1-08-scene.js"></script>
+<script>
+Flow.page({
+  id: "G1-08",
+  name: "구르는 운동",
+  next: {"href": "../09/", "name": "각운동량 보존"},
+  more: [
+    {"href": "../../formulas/#f=X12.rotK", "name": "회전 운동 에너지"},
+    {"href": "../../formulas/#f=X12.roll", "name": "미끄러지지 않고 구르는 운동"}
+  ]
+});
+</script>
+</body>
+</html>

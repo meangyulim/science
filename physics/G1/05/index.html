@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>평면에서 일어나는 충돌 · 물리 실험실</title>
+<meta name="description" content="비스듬히 부딪힌 당구공 둘은 왜 직각으로 갈라질까?">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;600;700&display=swap">
+<link rel="stylesheet" href="../../kit/flow.css">
+</head>
+<body>
+<!-- physics/tools/build_index.py 가 만든 파일. 이름과 차례는 data/labs.json, 내용은 G1-05-scene.js 에서 고친다 -->
+<main id="lab"><h1>평면에서 일어나는 충돌</h1><p>비스듬히 부딪힌 당구공 둘은 왜 직각으로 갈라질까?</p></main>
+<script src="../../kit/flow.js"></script>
+<script src="G1-05-model.js"></script>
+<script src="G1-05-scene.js"></script>
+<script>
+Flow.page({
+  id: "G1-05",
+  name: "평면에서 일어나는 충돌",
+  next: {"href": "../06/", "name": "회전 관성"},
+  more: [
+    {"href": "../../formulas/#f=G12.cm", "name": "질량중심의 속도"},
+    {"href": "../../formulas/#f=G12.right", "name": "직각으로 갈라지는 충돌"}
+  ]
+});
+</script>
+</body>
+</html>

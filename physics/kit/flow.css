@@ -101,6 +101,8 @@ sub{font-size:.7em;line-height:0;vertical-align:-.25em}
 .vl b{font-size:30px;font-weight:600;letter-spacing:-.02em;color:var(--c)}
 .mid .vl b{font-size:44px}
 .vl span{font-size:17px;color:var(--soft)}
+.vl b:has(+.deg)::after{content:'°'}
+.vl span.deg{display:none}
 .vl em{font-style:normal;font-size:18px;font-weight:600;color:var(--c);background:color-mix(in srgb,var(--c) 13%,#fff);border-radius:7px;padding:2px 9px;margin-left:8px;align-self:center}
 .vl em.same{color:#5a6874;background:#eef2f4;font-weight:500}
 .vl em.no{display:none}

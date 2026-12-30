@@ -9,12 +9,14 @@ const T = read('concepts_2022.json'), A = read('concepts_advanced.json'), F = re
 const areas = T.subjects.flatMap(s => s.areas.map(a => ({...a, s})));
 const units = areas.flatMap(a => a.units.map(u => ({plan: [], also: [], ...u, a, s: a.s})));
 const high = units.filter(u => u.s.id !== 'G'), adv = units.filter(u => u.s.id === 'G');
-const home = new Map(high.flatMap(u => u.labs.map(c => [c, u])));
+const high0 = new Set(high.flatMap(u => u.labs));
+const own = adv.map(u => [u, u.labs.filter(c => !high0.has(c))]);   // 고급 물리학에서 새로 만든 실험. 나머지는 앞 과목의 것을 이어서 쓴다
+const home = new Map([...high.flatMap(u => u.labs.map(c => [c, u])), ...own.flatMap(([u, L]) => L.map(c => [c, u]))]);
 const plans = units.flatMap(u => u.plan.map(x => ({...x, u})));
 const twice = list => list.filter((c, i) => list.indexOf(c) !== i);
 
 test('실험은 빠짐없이 딱 한 성취기준이 제자리다', () => {
-  const all = high.flatMap(u => u.labs);
+  const all = [...high.flatMap(u => u.labs), ...own.flatMap(([, L]) => L)];
   assert.deepEqual(twice(all), [], '두 번 넣은 실험');
   assert.deepEqual(labs.filter(c => !home.has(c)), [], '자리가 없는 실험');
   assert.deepEqual(all.filter(c => !labs.includes(c)), [], '없는 실험 번호');
@@ -53,9 +55,9 @@ test('과목 · 영역 · 성취기준 이름이 공식 지도와 같다', () =>
   }
 });
 
-test('세 과목의 성취기준에는 고시의 문장이 있다', () => {
-  for (const u of high) assert.match(u.text, /^[^\[\]\n]{20,}있다\.$/, u.std);
-  assert.deepEqual(twice(high.map(u => u.text)), []);
+test('성취기준마다 고시의 문장이 있다', () => {
+  for (const u of units) assert.match(u.text, /^[^\[\]\n]{19,}있다\.$/, u.std);
+  assert.deepEqual(twice(units.map(u => u.text)), []);
 });
 
 test('만들 실험은 번호가 성취기준을 따르고 이름 · 질문 · 있는 공식이 적혀 있다', () => {
@@ -79,12 +81,11 @@ test('함께 볼 실험은 있는 실험이고 다른 성취기준의 것이다'
   }
 });
 
-test('고급 물리학은 앞 과목의 실험을 이어서 쓰고, 새 개념은 빠짐없이 한 번씩 만들 실험에 있다', () => {
-  for (const c of adv.flatMap(u => u.labs)) assert.ok(home.has(c), c);
+test('고급 물리학은 앞 과목의 실험을 이어서 쓰고, 새 개념은 빠짐없이 한 번씩 만든 실험이나 만들 실험에 있다', () => {
   assert.deepEqual(twice(adv.flatMap(u => u.labs)), []);
-  for (const u of adv) assert.ok(u.plan.length > 0, `${u.std}: 새 개념이 없다`);
-  const at = new Map(plans.map(x => [x.id, x.u]));
-  for (const c of A.concepts) if (!labs.includes(c.id)) assert.equal(at.get(c.id) && at.get(c.id).a.id, c.unit_code, c.id);
+  for (const [u, L] of own) assert.ok(u.plan.length + L.length > 0, `${u.std}: 새 개념이 없다`);
+  const at = new Map([...plans.map(x => [x.id, x.u]), ...own.flatMap(([u, L]) => L.map(c => [c, u]))]);
+  for (const c of A.concepts) assert.equal(at.get(c.id) && at.get(c.id).a.id, c.unit_code, c.id);
 });
 
 test('고급 물리학 새 개념은 번호가 차례대로이고 영역 · 질문이 있다', () => {

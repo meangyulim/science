@@ -473,6 +473,7 @@
         else {
           put(v, see ? (n.fmt ? n.fmt(x, m.s) : num(x, n.d || 0)) : '?');
           put(u, see ? (n.un ? n.un(m.s) : n.u || '') : '');
+          u.classList.toggle('deg', u.textContent === '°');
           const r = word(n, id, x, y, see, same);
           put(k, r);
           k.className = r === '그대로' ? 'same' : r ? '' : 'no';
