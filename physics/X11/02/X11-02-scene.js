@@ -220,7 +220,7 @@
     if (go[2] > 0) slab(2, go[2], COL[2]);
     g.restore();
     curve(g, m, G, 100, 9.6, C.ink, small ? 2 : 3);
-    S.forEach(([a0, b0], i) => { if (go[i] >= 1) pen.text(g, small ? '.69' : '0.69', (G.X(a0) + G.X(b0)) / 2, i ? G.Y(.45 / a0) : G.Y(.0052), small ? 13 : 17, {c: AREA, w: 600}); });
+    S.forEach(([a0, b0], i) => { if (go[i] >= 1) pen.text(g, '0.69', (G.X(a0) + G.X(b0)) / 2, i ? G.Y(.45 / a0) : G.Y(.0052), small ? 13 : 17, {c: AREA, w: 600}); });
     if (!small && go[1] >= 1 && al > .9) pen.text(g, '가로는 절반, 세로는 2배', G.X(74), G.Y(.055), 15.5, {c: AREA, w: 600});
   };
 

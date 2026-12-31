@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>베르누이 방정식 · 물리 실험실</title>
+<meta name="description" content="관이 좁아지는 곳에서 물의 압력은 왜 오히려 낮아질까?">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;600;700&display=swap">
+<link rel="stylesheet" href="../../kit/flow.css">
+</head>
+<body>
+<!-- physics/tools/build_index.py 가 만든 파일. 이름과 차례는 data/labs.json, 내용은 X16-01-scene.js 에서 고친다 -->
+<main id="lab"><h1>베르누이 방정식</h1><p>관이 좁아지는 곳에서 물의 압력은 왜 오히려 낮아질까?</p></main>
+<script src="../../kit/flow.js"></script>
+<script src="X16-01-model.js"></script>
+<script src="X16-01-scene.js"></script>
+<script>
+Flow.page({
+  id: "X16-01",
+  name: "베르누이 방정식",
+  next: {"href": "../02/", "name": "토리첼리와 사이펀"},
+  more: [
+    {"href": "../../formulas/#f=X16.cont", "name": "유체의 연속 방정식"},
+    {"href": "../../formulas/#f=X16.bern", "name": "베르누이 방정식"}
+  ]
+});
+</script>
+</body>
+</html>

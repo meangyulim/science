@@ -3,7 +3,7 @@
 (() => {
   'use strict';
   const {C, pen, num, trim, tint, clamp, mix, still} = Flow, M = window.X11_03;
-  const {min, max, abs, round, floor, PI, sin, cos, hypot, atan2, cbrt, sqrt} = Math, TAU = PI * 2;
+  const {min, max, abs, round, floor, ceil, PI, sin, cos, hypot, atan2, cbrt, sqrt} = Math, TAU = PI * 2;
   const STAR = C.orange, START = C.orangeT, PL = '#187a74', GAP = C.plum, GREY = '#66747f', TIME = '#7b5a2e', V = C.blue, PUSH = C.red, OK = C.green;
   const ease = q => { const k = clamp(q, 0, 1); return k * k * (3 - 2 * k); };
   const fade = (t, T, q = .3) => clamp(min(t / q, (T - t) / q), 0, 1);
@@ -192,9 +192,9 @@
     card(g, gx, gy, gw, gh, small ? 9 : 12);
     for (const q of [-1, 0, 1]) { pen.line(g, [[X(0), ym - q * a], [X(SHOW), ym - q * a]], q ? '#e8ecf3' : '#b9c4ce', 1.3); pen.text(g, q ? `${q > 0 ? '' : '−'}${sc}` : '0', X(0) - (small ? 5 : 10), ym - q * a, small ? 13 : 14.5, {al: 'right', halo: 0, c: C.soft}); }
     for (let q = 0; q <= SHOW; q += 4) pen.text(g, q === SHOW ? `${q}년` : `${q}`, X(q) - (q === SHOW && small ? 4 : 0), gy + gh - b / 2, small ? 13 : 14.5, {halo: 0, c: C.soft});
-    const cur = (v, T, c, lw, to = SHOW, dash) => { const q = []; for (let i = 0; i <= 150; i++) { const z = SHOW * i / 150; if (z > to) break; q.push([X(z), ym - a * clamp(v / sc * cos(TAU * z / T), -1.12, 1.12)]); } if (q.length > 1) pen.line(g, q, c, lw, dash); };
+    const cur = (v, T, c, lw, to = SHOW, dash) => { const q = [], N = clamp(ceil(SHOW / T * 30), 150, 900); for (let i = 0; i <= N; i++) { const z = min(to, SHOW * i / N); if (i && SHOW * (i - 1) / N >= to) break; q.push([X(z), ym - a * clamp(v / sc * cos(TAU * z / T), -1.12, 1.12)]); } if (q.length > 1) pen.line(g, q, c, lw, dash); };
     if (ui.match) for (let i = 0; i < 34; i++) { const z = .35 + i * .7, n = ((i * 7919) % 13 - 6) / 6 * 2.4; pen.dot(g, X(z), ym - a * (SEE.v1 * cos(TAU * z / SEE.T) + n) / sc, small ? 2.6 : 4.2, '#4c5a78'); }
-    if (wait) { if (!small) pen.text(g, '점은 망원경으로 잰 별의 속력(m/s)이에요', X(0) + 6, gy + 14, 14.5, {al: 'left', halo: 4, c: C.soft}); return; }
+    if (wait) { if (!small) pen.text(g, '점은 연습용으로 만든 별의 속력(m/s)이에요', X(0) + 6, gy + 14, 14.5, {al: 'left', halo: 4, c: C.soft}); return; }
     if (ui.match) { const to = still ? SHOW : ui.wait === 2 ? SHOW : clamp((t - .2) / 2.2, 0, 1) * SHOW; cur(p.v1, p.T, V, small ? 2.6 : 4.2, to); }
     else {
       const z = still ? 7 : (yr % (SHOW - (SHOW % p.T) || SHOW)); cur(p.v1, p.T, 'rgba(35,96,196,.25)', small ? 2.2 : 3.6); cur(p.v1, p.T, V, small ? 2.6 : 4.2, z); pen.dot(g, X(z), ym - a * p.v1 / sc * cos(TAU * z / p.T), small ? 4.5 : 7, V);
@@ -262,9 +262,9 @@
             why: ['', '둘이 같은 쪽으로 가면 질량 중심도 그쪽으로 가요. 밖에서 미는 힘이 없는데 그럴 수 있을까요?', '별은 뒤로만 가고 있는데 행성이 옆으로 가면 질량 중심이 가만히 있을 수 없어요.'],
           },
           {
-            h: '잰 속력에 맞는<br>행성을 찾아보세요', p: '점은 태양과 똑같은 별을 잰 것이에요. 목성은 5.2 AU에서 11.9년마다 12.5 m/s로 흔들어요. 먼저 한 바퀴 시간으로 거리를 정하고, 그다음 질량을 맞춰 보세요.',
+            h: '별의 속력에 맞는<br>행성을 찾아보세요', p: '점은 태양과 똑같은 별을 쟀다고 치고 만든 값이에요. 목성은 5.2 AU에서 11.9년마다 12.5 m/s로 흔들어요. 먼저 한 바퀴 시간으로 거리를 정하고, 그다음 질량을 맞춰 보세요.',
             s: {mp: 1, a: 5.6}, b: {mp: 1, a: 5.2}, show: [], fix: 0, ui: {watch: 1, match: 1, wait: 1}, btn: '견주기', throw: () => 2.8, after: {wait: 2}, then: m => { m.t = 0; },
-            ok: m => m.s.mp === 3 && abs(m.s.a - 4) < .11, yes: '맞았어요. 목성의 3배예요', yp: '8년마다 되풀이되니 √(a³) = 8에서 a = 4 AU예요. 여기 목성을 두면 12.5 × √(5.2 ÷ 4) = 14 m/s인데 잰 것은 43 m/s라서 3배예요.',
+            ok: m => m.s.mp === 3 && abs(m.s.a - 4) < .11, yes: '맞았어요. 목성의 3배예요', yp: '8년마다 되풀이되니 √(a³) = 8에서 a = 4 AU예요. 여기 목성을 두면 12.5 × √(5.2 ÷ 4) = 14 m/s인데 이 별은 43 m/s라서 3배예요.',
             no: ({s}) => (abs(s.a - 4) >= .11 ? `${num(P(s).T, 1)}년마다 되풀이돼서 점과 어긋나요. 거리를 ${s.a > 4 ? '줄여' : '늘려'} 보세요.` : `박자는 맞았어요. ${num(P(s).v1)} m/s라서 물결이 ${P(s).v1 < SEE.v1 ? '낮아요' : '높아요'}. 질량을 바꿔 보세요.`),
           },
         ],

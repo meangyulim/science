@@ -89,6 +89,9 @@
   const truth = (f, t, T, b) => [b * t / T, b * t / T + G * t * (T - t) / 2, b * Math.sin(W * t) / Math.sin(W * T)][f];
   /* 다음 사진의 높이: x₊ = 2x − x₋ + (F/m)h² */
   const next = (f, a, x, h = HH) => 2 * x - a + force(f, x) / MB * h * h;
-  const api = {G, MB, N, TAU, HH, KS, X0, X2, W, shape, heights, path, parts, best, least, sway, sum, force, pot, three, seat, total, settle, truth, next};
+  /* U = αx⁴ 골짜기를 오가는 공: 한 바퀴를 1 로 본 자리(폭 1). 한 번만 적분해 둔다 */
+  const QT = (() => { const h = 1e-3, A = [1]; let x = 1, v = 0; while (A.length < 20000) { v -= x ** 3 * h / 2; x += v * h; v -= x ** 3 * h / 2; if (x <= 0) break; A.push(x); } return A; })();
+  const quart = u => { const w = ((u % 1) + 1) % 1, q = w < .25 ? w : w < .5 ? .5 - w : w < .75 ? w - .5 : 1 - w, x = QT[Math.min(QT.length - 1, Math.round(q * 4 * (QT.length - 1)))]; return w < .25 || w >= .75 ? x : -x; };
+  const api = {quart, G, MB, N, TAU, HH, KS, X0, X2, W, shape, heights, path, parts, best, least, sway, sum, force, pot, three, seat, total, settle, truth, next};
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.X15_01 = api;
 })(typeof window !== 'undefined' ? window : globalThis);

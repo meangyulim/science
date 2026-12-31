@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>순환 좌표와 보존량 · 물리 실험실</title>
+<meta name="description" content="무엇이 보존될지 바닥의 모양만 보고 알 수 있을까?">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;600;700&display=swap">
+<link rel="stylesheet" href="../../kit/flow.css">
+</head>
+<body>
+<!-- physics/tools/build_index.py 가 만든 파일. 이름과 차례는 data/labs.json, 내용은 X15-03-scene.js 에서 고친다 -->
+<main id="lab"><h1>순환 좌표와 보존량</h1><p>무엇이 보존될지 바닥의 모양만 보고 알 수 있을까?</p></main>
+<script src="../../kit/flow.js"></script>
+<script src="X15-03-model.js"></script>
+<script src="X15-03-scene.js"></script>
+<script>
+Flow.page({
+  id: "X15-03",
+  name: "순환 좌표와 보존량",
+  next: {"href": "../04/", "name": "해밀턴 방정식"},
+  more: [
+    {"href": "../../formulas/#f=X15.genp", "name": "순환 좌표와 보존량"}
+  ]
+});
+</script>
+</body>
+</html>
