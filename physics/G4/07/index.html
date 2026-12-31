@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>상보성 원리 · 물리 실험실</title>
+<meta name="description" content="어느 슬릿을 지났는지 알면 왜 무늬가 사라질까?">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;600;700&display=swap">
+<link rel="stylesheet" href="../../kit/flow.css">
+</head>
+<body>
+<!-- physics/tools/build_index.py 가 만든 파일. 이름과 차례는 data/labs.json, 내용은 G4-07-scene.js 에서 고친다 -->
+<main id="lab"><h1>상보성 원리</h1><p>어느 슬릿을 지났는지 알면 왜 무늬가 사라질까?</p></main>
+<script src="../../kit/flow.js"></script>
+<script src="../../kit/photon.js"></script>
+<script src="G4-07-model.js"></script>
+<script src="G4-07-scene.js"></script>
+<script>
+Flow.page({
+  id: "G4-07",
+  name: "상보성 원리",
+  next: {"href": "../08/", "name": "파동 묶음과 불확정성"},
+  more: [
+    {"href": "../../formulas/#f=G44.slit", "name": "좁은 슬릿과 운동량의 퍼짐"}
+  ]
+});
+</script>
+</body>
+</html>

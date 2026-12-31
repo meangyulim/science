@@ -54,6 +54,7 @@
   {"id": "G1-09", "f": "mech", "name": "각운동량 보존", "from": "팔을 벌린 정도", "to": "도는 빠르기", "ask": "피겨 선수가 팔을 오므리면 왜 더 빨리 돌까?", "formulas": ["X12.Lcons", "X12.torqueL"]},
   {"id": "G1-10", "f": "mech", "name": "궤도의 모양과 에너지", "from": "위성의 속력", "to": "궤도의 크기와 모양", "ask": "위성의 속력을 키우면 언제 영영 떠나게 될까?", "formulas": ["G14.ellipse", "X13.areal"]},
   {"id": "G1-11", "f": "mech", "name": "궤도 옮기기", "from": "엔진을 켜서 바꾼 속력", "to": "옮겨 간 궤도", "ask": "두 번이나 속력을 높였는데 왜 더 느려져 있을까?", "formulas": ["G14.speed"]},
+  {"id": "G4-01", "f": "mech", "name": "회전 좌표계", "from": "원판이 도는 빠르기", "to": "휘어 보이는 정도", "ask": "똑바로 굴린 공이 왜 휘어 보일까?", "formulas": ["X11.noninertial"]},
   {"id": "P21-01", "f": "em", "name": "전하와 전위차", "from": "전위차", "to": "전하의 움직임", "ask": "전하는 왜 비탈을 구르는 공처럼 움직일까?", "formulas": ["B1.volt", "II1.coulomb"]},
   {"id": "B1-03", "f": "em", "name": "전기장의 중첩", "from": "전하의 자리", "to": "전기장의 합", "ask": "전하가 여러 개면 전기장은 어떻게 더할까?"},
   {"id": "B1-04", "f": "em", "name": "전기력선", "from": "전하의 크기", "to": "전기력선의 수", "ask": "전기력선 그림에서 무엇을 읽을 수 있을까?"},
@@ -154,6 +155,22 @@
   {"id": "P36-01", "f": "modern", "name": "시간 팽창", "from": "우주선의 속력", "to": "느려진 시간", "ask": "빛의 속력이 누구에게나 같으면 왜 시간이 달라질까?", "formulas": ["I3.dilation"]},
   {"id": "P36-02", "f": "modern", "name": "길이 수축", "from": "우주선의 속력", "to": "잰 길이", "ask": "빠르게 지나가는 우주선의 길이는 왜 짧게 재어질까?", "formulas": ["I3.contraction"]},
   {"id": "E35-01", "f": "modern", "name": "별의 핵융합", "from": "합쳐지는 원자핵", "to": "나오는 에너지", "ask": "별은 무엇을 태워서 빛날까?", "use": ["photon"], "formulas": ["I3.sun", "I3.massE"]},
-  {"id": "E35-02", "f": "modern", "name": "별빛의 스펙트럼", "from": "별의 원소", "to": "어두운 선의 자리", "ask": "가 본 적 없는 별의 성분을 어떻게 알까?", "use": ["photon"], "formulas": ["II1.transition"]}
+  {"id": "E35-02", "f": "modern", "name": "별빛의 스펙트럼", "from": "별의 원소", "to": "어두운 선의 자리", "ask": "가 본 적 없는 별의 성분을 어떻게 알까?", "use": ["photon"], "formulas": ["II1.transition"]},
+  {"id": "I3-04", "f": "modern", "name": "동시성의 상대성", "from": "기차의 속력", "to": "두 번개의 시간 차", "ask": "내가 본 「동시에」는 남에게도 동시일까?", "use": ["photon"], "formulas": ["I3.simul"]},
+  {"id": "G4-02", "f": "modern", "name": "로런츠 변환과 시공간 도표", "from": "보는 사람의 속력", "to": "사건의 시간과 거리", "ask": "움직이는 사람은 같은 사건을 언제 어디라고 할까?", "use": ["photon"], "formulas": ["X51.lorentz", "X51.interval"]},
+  {"id": "G4-03", "f": "modern", "name": "상대론적 속도 덧셈", "from": "우주선의 속력", "to": "땅에서 본 속력", "ask": "0.8c로 날면서 0.8c로 쏘면 왜 빛보다 느릴까?", "use": ["photon"], "formulas": ["X51.velocity"]},
+  {"id": "I3-09", "f": "modern", "name": "상대론적 운동량과 에너지", "from": "밀어 준 에너지", "to": "빨라진 정도", "ask": "아무리 밀어도 왜 빛의 속력에 닿지 못할까?", "formulas": ["I3.relmass", "X51.momentum", "I3.rest"]},
+  {"id": "G4-04", "f": "modern", "name": "중력 시간 지연과 GPS", "from": "시계의 높이", "to": "시계가 가는 빠르기", "ask": "높은 곳의 시계는 왜 더 빨리 갈까?", "formulas": ["M16.gtime"]},
+  {"id": "G4-05", "f": "modern", "name": "흑체 복사와 양자 가설", "from": "물체의 온도", "to": "내는 빛의 색과 세기", "ask": "쇠를 달구면 왜 붉은색에서 흰색으로 바뀔까?", "use": ["photon"], "formulas": ["G43.quanta"]},
+  {"id": "G4-06", "f": "modern", "name": "콤프턴 효과", "from": "튕겨 나온 각", "to": "늘어난 파장", "ask": "전자에 부딪힌 X선은 왜 파장이 길어질까?", "use": ["photon"], "formulas": ["X51.compton"]},
+  {"id": "G4-07", "f": "modern", "name": "상보성 원리", "from": "길을 알아낸 정도", "to": "무늬의 또렷함", "ask": "어느 슬릿을 지났는지 알면 왜 무늬가 사라질까?", "use": ["photon"], "formulas": ["G44.slit"]},
+  {"id": "G4-08", "f": "modern", "name": "파동 묶음과 불확정성", "from": "섞은 파장의 폭", "to": "파동이 모인 폭", "ask": "파동을 좁게 모으려면 왜 여러 파장을 섞어야 할까?", "formulas": ["X41.beat", "G44.slit", "X52.comm"]},
+  {"id": "G4-09", "f": "modern", "name": "파동 함수와 슈뢰딩거 방정식", "from": "전자의 에너지", "to": "파동 함수의 모양", "ask": "파동 함수에서 무엇을 읽을 수 있을까?", "formulas": ["X52.tise", "X52.norm"]},
+  {"id": "G4-10", "f": "modern", "name": "무한 퍼텐셜 상자", "from": "상자의 너비", "to": "전자의 에너지", "ask": "갇힌 전자는 왜 완전히 멈추지 못할까?", "use": ["photon"], "formulas": ["X53.well"]},
+  {"id": "G4-11", "f": "modern", "name": "양자점과 나노 물리", "from": "알갱이의 크기", "to": "내는 빛의 색", "ask": "같은 물질인데 왜 크기만 바꿔도 색이 달라질까?", "use": ["photon"], "formulas": ["X53.box", "X53.well"]},
+  {"id": "G4-12", "f": "modern", "name": "기본 입자와 표준 모형", "from": "쿼크의 조합", "to": "만들어지는 입자", "ask": "더 쪼갤 수 없는 입자에는 무엇이 있을까?", "use": ["photon"]},
+  {"id": "G4-13", "f": "modern", "name": "기본 상호작용", "from": "힘을 전하는 입자의 질량", "to": "힘이 닿는 거리", "ask": "떨어진 두 입자는 무엇을 주고받으며 힘을 전할까?", "use": ["photon"]},
+  {"id": "G4-14", "f": "modern", "name": "핵분열과 연쇄 반응", "from": "다시 분열시키는 중성자 수", "to": "쏟아지는 에너지", "ask": "원자로는 연쇄 반응을 어떻게 붙잡아 둘까?", "formulas": ["I3.fission"]},
+  {"id": "G4-15", "f": "modern", "name": "플라스마와 핵융합로", "from": "온도와 가두는 시간", "to": "얻는 에너지", "ask": "1억 도의 플라스마를 어떻게 담아 둘까?", "formulas": ["I3.fusion"]}
  ]
 }

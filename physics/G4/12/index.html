@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>기본 입자와 표준 모형 · 물리 실험실</title>
+<meta name="description" content="더 쪼갤 수 없는 입자에는 무엇이 있을까?">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;600;700&display=swap">
+<link rel="stylesheet" href="../../kit/flow.css">
+</head>
+<body>
+<!-- physics/tools/build_index.py 가 만든 파일. 이름과 차례는 data/labs.json, 내용은 G4-12-scene.js 에서 고친다 -->
+<main id="lab"><h1>기본 입자와 표준 모형</h1><p>더 쪼갤 수 없는 입자에는 무엇이 있을까?</p></main>
+<script src="../../kit/flow.js"></script>
+<script src="../../kit/photon.js"></script>
+<script src="G4-12-model.js"></script>
+<script src="G4-12-scene.js"></script>
+<script>
+Flow.page({
+  id: "G4-12",
+  name: "기본 입자와 표준 모형",
+  next: {"href": "../13/", "name": "기본 상호작용"},
+  more: []
+});
+</script>
+</body>
+</html>

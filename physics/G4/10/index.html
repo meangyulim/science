@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>무한 퍼텐셜 상자 · 물리 실험실</title>
+<meta name="description" content="갇힌 전자는 왜 완전히 멈추지 못할까?">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;600;700&display=swap">
+<link rel="stylesheet" href="../../kit/flow.css">
+</head>
+<body>
+<!-- physics/tools/build_index.py 가 만든 파일. 이름과 차례는 data/labs.json, 내용은 G4-10-scene.js 에서 고친다 -->
+<main id="lab"><h1>무한 퍼텐셜 상자</h1><p>갇힌 전자는 왜 완전히 멈추지 못할까?</p></main>
+<script src="../../kit/flow.js"></script>
+<script src="../../kit/photon.js"></script>
+<script src="G4-10-model.js"></script>
+<script src="G4-10-scene.js"></script>
+<script>
+Flow.page({
+  id: "G4-10",
+  name: "무한 퍼텐셜 상자",
+  next: {"href": "../11/", "name": "양자점과 나노 물리"},
+  more: [
+    {"href": "../../formulas/#f=X53.well", "name": "무한 퍼텐셜 상자"}
+  ]
+});
+</script>
+</body>
+</html>
