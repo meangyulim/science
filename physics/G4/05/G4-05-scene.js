@@ -732,7 +732,7 @@
         sky(g, r);
         const x = r.x + r.w * .5, y = r.y + r.h * (small ? .44 : .43), a = min(r.w * .4, r.h * .72), b = a * .5;
         /* 얼룩 420개는 크기가 바뀔 때만 그려 두고 다시 쓴다 */
-        const k = g.getTransform().a || 1;
+        const k = min(2, devicePixelRatio || 1);
         if (!this.map || this.map.a !== a || this.map.k !== k) {
           const cv = document.createElement('canvas'), q = cv.getContext('2d');
           cv.width = Math.ceil(a * 2 * k); cv.height = Math.ceil(b * 2 * k); q.scale(k, k); q.translate(a - x, b - y);
