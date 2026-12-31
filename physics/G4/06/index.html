@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>콤프턴 효과 · 물리 실험실</title>
+<meta name="description" content="전자에 부딪힌 X선은 왜 파장이 길어질까?">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;600;700&display=swap">
+<link rel="stylesheet" href="../../kit/flow.css">
+</head>
+<body>
+<!-- physics/tools/build_index.py 가 만든 파일. 이름과 차례는 data/labs.json, 내용은 G4-06-scene.js 에서 고친다 -->
+<main id="lab"><h1>콤프턴 효과</h1><p>전자에 부딪힌 X선은 왜 파장이 길어질까?</p></main>
+<script src="../../kit/flow.js"></script>
+<script src="../../kit/photon.js"></script>
+<script src="G4-06-model.js"></script>
+<script src="G4-06-scene.js"></script>
+<script>
+Flow.page({
+  id: "G4-06",
+  name: "콤프턴 효과",
+  next: {"href": "../07/", "name": "상보성 원리"},
+  more: [
+    {"href": "../../formulas/#f=X51.compton", "name": "콤프턴 효과"}
+  ]
+});
+</script>
+</body>
+</html>
