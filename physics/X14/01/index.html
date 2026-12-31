@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>평형점 근처의 진동 · 물리 실험실</title>
+<meta name="description" content="모양이 제각각인 골짜기에서 작은 흔들림은 왜 모두 단진동일까?">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;600;700&display=swap">
+<link rel="stylesheet" href="../../kit/flow.css">
+</head>
+<body>
+<!-- physics/tools/build_index.py 가 만든 파일. 이름과 차례는 data/labs.json, 내용은 X14-01-scene.js 에서 고친다 -->
+<main id="lab"><h1>평형점 근처의 진동</h1><p>모양이 제각각인 골짜기에서 작은 흔들림은 왜 모두 단진동일까?</p></main>
+<script src="../../kit/flow.js"></script>
+<script src="X14-01-model.js"></script>
+<script src="X14-01-scene.js"></script>
+<script>
+Flow.page({
+  id: "X14-01",
+  name: "평형점 근처의 진동",
+  next: {"href": "../02/", "name": "감쇠 진동"},
+  more: [
+    {"href": "../../formulas/#f=X14.shm", "name": "단진동의 일반해"},
+    {"href": "../../formulas/#f=X14.small", "name": "평형점 근처의 작은 진동"}
+  ]
+});
+</script>
+</body>
+</html>
