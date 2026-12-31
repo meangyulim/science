@@ -2,13 +2,22 @@
    먼저 들어간 쪽부터 느려져서 돌고, 얼마나 도는지는 길이의 비(sin 의 비)가 정한다 */
 (() => {
   'use strict';
-  const {C, pen, num, tint, clamp, mix, still} = Flow, M = window.III1_04;
+  const {C, pen, num, trim, tint, clamp, mix, still} = Flow, M = window.III1_04;
   const {min, max, abs, round, PI, cos, sin, hypot, atan2, ceil, floor} = Math, RAD = PI / 180, TAU = PI * 2;
   const AIR = C.blue, GLASS = C.plum, OUT = C.orange, OUTT = C.orangeT, IDX = C.green, LIGHT = '#f0a52f';
   const {sinD, cosD} = M, deg = v => num(v) + '°';
   const kind = n => (n < 1.015 ? '공기' : abs(n - 1.33) < .016 ? '물' : n > 1.485 && n < 1.905 ? '유리' : abs(n - 2.42) < .021 ? '다이아몬드' : '');
 
+  const ease = q => { const k = clamp(q, 0, 1); return k * k * (3 - 2 * k); };
   const arc = (g, x, y, r, a, b, c, w = 3) => { g.beginPath(); g.arc(x, y, r, min(a, b), max(a, b)); g.strokeStyle = c; g.lineWidth = w; g.lineCap = 'butt'; g.stroke(); };
+  /* 되풀이하는 움직임: K = [[초, 값], …] 사이를 부드럽게 지나고 처음으로 돌아간다. 값이 같은 두 칸 사이에서는 머문다 */
+  const key = (t, K) => {
+    const T = K[K.length - 1][0], u = ((t % T) + T) % T;
+    let i = 0;
+    while (i < K.length - 2 && u >= K[i + 1][0]) i++;
+    const k = clamp((u - K[i][0]) / (K[i + 1][0] - K[i][0]), 0, 1);
+    return mix(K[i][1], K[i + 1][1], k * k * (3 - 2 * k));
+  };
   /* 유리 덩어리. 굴절률이 클수록 조금 진하다 */
   const glassy = n => { const k = clamp((n - 1) / 1.5, 0, 1); return [`rgb(${round(mix(240, 206, k))},${round(mix(247, 224, k))},${round(mix(252, 240, k))})`, `rgb(${round(mix(231, 184, k))},${round(mix(242, 208, k))},${round(mix(249, 229, k))})`]; };
 
@@ -38,7 +47,7 @@
   const V = .52;
   const lead = m => {
     const q = m.mem, u = m.ui, G = reach(m.s);
-    if (u.dir) return G;
+    if (u.dir) return still ? G : G + (q.t || 0) * .3 % LAM;
     if (u.pick) { const t = (q.t || 0) % 5.2; return still ? 0 : min(0, -1.75 + t * .5); }
     if (u.hold) { const t = still ? 99 : (q.t || 0) % 9.6; return t < 2 ? -1.4 + t * .7 : t < 3 ? 0 : min(G, (t - 3) * V * 1.35); }
     if (u.still) return G * .72;
@@ -247,8 +256,12 @@
           dotAt(B0, 'B', AIR, small ? 0 : 4, -(small ? 13 : 21));
           dotAt(done ? D : pp.at(-1), done ? 'D' : '', AIR, u, -(small ? 5 : 9));
           dotAt(A1, done ? 'E' : '', GLASS, -(small ? 6 : 10), small ? 14 : 21);
+          /* 막 떠났을 때는 이름표가 A, B 를 덮으므로 조금 간 뒤에 보인다 */
+          g.save();
+          g.globalAlpha = clamp((S - .3) / .25, 0, 1);
           pen.chip(g, `${num(S, 1)} µm`, mix(B0[0], B1[0], .5) + (small ? 9 : 16), mix(B0[1], B1[1], .5) - (small ? 11 : 18), fs + (small ? 0 : 1), {al: 'left', c: AIR, W});
           pen.chip(g, `${num(S / s.n, 1)} µm`, mix(A0[0], A1[0], .5) - (small ? 8 : 14), mix(A0[1], A1[1], .55) + (small ? 6 : 6), fs + (small ? 0 : 1), {al: 'right', c: GLASS, W});
+          g.restore();
           if (done && !small) pen.chip(g, '3 µm', mix(A0[0], D[0], .5), yb - 20, 15, {c: '#4c6274'});
         } else {
           const p = line(S);
@@ -263,6 +276,20 @@
           line(0); line(G);
           const rr = small ? 30 : 54;
           if (s.a > 2) { arc(g, x0, yb, rr, -s.a * RAD, 0, AIR, small ? 4 : 6); arc(g, xD, yb, rr, PI - q.b * RAD, PI, OUT, small ? 4 : 6); }
+          /* 파면과 경계 사이의 각이 90° 돌며 법선 쪽으로 옮겨 가 빛과 법선 사이의 각에 꼭 겹친다 */
+          if (!still && s.a > 2) {
+            const T = m.mem.t || 0, f = key(T, [[0, 0], [1.1, 0], [3.3, 1], [7, 1], [7.8, 1]]), z = key(T, [[0, 0], [.6, 1], [6.9, 1], [7.7, 0], [7.8, 0]]), rw = mix(rr, r, f), L = rr * 1.5;
+            for (const [X0, a0, a1, c, fill] of [[x0, -s.a * RAD, 0, AIR, 'rgba(35,96,196,.24)'], [xD, PI - q.b * RAD, PI, OUT, 'rgba(217,100,12,.26)']]) {
+              g.save();
+              g.globalAlpha = z;
+              g.translate(mix(X0, o[0], f), yb);
+              g.rotate(-PI / 2 * f);
+              g.beginPath(); g.moveTo(0, 0); g.arc(0, 0, rw + (small ? 6 : 11), a0, a1); g.closePath(); g.fillStyle = fill; g.fill();
+              for (const a of [a0, a1]) pen.line(g, [[0, 0], [cos(a) * L, sin(a) * L]], c, small ? 2 : 3);
+              arc(g, 0, 0, rw, a0, a1, c, small ? 4 : 6);
+              g.restore();
+            }
+          }
           dotAt([x0, yb], 'A', GLASS, -u, small ? 3 : 5);
           dotAt([xD, yb], 'D', AIR, u, small ? 3 : -8);
         }
@@ -317,13 +344,47 @@
     pen.box(g, -3 * z, -3.4 * z, 5 * z, 6.8 * z, 1.5 * z, c);
     g.restore();
   };
+  /* 저절로 도는 레이저의 각. 막대나 손잡이를 만지면 멈추고 그 값을 따른다 */
+  const SWING = {
+    ask: [[0, 10], [.7, 10], [3, 30], [7.2, 30], [8.6, 10]],
+    twice: [[0, 60], [4.4, 60], [5.6, 30], [6.8, 30], [8.8, 60]],
+    same: [[0, 60], [4.6, 60], [5.5, 44], [6.4, 44], [7.3, 28], [8.2, 28], [9.4, 60]],
+  };
+  const auto = m => !still && !m.mem.own && !m.tw && !m.hold;
+  /* 빛 토막: 길 P = [[x, y, 그 구간의 빠르기], …] 를 따라 달린다. 유리에서는 n 배 느리고 그만큼 짧다 */
+  const run = (g, P, z, t, c = RED) => {
+    const V = 105 * z, L = P.slice(1).map((p, i) => hypot(p[0] - P[i][0], p[1] - P[i][1]) / V / p[2]), all = L.reduce((a, b) => a + b, 0), gap = .8, on = .24;
+    const at = u => { let i = 0; while (i < L.length - 1 && u > L[i]) u -= L[i++]; const k = clamp(u / max(1e-6, L[i]), 0, 1); return [mix(P[i][0], P[i + 1][0], k), mix(P[i][1], P[i + 1][1], k)]; };
+    for (let u = t % gap; u < all + on; u += gap) {
+      const a = max(0, u - on), b = min(all, u), p = [at(a)];
+      if (b <= a) continue;
+      let q = 0;
+      L.forEach((l, i) => { q += l; if (q > a && q < b) p.push(P[i + 1]); });
+      p.push(at(b));
+      pen.line(g, p, c, 10 * z);
+      pen.line(g, p, '#fff', 4 * z);
+    }
+  };
+  /* 유리 쪽 길이를 떼어 공기 쪽 길이 옆에 대어 보기. k 옮겨 간 정도, more 나머지를 채운 정도 */
+  const lay = (g, m, o, P1, P2, k, more) => {
+    const {x, R} = o, l = m.small ? 5 : 8, d = P2[0] - x, y = mix(P2[1], P1[1] + (l + 3) * (m.s.a > 74 ? -1 : 1), k), q = x - d * k, n = m.s.n;
+    if (k <= 0 || d < 4) return;
+    pen.line(g, [[q, y], [q + d, y]], '#fff', l + 4, [1e4]);
+    pen.line(g, [[q, y], [q + d, y]], GLASS, l, [1e4]);
+    if (more <= 0) return;
+    for (let i = 1; i < n - .004; i++) {
+      const a = x - d * i, b = max(x - d * min(n, i + 1), x - d * mix(1, n, more));
+      if (b < a) { pen.line(g, [[a, y], [b, y]], '#fff', l + 4, [1e4]); pen.line(g, [[a - 1.5, y], [b, y]], i % 2 ? '#d08cc8' : GLASS, l, [1e4]); }
+    }
+    if (more > .98 && P1[0] < x - R * .2) pen.chip(g, `${trim(n, 2)}배`, x + (m.small ? 7 : 12), min(P1[1], o.y - R * .2 - (m.small ? 26 : 34)) + (m.s.a < 28 ? (m.small ? 27 : 34) : 0), m.fs, {al: 'left', c: GLASS, W: m.w});
+  };
   /* 레이저 빛: 굵은 띠와 그 위를 달리는 밝은 점. 유리에서는 점도 n 배 느리게 간다 */
   const beam = (g, p, q, c, z, t, v, part = 1) => {
     const L = hypot(q[0] - p[0], q[1] - p[1]), e = [mix(p[0], q[0], part), mix(p[1], q[1], part)], G = 46 * z * v;
     if (part <= 0 || L < 1) return;
     pen.line(g, [p, e], c.replace('rgb', 'rgba').replace(')', ',.2)'), 13 * z);
     pen.line(g, [p, e], c, 4.6 * z);
-    for (let d = (t * 90 * z * v) % G; d < L * part; d += G) pen.dot(g, mix(p[0], q[0], d / L), mix(p[1], q[1], d / L), 2.3 * z, '#fff');
+    if (still) for (let d = (t * 90 * z * v) % G; d < L * part; d += G) pen.dot(g, mix(p[0], q[0], d / L), mix(p[1], q[1], d / L), 2.3 * z, '#fff');
   };
   const REDC = 'rgb(226,56,44)', VIOC = 'rgb(124,58,196)';
   const sinPic = (g, w, h, m) => {
@@ -348,28 +409,30 @@
       b: {at: [3, .5], n: '굴절각', c: OUT, t: OUTT, f: s => M.refract(1, s.n, s.a), fmt: deg, hi: () => 90, e: s => `sin ${tint(OUTT, deg(M.refract(1, s.n, s.a)))} = ${tint(GLASS, num(dn(s), 1))} ÷ 10`},
     },
     l: [['a', 'u', '법선까지 재면'], ['u', 'd', '언제나 같은 비'], ['n', 'd', '굴절률이 클수록 짧아져요'], ['d', 'b']],
-    enter(m, st) { const q = m.mem; q.t = q.t || 0; q.rec = []; q.wait = 0; q.go = null; q.n0 = null; q.seen = null; },
+    enter(m, st) { const q = m.mem; q.t = q.t || 0; q.rec = []; q.wait = 0; q.go = null; q.n0 = null; q.seen = null; q.c = 0; q.own = 0; q.when = []; },
+    /* 막대를 만지면 저절로 돌던 레이저는 그 값을 따른다 */
+    touch(m) { m.mem.own = 1; },
     steps: [
       {
-        k: '예상', h: '30°로 쏘면 17°로 꺾여요.<br>60°로 쏘면 몇 도일까요?', p: '레이저를 반원 유리의 한가운데로 쏘았어요. 각은 경계에 세운 수직선, 법선에서부터 재요.',
-        s: {a: 30, n: R3}, b: {a: 30}, show: [], ui: {ang: 1}, ask: ['두 배인 34°', '34°보다 작다', '34°보다 크다'], ok: 1,
+        k: '예상', h: '30°로 쏘면 17°로 꺾여요.<br>60°로 쏘면 몇 도일까요?', p: '레이저를 반원 유리의 한가운데로 쏘았어요. 각은 경계에 세운 수직선, 법선에서부터 재요. 달리는 빛 토막은 아주 느리게 그렸어요.',
+        s: {a: 30, n: R3}, b: {a: 30}, show: [], ui: {ang: 1, swing: 'ask'}, ask: ['두 배인 34°', '34°보다 작다', '34°보다 크다'], ok: 1,
         a: {
-          h: '30°예요. 각도끼리는<br>비례하지 않아요', show: ['b'], s: {a: 60}, ui: {ang: 1},
+          h: '30°예요. 각도끼리는<br>비례하지 않아요', show: ['b'], s: {a: 60}, ui: {ang: 1, swing: 'twice'}, enter: m => { m.mem.c = 0; },
           p: ['입사각이 두 배가 됐지만 굴절각은 두 배보다 작아요. 그렇다면 무엇이 비례할까요?', '맞아요. 입사각은 두 배가 됐지만 굴절각은 두 배에 못 미쳐요. 그렇다면 무엇이 비례할까요?', '입사각이 두 배가 됐지만 굴절각은 두 배보다 작아요. 그렇다면 무엇이 비례할까요?'],
         },
       },
       {
         k: '길이', h: '각도 대신<br>법선까지의 길이를 재요', p: '빛이 원과 만나는 두 점에서 법선까지 쟀어요. 반지름이 10 cm라서 이 길이는 10 cm × sin θ예요. 유리 쪽이 1.73배 짧아요.',
-        s: {a: 60, n: R3}, show: ['u', 'd'], lit: ['a', 'u', 'd'], ui: {ang: 1, len: 1},
+        s: {a: 60, n: R3}, show: ['u', 'd'], lit: ['a', 'u', 'd'], ui: {ang: 1, len: 1, lay: 1},
       },
       {
         k: '재 보기', h: '레이저를 옮겨 가며<br>세 번 재 보세요', p: '레이저를 끌어 놓으면 두 길이가 표에 적혀요. 각도마다 두 길이를 나누면 어떻게 될까요?',
         s: {a: 60, n: R3}, show: ['u', 'd'], lit: ['a', 'u', 'd'], fix: ['n'], ui: {k: 1, len: 1, rec: 1}, need: m => (m.mem.rec || []).length > 2,
-        a: {h: '언제 재도 1.73배예요.<br>이 비가 굴절률이에요', p: '가로에 공기 쪽 길이, 세로에 유리 쪽 길이를 놓으면 원점을 지나는 곧은 선이 돼요. 기울기는 1 ÷ 1.73이에요.', show: ['u', 'd'], ui: {k: 1, len: 1, rec: 1}},
+        a: {h: '언제 재도 1.73배예요.<br>이 비가 굴절률이에요', p: '가로에 공기 쪽 길이, 세로에 유리 쪽 길이를 놓으면 원점을 지나는 곧은 선이 돼요. 기울기는 1 ÷ 1.73이에요.', show: ['u', 'd'], ui: {k: 1, len: 1, rec: 1, lay: 2}},
       },
       {
         k: '합치기', h: '굴절률 × sin은<br>경계 양쪽에서 같아요', p: '1 × sin 60° = 1.73 × sin 30°. <b>n₁ sin θ₁ = n₂ sin θ₂</b>, 스넬 법칙이에요. 유리 속 빠르기는 3 × 10⁸ ÷ 1.73, 약 1.7 × 10⁸ m/s예요.',
-        s: {a: 60, n: R3}, lit: ['u', 'n', 'd', 'b'], ui: {ang: 1, len: 1, inv: 1},
+        s: {a: 60, n: R3}, lit: ['u', 'n', 'd', 'b'], ui: {ang: 1, len: 1, inv: 1, swing: 'same'},
       },
       {
         k: '바꿔 보기', free: 1, h: ({s}) => (s.n < 1.005 ? '굴절률이 공기와 같으면<br>꺾이지 않아요' : !s.a ? '법선을 따라 쏘면<br>꺾이지 않아요' : `공기에서 ${deg(s.a)}로 쏜 빛이<br>${deg(M.refract(1, s.n, s.a))}로 꺾여요`),
@@ -405,21 +468,25 @@
       },
     ],
     knobs(m) { if (!m.ui.k) return []; const o = disc(m); return [{id: 'ray', x: o.x - sinD(m.s.a) * o.R * 1.24, y: o.y - cosD(m.s.a) * o.R * 1.24, r: 42}]; },
-    pull(m, id, x, y) { const o = disc(m); m.set({a: clamp(round(atan2(o.x - x, max(1, o.y - y)) / RAD), 0, 85)}, 'a'); },
+    pull(m, id, x, y) { const o = disc(m); m.mem.own = 1; m.set({a: clamp(round(atan2(o.x - x, max(1, o.y - y)) / RAD), 0, 85)}, 'a'); },
     tick(m, e) {
       const q = m.mem, s = m.s;
       q.t = (q.t || 0) + e;
+      if (!m.tw) q.c = (q.c || 0) + e;
+      /* 만진 뒤에는 돌던 자리에서 막대의 값으로 부드럽게 간다 */
+      const K = SWING[m.ui.swing], go = K && auto(m) ? key(q.c, K) : s.a;
+      q.a = !K || still || m.tw || q.a == null || auto(m) || abs(go - q.a) < .1 ? go : mix(q.a, go, 1 - Math.exp(-e * 9));
       if (q.go != null) q.go += e / 1.3;
       if (q.n0 != null && q.n0 !== s.n && m.ui.shoot) q.go = null;
       q.n0 = s.n;
       /* 잠깐 멈춘 곳에서 잰다 */
       if (m.ui.rec && !m.tw) {
         if (q.seen !== s.a || m.hold) { q.seen = s.a; q.wait = 0; } else q.wait += e;
-        if (q.wait > .35 && s.a > 8 && q.rec.length < 4 && q.rec.every(r => abs(r - s.a) > 6)) q.rec.push(s.a);
+        if (q.wait > .35 && s.a > 8 && q.rec.length < 4 && q.rec.every(r => abs(r - s.a) > 6)) { q.rec.push(s.a); (q.when = q.when || []).push(q.t); }
       }
     },
     draw(g, w, h, m) {
-      const {s, ui, small, fs} = m, o = disc(m), {R, x, y} = o, z = small ? .62 : 1, T = m.mem.t || 0, b = M.refract(1, s.n, s.a), W = w;
+      const {ui, small, fs} = m, s = {...m.s, a: ui.swing && m.mem.a != null ? m.mem.a : m.s.a}, o = disc(m), {R, x, y} = o, z = small ? .62 : 1, T = m.mem.t || 0, b = M.refract(1, s.n, s.a), W = w;
       pen.fade(g, 0, 0, w, h, '#f8fafc', '#eef3f7');
       /* 각도기 */
       pen.dot(g, x, y, R, '#fff');
@@ -430,19 +497,31 @@
       g.beginPath(); g.arc(x, y, R * .94, .3, 1.2); g.strokeStyle = 'rgba(255,255,255,.7)'; g.lineWidth = R * .035; g.lineCap = 'round'; g.stroke();
       pen.line(g, [[x - R, y + 1], [x + R, y + 1]], 'rgba(255,255,255,.9)', small ? 1.5 : 2.5);
       for (let a = 0; a < 360; a += small ? 10 : 5) { const l = a % 10 ? .035 : a % 30 ? .06 : .09; pen.line(g, [[x + cosD(a) * R, y + sinD(a) * R], [x + cosD(a) * R * (1 - l), y + sinD(a) * R * (1 - l)]], a < 180 ? '#7f9db4' : '#9aaab6', a % 30 ? 1 : 1.6); }
-      if (!small) for (const a of [30, 60]) for (const [sx, sy] of [[-1, -1], [1, 1], [1, -1], [-1, 1]]) pen.text(g, a + '°', x + sx * sinD(a) * R * .845, y + sy * cosD(a) * R * .845, 13, {c: '#8696a3', halo: 0});
+      if (!small) for (const a of [30, 60]) for (const [sx, sy] of [[-1, -1], [1, 1], [1, -1], [-1, 1]]) if (!(ui.inv && sx !== sy && abs(cosD(sy < 0 ? s.a : b) - cosD(a) * .845) * R < 24)) pen.text(g, a + '°', x + sx * sinD(a) * R * .845, y + sy * cosD(a) * R * .845, 13, {c: '#8696a3', halo: 0});
       pen.line(g, [[x, y - R * 1.02], [x, y + R * 1.02]], '#5f7383', 1.6, [7, 6]);
       if (!small) {
-        pen.text(g, '법선', x + 9, y - R * 1.02 + 2, 15, {al: 'left', c: C.soft});
+        if (!(ui.len && s.a < 28)) pen.text(g, '법선', x + 9, y - R * 1.02 + 2, 15, {al: 'left', c: C.soft});
         pen.text(g, '공기', x + R * (ui.rev ? -.62 : .62), y - 18, 15, {c: C.soft, halo: 0});
         pen.text(g, '유리', x + R * (ui.rev ? .72 : -.62), y + 20, 15, {c: '#3d607a', halo: 0});
       }
       const P1 = [x - sinD(s.a) * R, y - cosD(s.a) * R], P2 = [x + sinD(b) * R, y + cosD(b) * R], O = [x, y], far = (a, d) => [x + sinD(a) * R * d, y + cosD(a) * R * d];
       const src = [x - sinD(s.a) * R * 1.05, y - cosD(s.a) * R * 1.05];
+      /* 처음 만지기 전: 옅은 손잡이가 끌 수 있는 길을 보여 준다 */
+      if (ui.k && !ui.lay && auto(m)) {
+        const a = key(m.mem.c, [[0, s.a], [1.2, s.a], [3.2, 25], [4.2, 25], [6.2, s.a], [6.6, s.a]]), r = R * 1.24, i = clamp(abs(a - s.a) / 9, 0, 1), c = M.refract(1, s.n, a);
+        g.save();
+        g.globalAlpha = i;
+        g.beginPath(); g.arc(x, y, r, -PI / 2 - max(a, s.a) * RAD, -PI / 2 - min(a, s.a) * RAD); g.strokeStyle = '#8fb0e6'; g.lineWidth = small ? 2 : 3; g.setLineDash([6, 6]); g.stroke(); g.setLineDash([]);
+        pen.line(g, [[x - sinD(a) * r, y - cosD(a) * r], O, [x + sinD(c) * R, y + cosD(c) * R]], 'rgba(226,56,44,.26)', 4.6 * z);
+        g.globalAlpha = i * .6;
+        pen.knob(g, x - sinD(a) * r, y - cosD(a) * r, AIR, -a * RAD, 0, small ? 11 : 13);
+        g.restore();
+      }
       if (ui.rev) {
         const q = far(b, 1.05);
         beam(g, q, O, REDC, z, T, 1 / s.n);
         if (ui.out) beam(g, O, [x - sinD(s.a) * R * 1.7, y - cosD(s.a) * R * 1.7], REDC, z, T, 1); else pen.text(g, '?', x - R * .42, y - R * .42, small ? 34 : 58, {c: '#8696a3', w: 600, halo: 0});
+        if (!still) run(g, [q, [...O, 1 / s.n], ...(ui.out ? [[x - sinD(s.a) * R * 1.7, y - cosD(s.a) * R * 1.7, 1]] : [])], z, T);
         laser(g, o, R, b, REDC, z, 1);
         if (!ui.out) { arc(g, ...O, R * .3, PI / 2 - b * RAD, PI / 2, OUT, small ? 4 : 6); pen.chip(g, deg(b), x + sinD(b / 2) * R * .46, y + cosD(b / 2) * R * .46, fs + (small ? 0 : 1), {c: OUTT}); }
       } else if (ui.two) {
@@ -452,6 +531,7 @@
           beam(g, [src[0] + nx, src[1] + ny], [x + nx * .25, y + ny * .25], c, z * .8, T, 1);
           if (ui.split) beam(g, O, far(a, 1.6), c, z * .8, T, 1 / n[i]);
         });
+        if (!still) [-1, 1].forEach((d, i) => { const off = d * (small ? 3 : 5), nx = cosD(s.a) * off, ny = -sinD(s.a) * off; run(g, [[src[0] + nx, src[1] + ny], [x + nx * .25, y + ny * .25, 1], ...(ui.split ? [[...far(M.refract(1, n[i], s.a), 1), 1 / n[i]], [...far(M.refract(1, n[i], s.a), 1.6), 1]] : [])], z * .8, T, i ? VIOC : REDC); });
         if (ui.split) { pen.chip(g, '보랏빛', ...far(M.refract(1, n[1], s.a) - 7, .8), fs, {al: 'right', c: '#6b2fb0'}); pen.chip(g, '빨간빛', ...far(M.refract(1, n[0], s.a) + 5, .8), fs, {al: 'left', c: '#b8281d', W}); }
         else pen.text(g, '?', x + R * .3, y + R * .5, small ? 34 : 58, {c: '#6d8ba3', w: 600, halo: 0});
         laser(g, o, R, s.a, '#c9b6dd', z);
@@ -459,8 +539,21 @@
         const go = ui.shoot ? (m.mem.go == null ? 0 : clamp(m.mem.go, 0, 1)) : 1;
         beam(g, src, O, REDC, z, T, 1);
         if (go > 0) { beam(g, O, P2, REDC, z, T, 1 / s.n, min(1, go / .7)); beam(g, P2, far(b, 1.7), REDC, z, T, 1, clamp((go - .7) / .3, 0, 1)); }
+        if (!still) run(g, [src, [...O, 1], ...(go >= 1 ? [[...P2, 1 / s.n], [...far(b, 1.7), 1]] : [])], z, T);
         laser(g, o, R, s.a, REDC, z);
       }
+      /* 각도끼리 비례했다면 갔을 자리 */
+      if (ui.swing === 'twice' && !still && s.a > 45) {
+        const e = far(34.4, 1.06);
+        g.save();
+        g.globalAlpha = clamp((s.a - 45) / 12, 0, 1);
+        pen.line(g, [O, e], '#7c8893', small ? 2 : 3, [6, 6]);
+        pen.chip(g, small ? '두 배면 34°' : '두 배였다면 34°', x + sinD(37) * R * 1.12, y + cosD(37) * R * (small ? 1.02 : 1.08), small ? 13 : 15, {al: 'left', c: C.soft, W});
+        g.restore();
+      }
+      /* 유리 쪽 길이를 공기 쪽에 대어 보는 시각 */
+      const c = ui.lay && !still ? (ui.lay > 1 ? 2.4 : 0) + (m.mem.c || 0) % (ui.lay > 1 ? 7 : 9.6) : 0, end = 9.4, g1 = c ? ease((c - .4) / 1.1) : 1, g2 = c && ui.lay < 2 ? ease((c - 1.9) / .8) : 1;
+      if (c && s.a > 1) { g.save(); g.globalAlpha = 1 - clamp((c - 8.6) / .6, 0, 1); lay(g, {...m, s}, o, P1, P2, ease((c - 3.1) / 1.2), ease((c - 4.4) / .7)); g.restore(); }
       if (ui.shoot) {
         const p = far(30, 1), r = small ? 9 : 14;
         for (const [k, c] of [[1, '#fff'], [.82, '#d9640c'], [.55, '#fff'], [.3, '#d9640c']]) pen.dot(g, ...p, r * k, c);
@@ -480,16 +573,22 @@
         }
       }
       if (ui.len && s.a > 1) {
-        const l = small ? 5 : 8, gap = small ? 26 : 34, f = (p, c, t, dy) => {
-          pen.line(g, [p, [x, p[1]]], 'rgba(255,255,255,.85)', l + 4, [1e4]);
-          pen.line(g, [p, [x, p[1]]], c, l, [1e4]);
+        /* 각이 작으면 선분이 짧아서 글자표를 법선 건너편에 적는다 */
+        const side = ui.inv || s.a < 28, l = small ? 5 : 8, gap = small ? 26 : 34, f = (p, c, t, dy, k) => {
+          if (k <= 0) return;
+          const e = [mix(p[0], x, k), p[1]];
+          pen.line(g, [p, e], 'rgba(255,255,255,.85)', l + 4, [1e4]);
+          pen.line(g, [p, e], c, l, [1e4]);
           pen.dot(g, ...p, small ? 5 : 8, '#fff');
           pen.dot(g, ...p, small ? 3.6 : 5.8, c);
-          pen.chip(g, t, ui.inv ? (p[0] < x ? x + 8 : x - 8) : (p[0] + x) / 2, !ui.inv ? p[1] + dy : p[1] < y ? min(p[1], y - R * .2 - gap) : max(p[1], y + R * .2 + gap), fs, {al: ui.inv ? (p[0] < x ? 'left' : 'right') : 'center', c, W});
+          if (k >= 1) pen.chip(g, t, side ? (p[0] < x ? x + 8 : x - 8) : (p[0] + x) / 2, side && !ui.inv ? p[1] : !ui.inv ? p[1] + dy : p[1] < y ? min(p[1], y - R * .2 - gap) : max(p[1], y + R * .2 + gap), fs, {al: side ? (p[0] < x ? 'left' : 'right') : 'center', c, W});
         };
+        g.save();
+        if (c && ui.lay < 2) g.globalAlpha = 1 - clamp((c - 8.7) / .6, 0, 1);
         const near = s.a > 74 ? -1 : 1, t1 = ui.inv ? `1 × ${num(sinD(s.a), 2)} = ${num(sinD(s.a), 2)}` : `${num(up(s), 1)} cm`, t2 = ui.inv ? `${num(s.n, 2)} × ${num(sinD(b), 2)} = ${num(sinD(s.a), 2)}` : `${num(dn(s), 1)} cm`;
-        f(P1, AIR, t1, ui.inv ? 0 : -(small ? 15 : 22) * near);
-        f(P2, GLASS, t2, ui.inv ? 0 : small ? 15 : 22);
+        f(P1, AIR, t1, ui.inv ? 0 : -(small ? 15 : 22) * near, g1);
+        f(P2, GLASS, t2, ui.inv ? 0 : small ? 15 : 22, g2);
+        g.restore();
       }
       if (ui.k) pen.knob(g, x - sinD(s.a) * R * 1.24, y - cosD(s.a) * R * 1.24, AIR, -s.a * RAD, m.hot || m.hold, small ? 11 : 13);
       if (ui.rec) {
@@ -502,11 +601,12 @@
         for (let r = 0; r < n; r++) {
           pen.line(g, [[tx + 8, ty + rh * (r + 1)], [tx + TW - 8, ty + rh * (r + 1)]], C.line, 1.2);
           const a = L[r];
-          if (a == null) { put('·', 0, r + 1, C.mute); put('·', 1, r + 1, C.mute); put('·', 2, r + 1, C.mute); continue; }
-          const p = 10 * sinD(a);
-          put(num(p, small ? 1 : 2), 0, r + 1, AIR);
-          put(num(p / s.n, small ? 1 : 2), 1, r + 1, GLASS);
-          put(num(s.n, 2), 2, r + 1, IDX, 600);
+          if (a == null) { if (!still && T - ((m.mem.when || [])[r - 1] ?? -9) < 1.1 || !still && T - ((m.mem.when || [])[r - 2] ?? -9) < 1.1) continue; put('·', 0, r + 1, C.mute); put('·', 1, r + 1, C.mute); put('·', 2, r + 1, C.mute); continue; }
+          /* 잰 값이 선분에서 표로 옮겨 간다 */
+          const p = 10 * sinD(a), f = still || !m.mem.when || m.mem.when[r] == null ? 1 : ease((T - m.mem.when[r]) / 1.1), fly = (t, i, q, c) => (f >= 1 ? put(t, i, r + 1, c) : pen.text(g, t, mix((q[0] + x) / 2, tx + cw.slice(0, i).reduce((a, v) => a + v, 0) + cw[i] / 2, f), mix(q[1], ty + rh * (r + 1.5) + 1, f), small ? 13 : 16, {c, w: 600}));
+          fly(num(p, small ? 1 : 2), 0, P1, AIR);
+          fly(num(p / s.n, small ? 1 : 2), 1, P2, GLASS);
+          if (f >= 1) put(num(s.n, 2), 2, r + 1, IDX, 600);
         }
       }
     },

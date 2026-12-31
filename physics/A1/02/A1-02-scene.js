@@ -2,9 +2,20 @@
 (() => {
   'use strict';
   const {C, pen, num, trim, times, tint, clamp, mix, still} = Flow, M = window.A1_02;
-  const {min, max, abs, round, PI, sin, cos, hypot, atan2, sqrt} = Math, RAD = PI / 180;
+  const {min, max, abs, round, floor, PI, sin, cos, asin, hypot, atan2, sqrt, exp} = Math, RAD = PI / 180;
   const FORCE = C.orange, FORCET = C.orangeT, ARM = C.green, TURN = C.plum, INK = '#3a4a58', GREY = '#76838f';
   const ease = q => { const k = clamp(q, 0, 1); return k * k * (3 - 2 * k); };
+  /* 되풀이하는 움직임: K = [[초, 값], …] 사이를 부드럽게 지나고 처음으로 돌아간다. 값이 같은 두 칸 사이에서는 머문다 */
+  const key = (t, K) => {
+    const T = K[K.length - 1][0], u = ((t % T) + T) % T;
+    let i = 0;
+    while (i < K.length - 2 && u >= K[i + 1][0]) i++;
+    return mix(K[i][1], K[i + 1][1], ease((u - K[i][0]) / (K[i + 1][0] - K[i][0])));
+  };
+  /* k 가 처음 불린 뒤로 지난 시간. 답을 맞힌 뒤나 값을 바꾼 뒤에 처음부터 보여 줄 때 쓴다 */
+  const since = (m, k) => { const z = m.mem; if (z[k] == null || z[k] > m.t) z[k] = m.t; return m.t - z[k]; };
+  /* 비기는 힘보다 조금 약하게(1초), 세게(2초), 다시 약하게(1초) 받칠 때 막대가 내려갔다가 제자리에 서는 정도. 가속도가 일정한 운동 */
+  const sag = z => (z <= 0 || z >= 4 ? 0 : z < 1 ? z * z / 2 : z < 3 ? .5 + (z - 1) - (z - 1) ** 2 / 2 : (4 - z) ** 2 / 2);
   const at = (g, x, y, a, s, f) => { g.save(); g.translate(x, y); g.rotate(a); g.scale(s, s); f(); g.restore(); };
   const oval = (g, x, y, a, b, c, r = 0) => { g.beginPath(); g.ellipse(x, y, a, b, r, 0, 7); g.fillStyle = c; g.fill(); };
   const curl = (g, x, y, r, a0, a1, c, w) => {
@@ -98,7 +109,7 @@
       },
       {
         k: '나란히', h: '문과 나란히 밀면<br>아무리 세도 돌지 않아요', p: '힘이 향하는 선이 경첩을 지나가요. 팔 길이가 0이라 40 N으로 밀어도 돌림힘은 0이에요.',
-        s: {r: .9, th: 0, F: 40}, act: 'th', fix: ['r', 'th'], ui: {arm: 1, line: 1},
+        s: {r: .9, th: 0, F: 40}, act: 'th', fix: ['r', 'th'], ui: {arm: 1, line: 1, flat: 1},
       },
       {k: '바꿔 보기', free: 1, h: m => door.claim(m), p: '손을 끌어 미는 자리를 바꾸고, 화살표 끝을 돌려 보세요. 문은 1.5초 동안 밀어요. <b>돌림힘 = 힘 × 팔 길이 = rF sin θ</b>', ui: {ghost: 1, arm: 1, line: 1, k: 1}},
       {
@@ -130,29 +141,41 @@
       const G = geo1(m), a = (m.mem.a || 0) * RAD, x = G.x + cos(a) * s.r * G.k, y = G.y - sin(a) * s.r * G.k, z = a + s.th * RAD, L = s.F * G.a + (m.small ? 12 : 22);
       return [{id: 'r', x: x + sin(a) * 0, y, r: m.small ? 30 : 40}, ...(ui.k === 1 ? [{id: 'th', x: x + cos(z) * L, y: y - sin(z) * L, r: 34}] : [])];
     },
-    grab(m) { m.mem.p = 0; m.mem.a = 0; },
-    drop(m) { m.mem.p = 0; },
+    grab(m) { m.mem.z = null; m.mem.a = 0; },
+    drop(m) { m.mem.z = null; },
     pull(m, id, x, y) {
       const G = geo1(m), {s} = m;
       if (id === 'r') m.set({r: clamp(round((x - G.x) / G.k * 10) / 10, .1, .9)}, 'r');
       else m.set({th: clamp(round(atan2(G.y - y, x - G.x - s.r * G.k) / RAD / 5) * 5, 0, 90)}, 'th');
     },
-    touch(m) { m.mem.p = 0; },
-    enter(m) { m.mem = {p: 0, a: 0, b: 0}; },
+    touch(m) { m.mem.z = null; },
+    enter(m) { m.mem = {p: 0, a: 0, b: 0, z: null, lead: null}; },
+    /* 한 바퀴: 재거나 나누어 보는 시간(lead) → 1.5초 밀기 → 머물기 → 천천히 닫기 */
     tick(m, e) {
-      const q = m.mem, {ui, s} = m;
-      if (ui.wait === 0 && ui.k === 2) { q.p = min((q.p || 0) + e, PUSH + .3); }
-      else if (ui.wait || ui.still || m.hold) q.p = 0;
-      else q.p = ((q.p || 0) + e) % (PUSH + 2.6);
-      if (still && !ui.wait && !ui.still && !m.hold) q.p = PUSH + 1;
-      const t = clamp(q.p - .5, 0, PUSH), f = S => min(100, M.swing(T1(S), INERTIA, t) / RAD);
+      const q = m.mem, {ui, s} = m, go = ui.wait === 0 && ui.k === 2, off = !go && ((ui.wait && !ui.arm) || ui.still || m.hold), zero = !!ui.flat;
+      const lead = still || go || off ? .5 : zero ? 3.4 : ui.arm && ui.line && !ui.k ? 2.6 : ui.part ? 1.9 : .5, end = lead + PUSH + (zero ? 3 : 2.9);
+      if (off) q.z = null;
+      else if (q.z != null && q.lead != null && q.lead !== lead) q.z -= lead - q.lead;
+      q.lead = off ? null : lead;
+      const all = since(m, 'z');
+      q.p = off ? 0 : still ? PUSH + 1 : go ? min(all, PUSH + .3) : all % (end + .9);
+      q.end = end;
+      const t = clamp(q.p - lead, 0, PUSH), shut = still || go ? 1 : 1 - ease((q.p - end) / .8), f = S => min(100, M.swing(T1(S), INERTIA, t) / RAD) * shut;
       q.a = f(s);
       q.b = f({...s, ...m.b});
+      /* 손과 힘은 문이 닫히는 동안 물러난다 */
+      q.on = off || still || go ? 1 : q.p > end ? 1 - clamp((q.p - end) / .25, 0, 1) : all > end + .9 ? clamp(q.p / .3, 0, 1) : 1;
+      /* 예상: 손이 손잡이 자리에서 경첩 가까이로 옮겨 간다. 나란히: 힘의 선이 돌아 경첩을 지난다 */
+      q.r = ui.wait && ui.ghost && !still ? key(m.t, [[0, .9], [.9, .9], [2.5, s.r], [7.2, s.r], [8.2, .9]]) : null;
+      q.th = zero && !still && !off ? key(q.p, [[0, 30], [.7, 30], [2.3, 0], [end, 0], [end + .9, 30]]) : null;
     },
     draw(g, w, h, m) {
-      const {s, ui, small, mem} = m, fs = m.fs;
+      const {ui, small, mem} = m, fs = m.fs;
       if (ui.rod) return rod(g, w, h, m);
-      const G = geo1(m), {x, y, k, wall} = G, a = (mem.a || 0) * RAD, aw = small ? 5 : 8;
+      const s = mem.r != null ? {...m.s, r: mem.r} : mem.th != null ? {...m.s, th: mem.th} : m.s, G = geo1(m), {x, y, k, wall} = G, a = (mem.a || 0) * RAD, aw = small ? 5 : 8;
+      /* 재는 차례: 힘이 향하는 선이 길어지고(ln), 경첩에서 잰 선분이 손 자리에서 수직인 곳까지 옮겨 간다(ms). 나누는 차례는 dn */
+      const p = mem.p || 0, slow = !still && (mem.lead || 0) > 1 && !ui.part, back = 1 - ease((p - (mem.end || 99)) / .5), ln = slow ? ease(p / .7) * back : 1, ms = slow && mem.th == null ? ease((p - .8) / 1.3) : 1, dn = ui.part && !still ? ease((p - .4) / 1.1) * back : 1;
+      const moved = mem.r != null && min(abs(s.r - m.s.r), abs(s.r - .9)) > .004 ? 1 : 0, on = mem.on ?? 1, wake = mem.th != null ? ease((p - 2.4) / .9) : slow && p < mem.lead ? 0 : 1;
       planks(g, w, h, m, G);
       /* 벽과 문틀 */
       const W = (x0, x1) => { pen.box(g, x0, y - wall / 2, x1 - x0, wall, 2, '#aab4bd'); pen.box(g, x0, y - wall / 2, x1 - x0, wall * .3, 2, '#c3cbd2'); };
@@ -166,35 +189,41 @@
       g.setLineDash([5, 7]);
       g.stroke();
       g.setLineDash([]);
-      const gh = ui.ghost && (s.r !== m.b.r || s.th !== m.b.th || s.F !== m.b.F);
+      const gh = ui.ghost && (m.s.r !== m.b.r || s.th !== m.b.th || s.F !== m.b.F);
       if (gh) {
         const B = {...s, ...m.b}, q = (mem.b || 0) * RAD, bx = x + cos(q) * B.r * k, by = y - sin(q) * B.r * k, z = q + B.th * RAD;
         leaf(g, G, mem.b || 0, 'rgba(120,132,144,.45)', 1);
         pen.arrow(g, bx, by, bx + cos(z) * B.F * G.a, by - sin(z) * B.F * G.a, 'rgba(110,122,134,.75)', aw - 2);
-        if ((mem.b || 0) > 6) { const r = k * DOOR + (small ? 15 : 24); pen.text(g, `${num(mem.b)}°`, x + cos(q) * r, y - sin(q) * r, fs, {c: '#5b6873', w: 600}); }
+        /* 두 문이 거의 겹치는 동안과 소매에 가리는 자리를 피해 적는다 */
+        if ((mem.b || 0) > 6 && (mem.a > mem.b || mem.b - mem.a > 11)) { const r = k * DOOR + (small ? 15 : 24) * (mem.a > mem.b ? 2 : 1); pen.text(g, `${num(mem.b)}°`, x + cos(q) * r, y - sin(q) * r, fs, {c: '#5b6873', w: 600}); }
       }
       const px = x + cos(a) * s.r * k, py = y - sin(a) * s.r * k, z = a + s.th * RAD, d = [cos(z), -sin(z)], V = s.F * G.a * (ui.part ? 1.75 : 1);
-      hand1(g, px - d[0] * wall * .3, py - d[1] * wall * .3, -z, small ? .5 : .92);
+      const lift = moved * sin(clamp((.9 - s.r) / (.9 - m.s.r || 1), 0, 1) * PI) * (small ? 12 : 26) + wall * .3;
+      g.save();
+      g.globalAlpha = on;
+      hand1(g, px - d[0] * lift, py - d[1] * lift, -z, small ? .5 : .92);
+      g.restore();
       leaf(g, G, mem.a || 0, '#b9793f');
       pen.dot(g, x, y, wall * .48, '#5b6873');
       pen.dot(g, x, y, wall * .2, '#dfe5ea');
       /* 힘이 향하는 선과 팔 길이 */
       if (ui.line) {
-        const L = max(w, h);
-        pen.line(g, [[px - d[0] * L, py - d[1] * L], [px + d[0] * L, py + d[1] * L]], 'rgba(217,100,12,.7)', 2, [8, 7]);
+        const L = max(w, h) * ln;
+        if (ln > .01) pen.line(g, [[px - d[0] * L, py - d[1] * L], [px + d[0] * L, py + d[1] * L]], 'rgba(217,100,12,.7)', 2, [8, 7]);
       }
       if (ui.arm) {
-        const q = s.r * cos(s.th * RAD) * k, f = [px - d[0] * q, py - d[1] * q], D = D1(s) * k;
-        if (D > 5) {
+        const q = s.r * cos(s.th * RAD) * k * ms, f = [px - d[0] * q, py - d[1] * q], D = hypot(f[0] - x, f[1] - y), len = ms > .99 ? D1(s) : hypot(D1(s), s.r * cos(s.th * RAD) * (1 - ms));
+        if (slow && (p < .75 || ln < .98)) { /* 아직 재지 않는다 */ }
+        else if (D > 5) {
           const off = s.th > 80 ? (small ? 15 : 27) : 0, n = [sin(a) * off, cos(a) * off];
           pen.line(g, [[x + n[0], y + n[1]], [f[0] + n[0], f[1] + n[1]]], ARM, small ? 4 : 6);
           if (off) pen.span(g, x + n[0], y + n[1], f[0] + n[0], f[1] + n[1], ARM, small ? 3 : 4, small ? 5 : 8);
-          else {
+          else if (ms > .99) {
             const u = [(f[0] - x) / D, (f[1] - y) / D], b = small ? 7 : 12;
             pen.line(g, [[f[0] - u[0] * b, f[1] - u[1] * b], [f[0] - u[0] * b + d[0] * b, f[1] - u[1] * b + d[1] * b], [f[0] + d[0] * b, f[1] + d[1] * b]], ARM, 2);
           }
           const c = [(x + f[0]) / 2 + n[0], (y + f[1]) / 2 + n[1]];
-          pen.chip(g, `팔 길이 ${num(D1(s), 2)} m`, c[0] + (off ? n[0] / off * (small ? 13 : 22) : small ? -12 : -30), c[1] + (off ? n[1] / off * (small ? 13 : 22) : small ? 8 : 14), fs, {c: ARM, W: w});
+          pen.chip(g, ms > .99 ? `팔 길이 ${num(len, 2)} m` : `${num(len, 2)} m`, c[0] + (off ? n[0] / off * (small ? 13 : 22) : small ? -12 : -30), c[1] + (off ? n[1] / off * (small ? 13 : 22) : small ? 8 : 14), fs, {c: ARM, W: w});
         } else pen.chip(g, '팔 길이 0', x + (small ? 18 : 30), y + (small ? 24 : 42), fs, {c: ARM, W: w});
       }
       if (ui.mark) {
@@ -210,17 +239,26 @@
       }
       if (ui.part) {
         const e = [px + d[0] * V, py + d[1] * V], u = [cos(a), -sin(a)], n = [-sin(a), -cos(a)], c = V * cos(s.th * RAD), v = V * sin(s.th * RAD);
+        const fall = p => [mix(e[0], p[0], dn), mix(e[1], p[1], dn)];
+        g.save();
+        g.globalAlpha = on;
         pen.line(g, [[px + u[0] * c, py + u[1] * c], e], 'rgba(70,88,106,.5)', 1.8, [5, 5]);
         pen.line(g, [[px + n[0] * v, py + n[1] * v], e], 'rgba(70,88,106,.5)', 1.8, [5, 5]);
-        pen.arrow(g, px, py, px + u[0] * c, py + u[1] * c, GREY, aw - 1);
-        pen.arrow(g, px, py, ...e, 'rgba(217,100,12,.45)', aw);
-        pen.arrow(g, px, py, px + n[0] * v, py + n[1] * v, FORCE, aw + 1);
-        pen.chip(g, '수직인 몫 10 N', px + n[0] * v - (small ? 40 : 64), py + n[1] * v - (small ? 8 : 14), fs, {c: FORCET, W: w});
-        pen.chip(g, '나란한 몫 17.3 N', px + u[0] * c + (small ? 14 : 60), py + u[1] * c + (small ? 18 : 28), fs, {c: '#4c5a66', W: w});
-      } else {
-        pen.arrow(g, px, py, px + d[0] * V, py + d[1] * V, FORCE, aw);
-        const L = V + (ui.k === 1 ? (small ? 38 : 62) : small ? 22 : 34);
-        pen.chip(g, `${num(s.F)} N`, px + d[0] * L, py + d[1] * L * (s.th < 20 ? 1 : 1) - (s.th < 20 && ui.k ? (small ? 16 : 26) : 0), fs, {c: FORCET, W: w});
+        if (dn > 0) pen.arrow(g, px, py, ...fall([px + u[0] * c, py + u[1] * c]), GREY, aw - 1);
+        pen.arrow(g, px, py, ...e, `rgba(217,100,12,${mix(1, .45, dn)})`, aw);
+        if (dn > 0) pen.arrow(g, px, py, ...fall([px + n[0] * v, py + n[1] * v]), FORCE, aw + 1);
+        if (dn < .1) pen.chip(g, '20 N', e[0] + d[0] * (small ? 20 : 34), e[1] + d[1] * (small ? 20 : 34), fs, {c: FORCET, W: w});
+        g.restore();
+        if (dn > .97) pen.chip(g, '수직인 몫 10 N', px + n[0] * v - (small ? 40 : 64), py + n[1] * v - (small ? 8 : 14), fs, {c: FORCET, W: w});
+        if (dn > .97) pen.chip(g, '나란한 몫 17.3 N', px + u[0] * c + (small ? 14 : 60), py + u[1] * c + (small ? 18 : 28), fs, {c: '#4c5a66', W: w});
+      } else if (!moved && !(mem.r != null && s.r > m.s.r + .1) && !(mem.th != null && wake < .03)) {
+        /* 재는 동안은 아직 밀지 않는다. 나란히 밀 때는 힘을 40 N까지 키워 본다 */
+        const zf = mem.th != null ? wake : 1, V1 = V * zf, L = V1 + (ui.k === 1 ? (small ? 38 : 62) : small ? 22 : 34);
+        g.save();
+        g.globalAlpha = on * (mem.th == null ? mix(.4, 1, wake) : 1);
+        pen.arrow(g, px, py, px + d[0] * V1, py + d[1] * V1, FORCE, aw);
+        g.restore();
+        if (on > .5) pen.chip(g, `${num(s.F * zf)} N`, px + d[0] * L, py + d[1] * L * (s.th < 20 ? 1 : 1) - (s.th < 20 && ui.k ? (small ? 16 : 26) : 0), fs, {c: FORCET, W: w});
       }
       if (!ui.still && !ui.part && (mem.a || 0) > 3) {
         const r = k * DOOR * (small ? .62 : .5);
@@ -237,7 +275,9 @@
   };
   /* 낚싯대 */
   function rod(g, w, h, m) {
-    const {A, small, ui, fs} = m, yb = h - (small ? 34 : 66), L = min((yb - A.y0 - 10) / sin(60 * RAD), (w - A.x0) * .8), x = A.x0 + (w - A.x0) * (small ? .3 : .28), y = yb - (small ? 32 : 62), k = min(L, (y - A.y0 - 6) / sin(60 * RAD)), e = [x + k * .5, y - k * sin(60 * RAD)], z = small ? .5 : .95;
+    const {A, small, ui, fs} = m, yb = h - (small ? 34 : 66), L = min((yb - A.y0 - 10) / sin(60 * RAD), (w - A.x0) * .8), x = A.x0 + (w - A.x0) * (small ? .3 : .28), y = yb - (small ? 32 : 62), k = min(L, (y - A.y0 - 6) / sin(60 * RAD)), z = small ? .5 : .95;
+    /* 답을 맞힌 뒤: 낚싯대를 조금 눕혔다 세우며 팔 길이가 달라지는 것을 보여 준다 */
+    const deg = ui.rod === 2 && !still ? key(since(m, 'rod'), [[0, 60], [1.6, 60], [3.4, 45], [4.8, 45], [6.6, 60], [9, 60]]) : 60, q = deg * RAD, e = [x + k * cos(q), y - k * sin(q)];
     pen.fade(g, 0, 0, w, h, '#cfe6f8', '#eef7fc');
     const wx = x + (small ? 50 : 96);
     g.fillStyle = '#7fb8dc';
@@ -260,10 +300,10 @@
       pen.line(g, [[-62, -86], [-8, -86]], '#d7a645', 5);
       pen.line(g, [[-38, -46], [-20, -18], [0, 0]], '#4c8a5c', 12);
     });
-    pen.line(g, [[x - cos(60 * RAD) * k * .1, y + sin(60 * RAD) * k * .1], e], '#7a4f26', small ? 3.4 : 6);
+    pen.line(g, [[x - cos(q) * k * .1, y + sin(q) * k * .1], e], '#7a4f26', small ? 3.4 : 6);
     pen.line(g, [[mix(x, e[0], .5), mix(y, e[1], .5)], e], '#a8743c', small ? 2.2 : 4);
     pen.dot(g, x, y, small ? 5.5 : 10, '#f2c9a4');
-    const fy = y - (small ? 24 : 40);
+    const fy = y - (small ? 24 : 40) + (sin(60 * RAD) - sin(q)) * k;
     pen.line(g, [e, [e[0], fy - (small ? 12 : 24)]], '#6f7d88', 1.6);
     at(g, e[0], fy, PI / 2, small ? .55 : 1, () => {
       g.beginPath();
@@ -280,16 +320,16 @@
     pen.arrow(g, e[0], wy, e[0], wy + (small ? 32 : 58), FORCE, small ? 5 : 8);
     pen.text(g, '2 m', mix(x, e[0], .6) - (small ? 18 : 30), mix(y, e[1], .6) - 6, fs + 1, {w: 600});
     g.beginPath();
-    g.arc(x, y, small ? 26 : 46, -60 * RAD, 0);
+    g.arc(x, y, small ? 26 : 46, -q, 0);
     g.strokeStyle = INK;
     g.lineWidth = 2;
     g.stroke();
     pen.line(g, [[x, y], [x + (small ? 40 : 74), y]], 'rgba(58,74,88,.6)', 1.8, [5, 5]);
-    pen.text(g, '60°', x + (small ? 36 : 62), y - (small ? 14 : 24), fs, {w: 600, c: '#33424f'});
+    pen.text(g, `${num(deg)}°`, x + (small ? 36 : 62), y - (small ? 14 : 24), fs, {w: 600, c: '#33424f'});
     if (ui.rod === 2) {
       pen.line(g, [[e[0], A.y0], [e[0], h]], 'rgba(217,100,12,.7)', 2, [8, 7]);
       pen.span(g, x, y + (small ? 13 : 22), e[0], y + (small ? 13 : 22), ARM, small ? 4 : 6, small ? 5 : 8);
-      pen.chip(g, '팔 길이 1 m', (x + e[0]) / 2, y + (small ? 27 : 48), fs, {c: ARM, W: w});
+      pen.chip(g, `팔 길이 ${trim(2 * cos(q), 1)} m`, (x + e[0]) / 2, y + (small ? 27 : 48), fs, {c: ARM, W: w});
     }
   }
 
@@ -317,13 +357,14 @@
     g.fillRect(0, yb - 5, w, h);
     pen.line(g, [[0, yb - 5], [w, yb - 5]], '#d6bd88', 2);
   };
-  const porter = (g, x, yb, z, coat, dark, cap, name, wow) => at(g, x, yb, 0, z, () => {
-    /* 어깨 높이 178. 오른쪽을 보고 선다 */
+  const porter = (g, x, yb, z, coat, dark, cap, name, wow, dip = 0) => at(g, x, yb, 0, z, () => {
+    /* 어깨 높이 178. 오른쪽을 보고 선다. dip 만큼 무릎을 굽힌다 */
     oval(g, 0, 2, 40, 6, 'rgba(90,70,30,.16)');
-    pen.line(g, [[-6, 86], [-13, 44], [-15, 6]].map(p => [p[0], -p[1]]), '#3f5267', 18);
-    pen.line(g, [[4, 86], [13, 46], [11, 6]].map(p => [p[0], -p[1]]), '#4e657d', 18);
+    pen.line(g, [[-6, 86 - dip], [-13 + dip * .8, 44 - dip * .3], [-15, 6]].map(p => [p[0], -p[1]]), '#3f5267', 18);
+    pen.line(g, [[4, 86 - dip], [13 + dip * .8, 46 - dip * .3], [11, 6]].map(p => [p[0], -p[1]]), '#4e657d', 18);
     pen.line(g, [[-18, -4], [-4, -4]], '#54402f', 11);
     pen.line(g, [[8, -4], [23, -4]], '#54402f', 11);
+    g.translate(0, dip);
     pen.line(g, [[-14, -152], [-6, -112], [6, -96]], dark, 14);
     pen.box(g, -21, -168, 42, 88, 15, coat);
     pen.dot(g, 7, -200, 20, '#f2c9a4');
@@ -368,11 +409,11 @@
         go: '하나씩 따져 보기',
       },
       {
-        k: '누르는 쪽', h: 'A의 어깨를 축으로 보면<br>무게는 B 쪽을 내리눌러요', p: '축에서 먼 무게일수록 세게 돌려요. 막대는 가운데에 모인 것으로 보고 20 N × 2 m, 짐은 10 N × 3.6 m예요. 더하면 시계 방향으로 76 N·m예요.',
+        k: '누르는 쪽', h: 'A의 어깨를 축으로 보면<br>무게는 B 쪽을 내리눌러요', p: '축에서 먼 무게일수록 세게 돌려요. 막대는 가운데에 모인 것으로 보고 20 N × 2 m, 짐은 10 N × 3.6 m예요. 더하면 시계 방향으로 76 N·m예요. 움직임은 느리게 보여 줘요.',
         s: {x: 3.6, w: 10}, show: ['T'], lit: ['x', 'w', 'T'], fix: 1, ui: {W: 1, arms: 1},
       },
       {
-        k: '되돌리기', h: 'B가 19 N으로 받쳐야<br>막대가 돌지 않아요', p: 'B는 시계 반대 방향으로 돌려요. 4 m 떨어져 있으니 19 N × 4 m = 76 N·m로 똑같아져요. A가 드는 힘은 축에 있어서 막대를 돌리지 못해요.',
+        k: '되돌리기', h: 'B가 19 N으로 받쳐야<br>막대가 돌지 않아요', p: 'B는 시계 반대 방향으로 돌려요. 4 m 떨어져 있으니 19 N × 4 m = 76 N·m로 똑같아져요. A가 드는 힘은 축에 있어서 막대를 돌리지 못해요. 움직임은 느리게 보여 줘요.',
         s: {x: 3.6, w: 10}, show: ['T', 'B'], lit: ['T', 'B'], fix: 1, ui: {W: 1, arms: 2, NB: 1},
       },
       {
@@ -409,19 +450,40 @@
     ],
     knobs(m) { if (!m.ui.k) return []; const G = geo2(m); return [{id: 'x', x: G.X(m.s.x), y: G.y + (m.small ? 56 : 104), r: m.small ? 36 : 56}]; },
     pull(m, id, x) { const G = geo2(m); m.set({x: clamp(round((x - G.x0) / G.k * 10) / 10, 0, 5)}, 'x'); },
-    enter(m) { m.mem = {q: 0}; },
+    enter(m) { m.mem = {q: 0, x: m.task ? null : m.mem.x, a: 0, o: 0}; },
+    touch(m) { m.mem.z = null; },
+    drop(m) { m.mem.z = null; },
     tick(m, e) {
-      const go = up(m.s) && !m.ui.bar && !(m.ui.prop && m.ui.wait !== 0) && !(m.ui.hide && !m.ui.prop);
-      m.mem.q = still ? (go ? 1 : 0) : clamp((m.mem.q || 0) + (go ? e * 1.6 : -e * 3), 0, 1);
+      const {s, ui, mem: q} = m, go = up(s) && !ui.bar && !(ui.prop && ui.wait !== 0) && !(ui.hide && !ui.prop);
+      q.q = still ? (go ? 1 : 0) : clamp((q.q || 0) + (go ? e * 1.6 : -e * 3), 0, 1);
+      /* 예상과 그 답에서는 바구니가 막대 가운데에서 지금 자리까지 옮겨 간다 */
+      const run = !still && !m.task && !ui.k && !ui.arms && (ui.hide || (ui.N && !ui.W)), to = run ? key(m.t, [[0, CP], [1, CP], [3, s.x], [7.4, s.x], [8.5, CP]]) : s.x, x0 = q.x ?? to;
+      q.x = still || ui.k || (!run && abs(to - x0) < .01) ? to : to + (x0 - to) * exp(-e * 10);
+      /* 바구니는 매단 곳이 움직이는 만큼 흔들리다가 멎는다: 길이 0.8 m 인 흔들이 */
+      if (still || ui.bar) { q.a = q.o = 0; return; }
+      q.a = clamp((q.a || 0) + (q.x - x0) / .8, -.4, .4);
+      q.o = ((q.o || 0) - 12.5 * q.a * e) * exp(-e * 1.6);
+      q.a += q.o * e;
     },
     draw(g, w, h, m) {
-      const {s, ui, small, mem} = m, fs = m.fs, G = geo2(m), {X, k, yb, H, y, f} = G, z = H / 178, aw = small ? 5 : 8;
+      const {ui, small, mem} = m, s = !ui.k && mem.x != null ? {...m.s, x: mem.x} : m.s, fs = m.fs, G = geo2(m), {X, k, yb, H, y, f} = G, z = H / 178, aw = small ? 5 : 8;
       field(g, w, h, yb);
       if (ui.bar) return beam(g, w, h, m);
-      const tip = ease(mem.q || 0) * 7 * RAD, P = x => [X(XB) + (x - XB) * k * cos(tip), y + (x - XB) * k * sin(tip)], bw = small ? 7 : 12;
-      const A = P(0), B = P(XB), L = P(s.x), sc = (small ? .5 : .86) * (.72 + .3 * sqrt(s.w / 20));
-      porter(g, X(0) + 21 * z, yb, z, ANN, '#17613a', '#d98a1d', 'A', tip > .03);
-      porter(g, X(XB) + 21 * z, yb, z, BNN, '#1a4a99', '#c23a2b', 'B', tip > .03);
+      const bw = small ? 7 : 12, sc = (small ? .5 : .86) * (.72 + .3 * sqrt(s.w / 20)), rope = small ? 34 : 66;
+      /* 축에서 본 돌림힘: 받치는 힘이 없거나 모자라면 실제로 돈다. 서너 배 느리게 보여 준다
+         1 B가 없을 때 76 N·m 로 돌아 바구니가 땅에 닿기까지, 2 B가 14 · 24 · 19 N, 3 A가 7 · 15 · 11 N 으로 받칠 때 */
+      const act = still ? 0 : ui.arms || 0, zt = m.t % 9, low = asin(min(.3, (H - rope - 47 * sc) / (s.x * k)));
+      const gone = act === 1 ? key(m.t, [[0, 0], [1.1, 0], [1.6, 1], [6.6, 1], [7.1, 0], [9, 0]]) : 0;
+      const drop = act === 1 && zt > 1.6 ? min(low, 1.39 * ((zt - 1.6) / 3) ** 2) * (1 - ease((zt - 5.2) / 1.3)) : 0;
+      const dz = zt - 1, now = act < 2 ? null : (act === 2 ? 19 : 11) + (dz <= 0 || dz >= 4 ? 0 : (dz < 1 || dz > 3 ? -1 : 1) * (act === 2 ? 5 : 4));
+      const o = act === 1 || act === 2 ? 0 : XB, tip = act === 3 ? -sag(dz) * 3.2 * RAD : act ? drop + (act === 2 ? sag(dz) * 3.2 * RAD : 0) : ease(mem.q || 0) * 7 * RAD, P = x => [X(o) + (x - o) * k * cos(tip), y + (x - o) * k * sin(tip)];
+      const A = P(0), B = P(XB), L = P(s.x), dipA = act ? max(0, A[1] - y) / z : 0, dipB = act === 2 ? max(0, B[1] - y) / z : 0;
+      porter(g, X(0) + 21 * z, yb, z, ANN, '#17613a', '#d98a1d', 'A', !act && tip > .03, dipA);
+      g.save();
+      g.globalAlpha = 1 - .84 * gone;
+      porter(g, X(XB) + 21 * z, yb, z, BNN, '#1a4a99', '#c23a2b', 'B', !act && tip > .03, dipB);
+      g.restore();
+      if (gone > .9) pen.chip(g, 'B가 없으면', w - 6, yb - (small ? 12 : 24), fs, {al: 'right', c: BNN, W: w});
       /* 막대, 어깨에 올린 손 */
       if (ui.prop && ui.wait !== 0) {
         const p = X(5.06);
@@ -431,13 +493,18 @@
       }
       pen.line(g, [P(-1.1), P(5.1)], '#8a5a2c', bw);
       pen.line(g, [[P(-1.1)[0], P(-1.1)[1] - bw * .22], [P(5.1)[0], P(5.1)[1] - bw * .22]], '#b98350', bw * .35);
-      for (const [q, c] of [[0, '#17613a'], [XB, '#1a4a99']]) { const p = P(q), hx = X(q) + 47 * z; pen.line(g, [[X(q) + 33 * z, yb - 150 * z], [hx + 12 * z, yb - 142 * z], [hx, y + (q ? 0 : 0) + (hx - p[0]) * sin(tip) * (tip ? 1 : 0)]], c, 12 * z); pen.dot(g, hx, y + (hx - X(XB)) * sin(tip) + 1, 7.5 * z, '#f2c9a4'); }
+      for (const [q, c, dip] of [[0, '#17613a', dipA], [XB, '#1a4a99', dipB]]) {
+        if (q && gone > .02) continue;
+        const hx = X(q) + 47 * z, hy = y + (hx - X(o)) * sin(tip) + 1;
+        pen.line(g, [[X(q) + 33 * z, yb - (150 - dip) * z], [hx + 12 * z, yb - (142 - dip) * z], [hx, act ? hy : y + (hx - P(q)[0]) * sin(tip)]], c, 12 * z);
+        pen.dot(g, hx, hy, 7.5 * z, '#f2c9a4');
+      }
       /* 짐 */
-      const bob = still ? 0 : sin(m.t * 1.7) * .02, rope = small ? 34 : 66, by = L[1] + rope;
+      const bob = mem.a || 0, by = L[1] + rope;
       at(g, L[0], L[1], bob, 1, () => { pen.line(g, [[0, 0], [-24 * sc, rope - 2]], '#8a7a62', small ? 1.8 : 2.6); pen.line(g, [[0, 0], [24 * sc, rope - 2]], '#8a7a62', small ? 1.8 : 2.6); basket(g, 0, rope, sc); pen.text(g, `${num(s.w)} N`, 0, rope + 26 * sc, small ? 13 : 17, {halo: 0, c: '#fff', w: 600}); });
       if (ui.k) pen.knob(g, L[0], by + 58 * sc + (small ? 4 : 10), FORCE, 'x', m.hot === 'x' || m.hold === 'x', small ? 10 : 13);
       if (ui.hide) { pen.chip(g, 'A ? N', A[0], y - (small ? 58 : 100), fs + 1, {c: ANN, W: w}); pen.chip(g, 'B ? N', B[0], y - (small ? 58 : 100), fs + 1, {c: BNN, W: w}); }
-      const F = (p, v, c, t) => { const L1 = min(v * f, p[1] - (small ? 26 : 90)), y0 = p[1] - bw / 2; if (v > .4) pen.arrow(g, p[0], y0, p[0], y0 - L1, c, aw + 1); pen.chip(g, t, p[0], y0 - (v > .4 ? L1 + (small ? 14 : 20) : small ? 56 : 96), fs + 1, {c, W: w}); };
+      const F = (p, v, c, t) => { const L1 = min(v * f, p[1] - (small ? 36 : 90)), y0 = p[1] - bw / 2; if (v > .4) pen.arrow(g, p[0], y0, p[0], y0 - L1, c, aw + 1); pen.chip(g, t, p[0], y0 - (v > .4 ? L1 + (small ? 14 : 20) : small ? 56 : 96), fs + 1, {c, W: w}); };
       if (ui.W) {
         const c = P(CP);
         pen.arrow(g, c[0], c[1] + bw / 2, c[0], c[1] + bw / 2 + POLE * f, '#46596a', aw);
@@ -445,19 +512,20 @@
       }
       if (ui.N || ui.NB) {
         if (ui.arms === 2) {
-          const y0 = y - bw / 2;
-          pen.arrow(g, B[0], y0, B[0], y0 - 19 * f * (small ? .6 : 1), BNN, aw + 1);
+          const y0 = B[1] - bw / 2;
+          pen.arrow(g, B[0], y0, B[0], y0 - (now ?? 19) * f * (small ? .6 : 1), BNN, aw + 1);
         } else {
           if (ui.N && !(ui.arms === 3)) F(A, NA(s), ANN, tip > .02 ? '떨어짐' : `${trim(NA(s), 1)} N`);
           if (ui.arms !== 3) F(B, NB(s), BNN, `${trim(NB(s), 1)} N`);
-          else { const y0 = y - bw / 2; pen.arrow(g, A[0], y0, A[0], y0 - 11 * f * (small ? .7 : 1), ANN, aw + 1); }
+          else { const y0 = A[1] - bw / 2; pen.arrow(g, A[0], y0, A[0], y0 - (now ?? 11) * f * (small ? .7 : 1), ANN, aw + 1); }
         }
       }
+      if (ui.N && ui.W && !ui.arms && !m.task && !still && !m.hold && !m.tw && !up(s)) stack(g, m, G, s, L, rope + 24 * sc);
       /* 축에서 힘까지의 거리와 돌리는 효과 */
       if (ui.arms) {
         const o = ui.arms === 3 ? XB : 0, d = o ? -1 : 1, gap = small ? 23 : 38, base = y - (small ? 37 : 62);
         const R = [[abs(CP - o), '#46596a', `20 N × ${num(abs(CP - o))} m = ${num(POLE * abs(CP - o))}`], [abs(s.x - o), FORCET, `${num(s.w)} N × ${num(abs(s.x - o), 1)} m = ${trim(s.w * abs(s.x - o), 1)}`]];
-        if (ui.arms > 1) R.push([4, o ? ANN : BNN, o ? '11 N × 4 m = 44' : '19 N × 4 m = 76']);
+        if (ui.arms > 1) R.push([4, o ? ANN : BNN, `${now ?? (o ? 11 : 19)} N × 4 m = ${(now ?? (o ? 11 : 19)) * 4}`]);
         if (ui.arms === 1) curl(g, X(0), y, small ? 30 : 56, -.45, .85, TURN, small ? 4 : 6);
         R.forEach(([L1, c, t], i) => { const Y = base - gap * i, x1 = X(o), x2 = X(o + d * L1); pen.span(g, x1, Y, x2, Y, c, small ? 2.6 : 4, small ? 5 : 8); pen.chip(g, t, L1 < 1 ? x2 + d * (small ? 52 : 84) : (x1 + x2) / 2, Y - (L1 < 1 ? 0 : 1), fs - (small ? .5 : 0), {c, W: w}); });
         pen.dot(g, X(o), y, small ? 7 : 12, '#fff');
@@ -466,6 +534,24 @@
       }
     },
   };
+  /* 네 힘의 화살표를 옮겨 쌓는다: 왼쪽에는 아래로 향한 힘, 오른쪽에는 위로 받치는 힘. 두 줄의 길이가 같다 */
+  function stack(g, m, G, s, L, down) {
+    const {small, fs, w, A} = m, {X, y, f} = G, zz = m.ui.k ? since(m, 'z') : m.t, W = POLE + s.w, y1 = y - (small ? 15 : 30), k = min(small ? 2.3 : 4.2, (y1 - A.y0 - (small ? 4 : 12)) / W), y0 = y1 - W * k, cx = X(CP), q = small ? 13 : 22, aw = small ? 5 : 8;
+    const u = [.6, 1.3, 2.4, 3.6].map(a => key(zz, [[0, 0], [a, 0], [a + 1, 1], [8.3, 1], [9, 0]])), a = NA(s), b = NB(s);
+    if (u[1] > .02) { g.save(); g.globalAlpha = u[1]; for (const v of [y0, y1]) pen.line(g, [[cx - q * 1.9, v], [cx + q * 1.9, v]], 'rgba(70,89,106,.6)', 1.6, [5, 4]); g.restore(); }
+    /* [옮긴 정도, 처음 자리, 놓을 자리, 크기(아래 +), 색] */
+    for (const [z, p, t, v, c] of [
+      [u[0], [cx, y], [cx - q, y0], POLE, '#46596a'], [u[1], [L[0], L[1] + down], [cx - q, y0 + POLE * k], s.w, FORCE],
+      [u[2], [X(XB), y], [cx + q, y1], -b, BNN], [u[3], [X(0), y], [cx + q, y1 - b * k], -a, ANN]]) {
+      if (z < .01) continue;
+      const x = mix(p[0], t[0], z), Y = mix(p[1], t[1], z), n = v * mix(f, k, z);
+      pen.arrow(g, x, Y, x, Y + n, c, aw);
+    }
+    /* 폰에서는 어깨 위의 글자표와 겹치지 않는 높이를 고른다 */
+    const mid = (y0 + y1) / 2, row = v => { const c = y - 18 - min(v * f, y - 36), up = max(14, min(y0 + 8, c - 27)); return !small ? mid : c - up > 25 ? up : y1 - 6; };
+    if (u[1] > .97) pen.chip(g, `무게 ${num(W)} N`, cx - q - (small ? 9 : 16), row(a), fs, {al: 'right', c: '#33424f'});
+    if (u[2] > .97) pen.chip(g, u[3] > .97 ? `${trim(b, 1)}${small ? '+' : ' + '}${trim(a, 1)} N` : `${trim(b, 1)} N`, cx + q + (small ? 9 : 16), row(b), fs, {al: 'left', c: BNN});
+  }
   /* 줄로 매단 3 m 막대 */
   function beam(g, w, h, m) {
     const {A, small, ui, fs} = m, k = min((w - A.x0 - 80) / 3, small ? 92 : 190), x0 = A.x0 + (w - A.x0 - 3 * k) / 2, y0 = A.y0 + (small ? 4 : 14), y = h - (small ? 66 : 130), t = small ? 9 : 16, f = small ? .85 : 1.9, aw = small ? 5 : 8;
@@ -485,9 +571,10 @@
     pen.text(g, '막대 60 N', x0 + 1.5 * k + (small ? 9 : 16), y + t + 60 * f * .42, fs, {al: 'left', c: '#33424f', w: 600});
     if (ui.bar === 1) pen.chip(g, '? N', x0 + 3 * k, (y0 + y) / 2, fs + 2, {c: BNN, W: w});
     else {
-      pen.arrow(g, x0 + 3 * k, y, x0 + 3 * k, y - 40 * f, BNN, aw + 1);
+      const u = still ? 1 : ease(since(m, 'bar') / 1.1);
+      pen.arrow(g, x0 + 3 * k, y, x0 + 3 * k, y - 40 * f * u, BNN, aw + 1);
       pen.chip(g, '40 N', x0 + 3 * k, y - 40 * f - (small ? 14 : 20), fs + 1, {c: BNN, W: w});
-      pen.arrow(g, x0, y, x0, y - 50 * f, ANN, aw + 1);
+      pen.arrow(g, x0, y, x0, y - 50 * f * u, ANN, aw + 1);
       pen.chip(g, '50 N', x0, y - 50 * f - (small ? 14 : 20), fs + 1, {c: ANN, W: w});
     }
   }
@@ -521,7 +608,7 @@
         go: '왜 그럴까요?',
       },
       {
-        k: '돌림힘', h: '두 줄의 돌림힘이<br>똑같아지는 힘이에요', p: '30 N은 축에서 작은 바퀴만큼, 10 N은 그 3배만큼 떨어져 있어요. 30 × 1과 10 × 3이 같아서 어느 쪽으로도 돌지 않아요. 조금만 더 당기면 올라가요.',
+        k: '돌림힘', h: '두 줄의 돌림힘이<br>똑같아지는 힘이에요', p: '30 N은 축에서 작은 바퀴만큼, 10 N은 그 3배만큼 떨어져 있어요. 30 × 1과 10 × 3이 같아서 어느 쪽으로도 돌지 않아요. 조금만 더 당기면 올라가요. 움직임은 느리게 보여 줘요.',
         s: {k: 3, w: 30}, show: ['P'], lit: ['k', 'w', 'P'], fix: 1, ui: {arm: 1, stop: 1},
       },
       {
@@ -554,9 +641,24 @@
     ],
     knobs(m) { if (!m.ui.k) return []; const G = geo3(m); return [{id: 'k', x: G.cx - G.r * m.s.k * .72, y: G.cy - G.r * m.s.k * .7, r: 40}]; },
     pull(m, id, x, y) { const G = geo3(m); m.set({k: clamp(round(hypot(x - G.cx, y - G.cy) / G.r * 2) / 2, 1, 4)}, 'k'); },
-    tick(m, e) { const q = m.mem; q.t = m.ui.stop || m.ui.tool || m.hold ? 0 : ((q.t || 0) + e) % 4.4; if (still && !m.ui.stop) q.t = 2.6; },
+    touch(m) { m.mem.z = null; },
+    enter(m) { m.mem = {}; },
+    /* u 두레박이 20 cm 가운데 올라온 몫, P 지금 당기는 힘 */
+    tick(m) {
+      const q = m.mem, {ui, s} = m, off = ui.stop || ui.tool || m.hold;
+      q.P = null;
+      if (still) { q.u = off ? 0 : 1; return; }
+      if (off) q.z = null;
+      if (!off) q.u = key(since(m, 'z'), [[0, 0], [.5, 0], [2.4, 1], [5.4, 1], [6.6, 0]]);
+      else if (ui.arm) {
+        /* 비기는 10 N이면 어디서든 멈춰 있고, 12 N이면 점점 빨리 올라가고, 8 N이면 느려진다 */
+        const t = m.t % 9.4, rise = z => (z <= 0 ? 0 : z < 1 ? z * z / 2 : z < 2 ? 1 - (2 - z) ** 2 / 2 : 1), i = [1.5, 2.5, 3.5, 6.6, 7.6, 8.6].filter(v => t >= v).length;
+        q.u = .72 * (rise(t - 1.5) - rise(t - 6.6));
+        q.P = [10, 12, 8, 10, 8, 12, 10][i];
+      } else q.u = ui.hide && !m.task && !m.hold ? key(m.t, [[0, 0], [.8, 0], [2.6, .6], [4.8, .6], [6.4, 0], [7, 0]]) : 0;
+    },
     draw(g, w, h, m) {
-      const {s, ui, small, A, mem} = m, fs = m.fs, G = geo3(m), {r, cx, cy, gy} = G, R = r * s.k, aw = small ? 5 : 8, u = ease(((mem.t || 0) - .5) / 1.9), up1 = u * G.s, turn = up1 / r;
+      const {s, ui, small, A, mem} = m, fs = m.fs, G = geo3(m), {r, cx, cy, gy} = G, R = r * s.k, aw = small ? 5 : 8, u = mem.u || 0, up1 = u * G.s, turn = up1 / r, pull = mem.P ?? P3(s);
       pen.fade(g, 0, 0, w, h, '#d3e8f8', '#f6f8ee');
       if (ui.tool) return tools(g, w, h, m);
       g.fillStyle = '#d7e4be';
@@ -625,8 +727,8 @@
         for (let i = 0; i < 4; i++) pen.line(g, [[-10, -11 + i * 7], [5, -11 + i * 7]], '#e6b88e', 5.6);
       });
       const f = small ? 1.5 : 3;
-      if (!ui.hide) { const x = cx + R + (small ? 16 : 26); pen.arrow(g, x, hy - 24 * (small ? .5 : 1), x, hy - 24 * (small ? .5 : 1) + P3(s) * f, FORCE, small ? 3 : 5); }
-      pen.chip(g, ui.hide ? '? N' : `${trim(P3(s), 1)} N`, cx + R + (small ? 44 : 72), hy - (small ? 14 : 26), fs + 1, {c: FORCET, W: w});
+      if (!ui.hide) { const x = cx + R + (small ? 16 : 26); pen.arrow(g, x, hy - 24 * (small ? .5 : 1), x, hy - 24 * (small ? .5 : 1) + pull * f, FORCE, small ? 3 : 5); }
+      pen.chip(g, ui.hide ? '? N' : `${trim(pull, 1)} N`, cx + R + (small ? 44 : 72), hy - (small ? 14 : 26), fs + 1, {c: FORCET, W: w});
       if (ui.arm) {
         const y = cy;
         pen.line(g, [[cx, y], [cx - r, y]], '#46596a', small ? 4 : 7);
@@ -635,7 +737,7 @@
         pen.chip(g, '1', cx - r / 2, y - (small ? 15 : 24), fs, {c: '#33424f'});
         pen.chip(g, '3', cx + R / 2, y - (small ? 15 : 24), fs, {c: C.green});
         pen.chip(g, '30 N × 1', cx - r - (small ? 38 : 64), cy + (small ? 22 : 40), fs, {c: '#33424f', W: w});
-        pen.chip(g, '10 N × 3', cx + R + (small ? 42 : 66), cy - (small ? 4 : 6), fs, {c: C.green, W: w});
+        pen.chip(g, `${pull} N × 3`, cx + R + (small ? 42 : 66), cy - (small ? 13 : 8), fs, {c: C.green, W: w});
       }
       if (ui.len && u > .02) {
         const x1 = wl + (small ? 7 : 12), y1 = gy + (small ? 10 : 30) + (small ? 9 : 17);
@@ -670,7 +772,10 @@
       if (on) pen.box(g, x - 26 * z, y - 40 * z, W * .8, 80 * z, 14, 'rgba(255,255,255,.75)');
       at(g, x, y, 0, z, () => {
         pen.box(g, 0, -r, 104, r * 2, min(r, 15), ['#d9582f', '#3f78b5', '#3f8f5c'][i]);
-        for (let q = -2; q <= 2; q++) pen.line(g, [[12, q * r * .36], [84, q * r * .36]], 'rgba(255,255,255,.35)', 2.2);
+        /* 같은 힘으로 비틀 때 꽉 조인 나사가 돌아가는 것은 굵은 손잡이뿐이다. 손잡이의 줄무늬가 따라 돈다 */
+        const z = on && !still ? since(m, 'tool') / 1.7 : 0, a = (floor(z) + ease((z - floor(z)) * 1.5)) * PI * .55;
+        if (z) for (let q = 0; q < 9; q++) { const v = a + q * PI * 2 / 9, c = cos(v); if (c > .05) { const Y = -sin(v) * r * .92; pen.line(g, [[12, Y], [84, Y]], `rgba(255,255,255,${.42 * min(1, c * 2)})`, 2.2); } }
+        else for (let q = -2; q <= 2; q++) pen.line(g, [[12, q * r * .36], [84, q * r * .36]], 'rgba(255,255,255,.35)', 2.2);
         pen.box(g, 104, -4.5, L, 9, 2, '#9aa5ae');
         pen.area(g, [[104 + L, -4.5], [104 + L + 13, -2], [104 + L + 13, 2], [104 + L, 4.5]], '#7b8791');
         pen.line(g, [[-14, 0], [118 + L, 0]], 'rgba(58,74,88,.45)', 1.4);

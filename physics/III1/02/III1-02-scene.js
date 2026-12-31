@@ -6,6 +6,15 @@
   const {min, max, abs, round, floor, ceil, PI, sin, cos, hypot} = Math, TAU = PI * 2;
   const RED = '#c8372d', PLACE = '#3f5468', WAVE = '#1f69b4', UP = C.orange, UPT = C.orangeT, DOWN = C.blue, LAM = C.orange, TIME = C.plum;
   const ease = t => { t = clamp(t, 0, 1); return t * t * (3 - 2 * t); };
+  /* 되풀이하는 움직임: K = [[초, 값], …] 사이를 부드럽게 지나고 처음으로 돌아간다. 값이 같은 두 칸 사이에서는 머문다 */
+  const key = (t, K) => {
+    const T = K[K.length - 1][0], u = ((t % T) + T) % T;
+    let i = 0;
+    while (i < K.length - 2 && u >= K[i + 1][0]) i++;
+    return mix(K[i][1], K[i + 1][1], ease((u - K[i][0]) / (K[i + 1][0] - K[i][0])));
+  };
+  /* k 가 처음 불린 뒤로 지난 시간. 답을 맞힌 뒤나 값을 바꾼 뒤에 처음부터 보여 줄 때 쓴다 */
+  const since = (m, k) => { const z = m.mem; if (z[k] == null || z[k] > m.t) z[k] = m.t; return m.t - z[k]; };
   const ground = (g, w, h) => pen.fade(g, 0, 0, w, h, '#e0eefa', '#f3f9fe');
   const line = (g, f, x0, x1, c, W, dash) => pen.line(g, Array.from({length: 161}, (_, i) => f(mix(x0, x1, i / 160))), c, W, dash);
 
@@ -183,6 +192,15 @@
   const wv = s => ({A: 1, lambda: s.lam || L0, T: s.T || T0, dir: sgn(s), xc: XC});
   const vel = s => M.vel(s.p, 0, wv(s)) / (TAU / (s.T || T0)), mv = s => (abs(vel(s)) < .02 ? 0 : vel(s) > 0 ? 1 : -1);
   const tone = s => [PLACE, UP, DOWN][mv(s) ? (mv(s) > 0 ? 1 : 2) : 0];
+  /* 점선을 미는 정도 q(0~1)와 지금에서 지난 시간 t(주기의 배수)의 한 바퀴 */
+  const PLAN = {
+    /* 구슬들이 점선까지만 움직였다가 돌아온다 */
+    near: u => [key(u, [[0, 0], [.4, 0], [1.5, 1], [7, 1], [7.9, 0], [8.2, 0]]), key(u, [[0, 0], [3.8, 0], [4.9, PUSH], [6.2, PUSH], [7.1, 0], [8.2, 0]])],
+    /* 한 주기를 다 가면 처음과 같은 그림이 되므로 되감지 않는다 */
+    full: u => { u %= 8.8; return [key(u, [[0, 0], [.4, 0], [1.5, 1], [8.1, 1], [8.8, 0]]), u < 3.9 || u >= 8 ? 0 : ease((u - 3.9) / 4.1)]; },
+    /* 기록과 함께: 반 주기 뒤까지 갔다가, 같은 그림인 반 주기 전부터 지금까지 다시 온다 */
+    both: u => { u %= 8.8; return [key(u, [[0, 0], [.4, 0], [1.5, 1], [8.1, 1], [8.8, 0]]), u < 3.6 || u >= 8 ? 0 : u < 5.8 ? ease((u - 3.6) / 1.9) / 2 : -.5 + ease((u - 6.1) / 1.9) / 2]; },
+  };
   const layB = m => {
     const {w, A, small, ui} = m, x0 = A.x0 + (small ? 14 : 26), R = 18, H = A.y1 - A.y0;
     return {x0, X: x => x0 + (w - x0 - (small ? 12 : 30)) * x / R, R, y: A.y0 + H * (ui.card ? (small ? .3 : .32) : small ? .53 : .5), am: ui.card ? (small ? 32 : 56) : min(76, H * (small ? .24 : .2)),
@@ -224,7 +242,7 @@
     steps: [
       {
         k: '예상', h: '파동이 오른쪽으로 가요.<br>다음 순간 P는 어디로 갈까요?', p: '구슬 줄을 한순간 멈춘 모습이에요. 마루 사이는 8 cm이고, P는 골과 마루 사이의 8 cm 자리에 있어요.',
-        s: {dir: 0, p: 8, lam: L0, T: T0}, show: [], fix: 1, ui: {go: 1}, ask: ['위로', '아래로', '오른쪽으로'], ok: 1,
+        s: {dir: 0, p: 8, lam: L0, T: T0}, show: [], fix: 1, ui: {go: 1, gap: 1}, ask: ['위로', '아래로', '오른쪽으로'], ok: 1,
         a: {
           h: '파형을 살짝 밀어 보면<br>P 자리는 더 낮아져요', show: ['move'], ui: {go: 1, push: 1, one: 1},
           p: ['P의 오른쪽이 높아서 올라갈 것 같지요. 그런데 오른쪽으로 가는 파동은 P에게 왼쪽 이웃의 모양을 가져와요. 왼쪽은 더 낮아요.', '맞아요. 오른쪽으로 가는 파동은 P에게 왼쪽 이웃의 모양을 가져와요. 왼쪽이 더 낮으니 P는 아래로 가요.', '구슬은 파동을 따라가지 않고 제자리에서 오르내려요. 왼쪽 이웃의 모양이 밀려오는데, 왼쪽이 더 낮으니 P는 아래로 가요.'],
@@ -232,7 +250,7 @@
         go: '다른 구슬도 볼까요?',
       },
       {
-        k: '모든 점', h: '마루 앞쪽은 올라가고<br>마루 뒤쪽은 내려가요', p: '점선은 조금 뒤의 모양이에요. 구슬마다 점선 쪽으로 움직여요. 마루와 골에 있는 구슬은 이 순간 멈춰 있어요.',
+        k: '모든 점', h: '마루 앞쪽은 올라가고<br>마루 뒤쪽은 내려가요', p: '점선은 조금 뒤의 모양이에요. 구슬마다 점선 쪽으로 움직여요. 마루와 골에 있는 구슬은 이 순간 멈춰 있어요. 움직임은 느리게 보여 줘요.',
         s: {dir: 0, p: 8, lam: L0, T: T0}, lit: ['dir', 'p', 'move'], fix: 1, ui: {go: 1, push: 1, all: 1, zone: 1},
       },
       {
@@ -240,10 +258,10 @@
         s: {dir: 1, p: 8, lam: L0, T: T0}, act: 'dir', lit: ['dir', 'p', 'move'], fix: 1, ui: {go: 1, push: 1, all: 1, zone: 1},
       },
       {
-        k: '기록과 잇기', h: '기록의 기울기가<br>P의 움직임을 알려 줘요', p: 'P의 기록이 지금 내리막이면 P는 아래로 가는 중이에요. 그렇게 되려면 파형을 어느 쪽으로 밀어야 하는지 보면 나아가는 방향도 알 수 있어요.',
+        k: '기록과 잇기', h: '기록의 기울기가<br>P의 움직임을 알려 줘요', p: 'P의 기록이 지금 내리막이면 P는 아래로 가는 중이에요. 그렇게 되려면 파형을 어느 쪽으로 밀어야 하는지 보면 나아가는 방향도 알 수 있어요. 움직임은 느리게 보여 줘요.',
         s: {dir: 0, p: 8, lam: L0, T: T0}, fix: 1, ui: {go: 1, push: 1, one: 1, card: 1},
       },
-      {k: '바꿔 보기', free: 1, h: m => next.claim(m), p: 'P를 좌우로 끌고 나아가는 방향도 바꿔 보세요. 높이는 보기 좋게 키워 그렸어요.', s: {dir: 0, p: 5, lam: L0, T: T0}, ui: {go: 1, push: 1, one: 1, zone: 1, k: 1}},
+      {k: '바꿔 보기', free: 1, h: m => next.claim(m), p: 'P를 좌우로 끌고 나아가는 방향도 바꿔 보세요. 높이는 보기 좋게 키워 그렸고, 움직임은 느리게 보여 줘요.', s: {dir: 0, p: 5, lam: L0, T: T0}, ui: {go: 1, push: 1, one: 1, zone: 1, k: 1}},
       {
         k: '문제', tasks: [
           {
@@ -272,56 +290,86 @@
     ],
     enter(m, st) {
       if (st.s) { Object.assign(m.s, st.s); m.tw = null; }
-      m.mem.k = 0;
+      m.mem.z = null;
       m.mem.adv = 0;
     },
+    touch(m) { m.mem.z = null; },
     tick(m, e) {
-      const {mem, ui} = m;
-      mem.k = ui.push ? (mem.k || 0) + e : 0;
-      if (mem.k > 4.4) mem.k = 0;
+      const {mem, ui, s} = m;
+      /* 파동을 멈춘 지금(t 0)에서 시작해 정해진 순서로 움직인다. 값을 바꾸거나 단계를 옮겨도 그림이 튀지 않게 조금씩 따라간다 */
+      const [q, t] = still ? [ui.push ? 1 : 0, 0] : !ui.push ? [0, 0] : m.hold ? [1, 0] : PLAN[ui.card ? 'both' : ui.zone ? 'full' : 'near'](since(m, 'z'));
+      if (mem.dir !== s.dir) { if (mem.dir != null && s.dir < 2 && mem.dir < 2) mem.t = -mem.t; mem.dir = s.dir; }
+      const d = t - (mem.t || 0), n = d - round(d), v = 1.6 * e;
+      mem.t = still || abs(n) <= v ? t : (mem.t || 0) + clamp(n, -v, v);
+      mem.q = still ? q : (mem.q || 0) + clamp(q - (mem.q || 0), -4 * e, 4 * e);
       mem.adv = ui.adv || ui.run ? min(1, (mem.adv || 0) + e / 3) : 0;
       if (still && (ui.adv || ui.run)) mem.adv = 1;
     },
-    knobs(m) { if (!m.ui.k) return []; const G = layB(m); return [{id: 'p', x: G.X(m.s.p), y: G.y - G.am * M.disp(m.s.p, 0, wv(m.s)), r: 46}]; },
-    grab(m) { m.mem.k = 1.6; },
+    knobs(m) { if (!m.ui.k) return []; const G = layB(m); return [{id: 'p', x: G.X(m.s.p), y: G.y - G.am * M.disp(m.s.p, (m.mem.t || 0) * wv(m.s).T, wv(m.s)), r: 46}]; },
+    drop(m) { m.mem.z = m.t - 1.6; },
     pull(m, id, x) { const G = layB(m), p = clamp(round((x - G.X(0)) / (G.X(1) - G.X(0))), 1, 17); if (p !== m.s.p) m.set({p}, 'p'); },
     draw(g, w, h, m) {
       const {s, ui, small, A, fs, mem} = m, G = layB(m), {X, y, am, R} = G, W = wv(s), z = small ? .7 : 1;
-      const t = ui.adv ? ease(mem.adv) * ui.adv * W.T : ui.two ? (ui.run ? mix(.25, 1, ease(mem.adv)) : .25) : 0;
-      const q = still ? 1 : ease(((mem.k || 0) - .35) / 1.1), d = PUSH * W.lambda * q, Y = x => y - am * M.disp(x, t, W), Yn = x => y - am * M.pushed(x, t, W, d), at = x => [X(x), Y(x)];
+      const go = mem.t || 0, t = ui.adv ? ease(mem.adv) * ui.adv * W.T : ui.two ? (ui.run ? mix(.25, 1, ease(mem.adv)) : .25) : go * W.T;
+      /* 파동이 나아가는 동안(run 0~1)에는 구슬이 지나는 자리의 글자를 감추고 몇 초 뒤인지 적는다 */
+      const run = still || ui.adv || ui.two ? 0 : ease(min(abs(go), ui.zone ? 1 - abs(go) : 9) / .05), near = ui.push && !ui.card && !ui.zone;
+      const q = mem.q || 0, d = W.lambda * (near ? max(0, PUSH * q - go) : PUSH * q), Y = x => y - am * M.disp(x, t, W), Yn = x => y - am * M.pushed(x, t, W, d), at = x => [X(x), Y(x)];
       ground(g, w, h);
       /* 올라가는 구간과 내려가는 구간 */
       if (ui.zone) {
-        const H = W.lambda / 2;
-        for (let a = floor(-XC / H); XC + a * H < R; a++) {
-          const x0 = max(0, XC + a * H), x1 = min(R, XC + (a + 1) * H), l = X(x0), r = X(x1), k = M.motion((x0 + x1) / 2, t, W);
-          pen.box(g, l + 1, y - am - (small ? 10 : 18), r - l - 2, am * 2 + (small ? 20 : 36), 6, k > 0 ? 'rgba(255,176,96,.24)' : 'rgba(35,96,196,.1)');
-          if (r - l > (small ? 60 : 110)) pen.text(g, k > 0 ? (small ? '위로' : '올라가는 중') : small ? '아래로' : '내려가는 중', (l + r) / 2, y + am + (small ? 22 : 36), fs, {c: k > 0 ? UPT : DOWN, w: 600});
+        const H = W.lambda / 2, Z = XC + W.dir * W.lambda * go;
+        for (let a = floor(-Z / H); Z + a * H < R; a++) {
+          const x0 = max(0, Z + a * H), x1 = min(R, Z + (a + 1) * H), l = X(x0), r = X(x1), k = M.motion((x0 + x1) / 2, t, W), room = r - l - (small ? 60 : 110);
+          if (r - l < 3) continue;
+          pen.box(g, l + 1, y - am - (small ? 10 : 18), r - l - 2, am * 2 + (small ? 20 : 36), min(6, (r - l - 2) / 2), k > 0 ? 'rgba(255,176,96,.24)' : 'rgba(35,96,196,.1)');
+          if (room > 0) { g.globalAlpha = mix(1, clamp(room / 14, 0, 1), run); pen.text(g, k > 0 ? (small ? '위로' : '올라가는 중') : small ? '아래로' : '내려가는 중', (l + r) / 2, y + am + (small ? 22 : 36), fs, {c: k > 0 ? UPT : DOWN, w: 600}); g.globalAlpha = 1; }
         }
       }
       /* 축과 눈금 */
       pen.line(g, [[X(0), y], [X(R) + 8, y]], '#8ea2b3', 1.8);
       for (let i = 0; i <= R; i += 2) { pen.line(g, [[X(i), y - 4], [X(i), y + 4]], '#8ea2b3', 1.6); }
       const lab = (v, dy = small ? 14 : 19) => pen.text(g, `${v}`, X(v), y + dy, small ? 12.5 : 14, {c: C.soft});
-      if (!ui.two) for (const v of small ? [0, 8, 16] : [0, 4, 8, 12, 16]) if (v !== s.p) lab(v);
+      g.globalAlpha = 1 - run;
+      if (!ui.two && run < 1) for (const v of small ? [0, 8, 16] : [0, 4, 8, 12, 16]) if (v !== s.p) lab(v);
+      g.globalAlpha = 1;
       if (!small) pen.text(g, '위치 (cm)', X(R) + 8, y + am + (ui.zone ? 66 : 28), 14, {al: 'right', c: C.soft});
       /* 처음 모습 */
       if (ui.two || ui.adv) line(g, x => [X(x), y - am * M.disp(x, 0, W)], 0, R, '#9fb0be', small ? 2 : 3, [7, 6]);
+      if (near && go > .002) { g.globalAlpha = .3 * ease(go / .04); line(g, x => [X(x), y - am * M.disp(x, 0, W)], 0, R, '#7c93a8', small ? 2.4 : 3.4); g.globalAlpha = 1; }
       if (ui.push && q > .02) line(g, x => [X(x), Yn(x)], 0, R, WAVE, small ? 2 : 2.8, [7, 6]);
+      /* P 는 이 세로선 위에서만 오르내린다 */
+      if (run > 0 && !near) { g.globalAlpha = run; pen.line(g, [[X(s.p), y - am], [X(s.p), y + am]], RED, small ? 1.4 : 2, [3, 4]); g.globalAlpha = 1; }
       line(g, at, 0, R, '#7c93a8', small ? 2.4 : 3.4);
       const n = small ? 1 : .5;
       for (let x = 0; x <= R + .01; x += n) { const k = abs(x - s.p) < .01 && !ui.two; if (!k) { const a = at(x); pen.dot(g, ...a, small ? 4.4 : 7, '#2a5f93'); pen.dot(g, a[0] - 1.4 * z, a[1] - 1.6 * z, small ? 2.6 : 4.2, '#6ba3d6'); } }
       /* 다음 순간으로 가는 화살표 */
       if (ui.all) for (let x = 1; x < R; x++) { if (x === s.p) continue; const a = at(x), b = Yn(x); if (abs(b - a[1]) > 4) pen.arrow(g, a[0], a[1], a[0], b, b < a[1] ? UP : DOWN, small ? 2.6 : 4); }
       if (!ui.two) {
-        const a = at(s.p), b = Yn(s.p);
-        if ((ui.one || ui.all) && abs(b - a[1]) > 4) pen.arrow(g, a[0], a[1], a[0], b + (b > a[1] ? 1 : -1) * (small ? 8 : 14), tone(s), small ? 4.4 : 7);
+        /* 구슬들이 점선까지 움직일 때는 화살표를 처음 자리에 남겨 두고 P 가 그 화살표를 따라간다 */
+        const a = at(s.p), b = Yn(s.p), a0 = near ? y - am * M.disp(s.p, 0, W) : a[1], far = abs(b - a0);
+        if ((ui.one || ui.all) && far > 4) pen.arrow(g, a[0], a0, a[0], b + (b > a0 ? 1 : -1) * (small ? 8 : 14) * (still ? 1 : ease((far - 3) / 6)), run ? (b > a0 ? DOWN : UP) : tone(s), small ? 4.4 : 7);
         if (ui.up) pen.arrow(g, a[0], a[1], a[0], a[1] - (small ? 38 : 62), UP, small ? 4.4 : 7);
         pen.ball(g, ...a, small ? 8 : 12, RED);
-        const v = Y(s.p) < y - 4, k = ui.up ? 1 : -1, dn = tone(s) === DOWN && (ui.one || ui.all || ui.up);
-        pen.chip(g, `${ui.name || 'P'}${small ? '' : ` · ${s.p} cm`}`, a[0] + (small ? 11 : 18), a[1] + (dn || v ? -1 : 1) * (small ? 19 : 28), fs, {al: 'left', c: RED, W: w});
+        const v = (ui.adv ? Y(s.p) : y - am * M.disp(s.p, 0, W)) < y - 4, dn = tone(s) === DOWN && (ui.one || ui.all || ui.up);
+        g.globalAlpha = near ? 1 : 1 - run;
+        if (near || run < 1) pen.chip(g, `${ui.name || 'P'}${small ? '' : ` · ${s.p} cm`}`, a[0] + (small ? 11 : 18), a[1] + (dn || v ? -1 : 1) * (small ? 19 : 28), fs, {al: 'left', c: RED, W: w});
+        g.globalAlpha = 1;
         if (ui.k) for (const u of [-1, 1]) { const x = a[0] + u * (small ? 17 : 25), yy = a[1]; pen.area(g, [[x + u * 9, yy], [x, yy - 8], [x, yy + 8]], m.hot || m.hold ? C.ink : RED); }
       }
+      /* 예상: 마루에서 마루까지 잰다 */
+      if (ui.gap && !still) {
+        const u = m.t % 7.4, z = ease((u - .5) / 1.3), yy = y - am - (small ? 10 : 22);
+        if (z > 0) {
+          g.globalAlpha = 1 - ease((u - 6.6) / .6);
+          mark(g, m, X(XC), X(XC + W.lambda * z), yy, y - am, '', LAM, UPT);
+          /* 폰에서는 방향 화살표와 떨어지게 조금 왼쪽에 적는다 */
+          if (z > .98) pen.chip(g, `${W.lambda} cm`, X(XC + W.lambda * (small ? .36 : .5)), yy, small ? 12.5 : fs - 1, {c: UPT, W: w});
+          g.globalAlpha = 1;
+        }
+      }
+      /* 지금에서 몇 초 뒤, 몇 초 전의 모습인지 */
+      const edge = ui.card && !still ? ease((.5 - abs(go)) / .04) : 1;
+      if (run > 0 && !near && (ui.card || go > 0)) { g.globalAlpha = run * edge; pen.chip(g, `${num(abs(t), 2)}초 ${t < 0 ? '전' : '뒤'}`, X(small ? 3 : 4), ui.card ? (small ? 15 : y - am - 28) : y - am - (small ? 26 : 46), fs, {c: PLACE, W: w}); g.globalAlpha = 1; }
       /* 나아가는 방향 */
       if (ui.go && s.dir < 2) {
         const c = X(R * (small ? .5 : .56)), L = small ? 34 : 60, yy = y - am - (small ? (ui.card ? 9 : 26) : ui.card ? 22 : 46), u = W.dir;
@@ -346,19 +394,22 @@
       }
       /* P 의 기록 */
       if (ui.card) {
-        const T = W.T, c = G.card, now = ui.adv ? t : 0, x0 = ui.adv || ui.clue ? 0 : -T * .5, x1 = x0 + T * 1.25, b = paper(g, m, c, {max: 1, ticks: [], am, name: 'P의 기록', axis: '시간', c: TIME});
+        const T = W.T, c = G.card, now = t, x0 = ui.adv || ui.clue ? 0 : -T * .5, x1 = x0 + T * 1.25, b = paper(g, m, c, {max: 1, ticks: [], am, name: 'P의 기록', axis: '시간', c: TIME});
         const f = u => [b.X((u - x0) / (x1 - x0)), b.y - b.am * M.disp(s.p, u, s.dir === 2 ? {...W, dir: -1} : W)], p = f(now);
         if (ui.clue) line(g, f, 0, T * .09, RED, small ? 3 : 4.6);
         else if (ui.adv) { line(g, f, 0, now, RED, small ? 2.6 : 4); ['¼', '½', '¾', '1'].forEach((q, i) => { const X1 = f((i + 1) * T / 4)[0]; pen.line(g, [[X1, b.y - 4], [X1, b.y + 4]], '#8ea2b3', 1.6); pen.text(g, i === 3 ? '1주기' : q, X1, c.y + c.h - (small ? 9 : 15), b.f, {c: C.soft, halo: 0}); }); }
         else {
-          line(g, f, x0, 0, RED, small ? 2.6 : 4);
-          line(g, f, 0, x1, '#d5dfe7', small ? 2.2 : 3.2);
-          const k = (b.X(1) - b.X(0)) / (x1 - x0), v = M.vel(s.p, 0, W) * b.am / k, L = (small ? 26 : 46) / hypot(1, v);
-          pen.line(g, [[p[0] - L, p[1] + L * v], [p[0] + L, p[1] - L * v]], tone(s), small ? 3.4 : 5);
+          line(g, f, x0, x1, '#d5dfe7', small ? 2.2 : 3.2);
+          /* 반 주기 뒤에서 반 주기 전으로 넘어갈 때는 잉크가 옅어졌다가 새로 적힌다 */
+          g.globalAlpha = edge;
+          if (now > x0) line(g, f, x0, now, RED, small ? 2.6 : 4);
+          const k = (b.X(1) - b.X(0)) / (x1 - x0), V = M.vel(s.p, now, W), v = V * b.am / k, L = (small ? 26 : 46) / hypot(1, v);
+          pen.line(g, [[p[0] - L, p[1] + L * v], [p[0] + L, p[1] - L * v]], now ? (abs(V) < .3 ? PLACE : V > 0 ? UP : DOWN) : tone(s), small ? 3.4 : 5);
         }
         pen.dot(g, ...p, small ? 5 : 7.5, '#fff');
         pen.dot(g, ...p, small ? 3.8 : 5.8, RED);
-        if (!ui.adv) pen.text(g, ui.clue ? '0초' : '지금', p[0] + (ui.clue ? 4 : 0), c.y + c.h - (small ? 9 : 14), b.f, {al: ui.clue ? 'left' : 'center', c: RED, w: 600, halo: 0});
+        g.globalAlpha = 1;
+        if (!ui.adv) pen.text(g, ui.clue ? '0초' : '지금', f(0)[0] + (ui.clue ? 4 : 0), c.y + c.h - (small ? 9 : 14), b.f, {al: ui.clue ? 'left' : 'center', c: RED, w: 600, halo: 0});
       }
     },
   };

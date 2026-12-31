@@ -8,6 +8,17 @@
   const hue = nm => light.rgb(1239.84 / nm), css = light.css, deep = nm => light.dark(1239.84 / nm);
   const ease = q => { const k = clamp(q, 0, 1); return k * k * (3 - 2 * k); };
   const rnd = i => (sin(i * 12.9898) * 43758.5453 % 1 + 1) % 1;
+  /* 되풀이하는 움직임: K = [[초, 값], …] 사이를 부드럽게 지나고 처음으로 돌아간다. 값이 같은 두 칸 사이에서는 머문다 */
+  const key = (t, K) => {
+    const T = K[K.length - 1][0], u = ((t % T) + T) % T;
+    let i = 0;
+    while (i < K.length - 2 && u >= K[i + 1][0]) i++;
+    return mix(K[i][1], K[i + 1][1], ease((u - K[i][0]) / (K[i + 1][0] - K[i][0])));
+  };
+  /* 여러 칸이 a 에서 함께 떠나 1초에 v 씩 가다가 저마다의 끝 b 에서 멈춘다. 9.2초마다 처음으로 */
+  const race = (t, a, b, v) => { const u = t % 9.2, d = max(0, u - .6) * v, x = b < a ? max(b, a - d) : min(b, a + d); return u < 8.2 ? x : mix(b, a, ease((u - 8.2) / .9)); };
+  /* 문제를 맞힌 뒤의 시각 */
+  const since = m => m.t - (m.mem.t0 || 0), mark = m => { m.mem.t0 = m.t; m.mem.own = 0; };
   const at = (g, x, y, a, z, f) => { g.save(); g.translate(x, y); if (a) g.rotate(a); g.scale(z, z); f(); g.restore(); };
   const card = (g, x, y, w, h, r = 12, c = 'rgba(255,255,255,.97)') => { g.save(); g.shadowColor = 'rgba(40,60,90,.16)'; g.shadowBlur = 12; g.shadowOffsetY = 3; pen.box(g, x, y, w, h, r, c); g.restore(); };
   const clip = (g, x, y, w, h, r, f) => { g.save(); g.beginPath(); g.roundRect(x, y, w, h, r); g.clip(); f(); g.restore(); };
@@ -34,6 +45,23 @@
     g.save(); g.globalCompositeOperation = 'lighter'; pen.dot(g, x, y, r * far, s); g.restore();
   };
   const pair = (g, x, y, R, sep, c, amp = 1) => { const k = amp / M.top(sep / max(R, .8)); disc(g, x - sep / 2, y, R, c, k); disc(g, x + sep / 2, y, R, c, k); };
+  /* 빛 알갱이가 닿는 자리(첫 어두운 고리의 반지름을 1 로). 밝기에 견주어 뽑는다. p 는 밝게 키운 정도 */
+  const grain = {};
+  const grains = (p, far, n) => {
+    const k = [p, far, n].join();
+    if (grain[k]) return grain[k];
+    const S = [0];
+    for (let i = 1; i <= 400; i++) { const q = far * (i - .5) / 400; S.push(S[i - 1] + M.fast(q) ** p * q); }
+    return (grain[k] = Array.from({length: n}, (_, i) => { const v = rnd(i * 3 + 11) * S[400]; let a = 0, b = 400; while (b - a > 1) { const c = (a + b) >> 1; if (S[c] < v) a = c; else b = c; } const q = far * (a + rnd(i * 5 + 2)) / 400, e = TAU * rnd(i * 7 + 5); return [q * cos(e), q * sin(e), rnd(i * 13 + 1)]; }));
+  };
+  /* 두 빛에서 온 알갱이가 지금의 무늬대로 닿았다가 사라진다 */
+  const rain = (g, x, y, R, sep, t) => {
+    if (still) return;
+    const z = clamp(R * .05, .7, 1.7), G = grains(1, 5, 900), n = 110;
+    g.save(); g.fillStyle = '#fff';
+    for (let i = 0; i < n; i++) { const p = t / 1.7 + rnd(i + 31), k = floor(p), q = G[(i + k * n) % 900]; g.globalAlpha = .85 * (1 - (p - k)) * min(1, (p - k) * 12); g.beginPath(); g.arc(x + ((i + k) % 2 ? .5 : -.5) * sep + q[0] * R, y + q[1] * R, z, 0, 7); g.fill(); }
+    g.restore();
+  };
   /* 둥근 창으로 들여다본 모습 */
   const port = (g, x, y, r, f, rim = 6) => { pen.dot(g, x, y, r + rim, '#5a6671'); pen.dot(g, x, y, r + rim * .4, '#2b3640'); g.save(); g.beginPath(); g.arc(x, y, r, 0, 7); g.clip(); pen.dot(g, x, y, r + 1, '#0a0f16'); f(); g.restore(); };
   /* 두 빛을 더한 밝기 곡선 */
@@ -48,14 +76,14 @@
   const Av = s => M.apart(s.r) * 1e4, Tv = s => M.spread(s.D) * 1e4, Kv = s => Av(s) / Tv(s);
   const verdict = k => (k >= 1.15 ? ['둘로 보여요', '#1f7f4c'] : k >= .97 ? ['겨우 둘이에요', '#8a5a00'] : ['하나로 보여요', C.red]);
   /* 밤길 */
-  const night = (g, m, x, y, w, h, r, D) => {
+  const night = (g, m, x, y, w, h, r, D, shot) => {
     const {small} = m, u = min(h * .022, w * .021), sep = M.apart(r) * 1e4 * u, R = M.spread(D) * 1e4 * u, hy = y + h * .46, cx = x + w * .5, cy = hy + sep * .34 + 2;
     clip(g, x, y, w, h, small ? 7 : 12, () => {
       pen.fade(g, x, y, w, h * .47, '#131c33', '#3a4668'); for (let i = 0; i < 40; i++) pen.dot(g, x + w * rnd(i + 3), y + h * .36 * rnd(i + 77), i % 6 ? .7 : 1.3, 'rgba(255,255,255,.65)');
       pen.area(g, [[x, hy + 2], [x, hy - h * .07], [x + w * .16, hy - h * .13], [x + w * .32, hy - h * .04], [x + w * .44, hy - h * .015], [x + w * .6, hy - h * .035], [x + w * .8, hy - h * .11], [x + w, hy - h * .05], [x + w, hy + 2]], '#1b2540');
       pen.fade(g, x, hy, w, h * .56, '#222d33', '#2f3d3c'); pen.area(g, [[cx - 2, hy], [cx + 2, hy], [x + w * .86, y + h + 4], [x + w * .14, y + h + 4]], '#3b434c');
       for (const s of [-1, 1]) pen.area(g, [[cx + s * 1.5, hy], [cx + s * 2, hy], [cx + s * w * .345, y + h + 4], [cx + s * w * .325, y + h + 4]], '#c9cfd4');
-      for (let i = 0; i < 7; i++) { const p = (i + (still ? .4 : (m.t * .35) % 1)) / 7, a = p ** 3, b = min(1, (p + .05) ** 3); pen.area(g, [[cx - w * .012 * a, hy + h * .56 * a], [cx + w * .012 * a, hy + h * .56 * a], [cx + w * .012 * b, hy + h * .56 * b], [cx - w * .012 * b, hy + h * .56 * b]], '#f0d27a'); }
+      for (let i = 0; i < 7; i++) { const p = (i + (still || shot ? .4 : (m.t * .35) % 1)) / 7, a = p ** 3, b = min(1, (p + .05) ** 3); pen.area(g, [[cx - w * .012 * a, hy + h * .56 * a], [cx + w * .012 * a, hy + h * .56 * a], [cx + w * .012 * b, hy + h * .56 * b], [cx - w * .012 * b, hy + h * .56 * b]], '#f0d27a'); }
       for (let i = 0; i < 6; i++) for (const s of [-1, 1]) { const p = ((i + .5) / 6) ** 2.2, X = cx + s * (w * .08 + w * .5 * p), Y = hy + h * .4 * p, q = h * (.03 + .24 * p); pen.area(g, [[X, Y - q * 1.5], [X - q * .42, Y], [X + q * .42, Y]], '#16221f'); }
       /* 차와 불빛 */
       if (sep > (small ? 22 : 30)) { const z = sep; pen.box(g, cx - z * .68, cy - z * .24, z * 1.36, z * .5, z * .1, '#10151d'); pen.area(g, [[cx - z * .52, cy - z * .22], [cx - z * .38, cy - z * .62], [cx + z * .38, cy - z * .62], [cx + z * .52, cy - z * .22]], '#10151d'); pen.area(g, [[cx - z * .43, cy - z * .25], [cx - z * .33, cy - z * .55], [cx + z * .33, cy - z * .55], [cx + z * .43, cy - z * .25]], '#26344a'); for (const s of [-1, 1]) pen.box(g, cx + s * z * .52 - z * .09, cy + z * .2, z * .18, z * .2, 2, '#07090d'); }
@@ -71,11 +99,13 @@
   };
   const eg = m => { const {x0, x1, top, W, H} = frame(m.w, m.h, m), {small} = m, nw = W * (small ? .52 : .57), kx = x0 + nw + (small ? 6 : 14), kw = x1 - kx, vr = min(kw * .43, H * (small ? .3 : .29)); return {x0, x1, top, W, H, nw, kx, kw, vr, vx: kx + kw / 2, vy: top + vr + (small ? 9 : 22), ex: x0 + (small ? 40 : 86), ey: top + H - (small ? 24 : 50), er: small ? 17 : 36}; };
   const lab = (g, w, h, m) => {
-    const {small, s, ui, fs} = m, G = eg(m), {x0, top, H, nw, kx, kw, vr, vx, vy, ex, ey, er} = G, px = small ? 13 : 16;
+    /* 차가 저절로 멀어졌다 가까워지는 단계에서는 그 순간의 거리로 그린다 */
+    const {small, ui, fs} = m, r0 = still || m.tw ? m.s.r : ui.back ? key(m.t, [[0, 10], [4.4, 10], [5.8, 3.5], [6.6, 3.5], [8.8, 10]]) : ui.off && !ui.hide ? key(since(m), [[0, 6.7], [.6, 6.7], [2.8, 13.4], [7.4, 13.4], [8.4, 6.7]]) : m.s.r, s = {...m.s, r: r0};
+    const G = eg(m), {x0, top, H, nw, kx, kw, vr, vx, vy, ex, ey, er} = G, px = small ? 13 : 16;
     night(g, m, x0, top, nw, H, s.r, s.D); pen.chip(g, `${trim(s.r, 1)} km 앞`, x0 + nw / 2, top + (small ? 15 : 30), fs, {c: FAR, W: w});
     pen.box(g, ex - er * 1.95, ey - er * 1.4, er * 3.9, er * 2.75, small ? 7 : 12, '#efc6a4'); iris(g, ex, ey, er, s.D, small); pen.chip(g, small ? `${trim(s.D, 1)} mm` : `눈동자 ${trim(s.D, 1)} mm`, ex, ey - er * 1.4 - (small ? 13 : 20), small ? 13 : 16, {c: PUP, W: w});
     card(g, kx, top, kw, H, small ? 7 : 12); const a = Av(s), t = Tv(s), U = min(vr * .17, vr * 1.25 / a), k = Kv(s);
-    port(g, vx, vy, vr, () => { if (ui.hide) pen.text(g, '?', vx, vy, vr * .7, {halo: 0, c: '#9db2c6', w: 600}); else pair(g, vx, vy, t * U, a * U, WARM); }, small ? 4 : 8);
+    port(g, vx, vy, vr, () => { if (ui.hide) pen.text(g, '?', vx, vy, vr * .7, {halo: 0, c: '#9db2c6', w: 600}); else { pair(g, vx, vy, t * U, a * U, WARM); if (!ui.back) rain(g, vx, vy, t * U, a * U, m.t); } }, small ? 4 : 8);
     const y1 = vy + vr + (small ? 21 : 40); if (!ui.hide) { const [n, c] = verdict(k); pen.text(g, n, vx, y1, small ? 15 : 21, {halo: 0, w: 600, c}); } else pen.text(g, small ? '눈에 맺힌 빛' : '눈에 맺힌 빛', vx, y1, px, {halo: 0, c: C.soft});
     const y2 = y1 + (small ? 13 : 24), hh = top + H - y2 - (small ? 7 : 16); if (!ui.hide && hh > 10) profile(g, kx + kw * .07, y2, kw * .86, hh, k, kw * .43 / (t * U) , OUT, small ? 2 : 3);
     return G;
@@ -85,14 +115,17 @@
   /* 바늘구멍과 레이저 */
   const pin = (g, w, h, m) => {
     const {small, fs} = m, {x0, x1, top, W, H} = frame(w, h, m), gap = small ? 6 : 14, cw = (W - gap) / 2, red = hue(650), z = H * .62 / 2 / 40;     // 40 mm 가 화면 높이의 절반
-    [.1, .2].forEach((D, i) => {
-      const x = x0 + i * (cw + gap), cx = x + cw / 2, ph = H * .27, py = top + (small ? 5 : 12), hr = (small ? 5 : 10) * (i + 1); card(g, x, top, cw, H, small ? 7 : 12);
+    /* 처음에는 빛 알갱이가 하나씩 쌓이고, 그다음부터 왼쪽 구멍이 넓어졌다 도로 좁아진다 */
+    const t = still ? 99 : m.t, N = 1300, got = floor(N * ease((t - .1) / 4)), dim = still ? 1 : mix(.06, 1, ease((t - 1.6) / 2.8)), dots = still ? 0 : 1 - clamp((t - 4.6) / 1.4, 0, 1), D0 = still || t < 6 ? .1 : key(t - 6, [[0, .1], [.6, .1], [2.2, .2], [3.2, .2], [5, .1], [8.6, .1]]);
+    [D0, .2].forEach((D, i) => {
+      const x = x0 + i * (cw + gap), cx = x + cw / 2, ph = H * .27, py = top + (small ? 5 : 12), hr = (small ? 50 : 100) * D; card(g, x, top, cw, H, small ? 7 : 12);
       /* 판과 구멍을 앞에서 본 모습 */
       pen.box(g, cx - cw * .4, py, cw * .8, ph, small ? 4 : 8, '#46525e'); const hx = small ? cx - cw * .22 : cx, s = g.createRadialGradient(hx, py + ph / 2, 1, hx, py + ph / 2, hr * 2.6); s.addColorStop(0, css(red, .7)); s.addColorStop(1, css(red, 0)); pen.dot(g, hx, py + ph / 2, hr * 2.6, s); pen.dot(g, hx, py + ph / 2, hr, '#ffd9d4');
-      pen.text(g, `구멍 ${trim(D, 1)} mm`, hx + hr + (small ? 9 : 22), py + ph / 2, small ? 13 : 17, {al: 'left', halo: 0, w: 600, c: '#fff'});
+      pen.text(g, `구멍 ${trim(D, 2)} mm`, hx + hr + (small ? 9 : 22), py + ph / 2, small ? 13 : 17, {al: 'left', halo: 0, w: 600, c: '#fff'});
       /* 2 m 뒤의 스크린: 고리가 보이게 어두운 곳을 밝게 키운다 */
-      const sy = py + ph + (small ? 5 : 12), sh = top + H - sy - (small ? 5 : 12), sx = x + (small ? 5 : 12), sw = cw - (small ? 10 : 24), cy = sy + sh / 2, R = 1.22 * 650e-6 * 2000 / D * z; clip(g, sx, sy, sw, sh, small ? 5 : 8, () => { pen.box(g, sx, sy, sw, sh, 0, '#0a0f16'); disc(g, cx, cy, R, red.map(v => min(255, v + 20)), 1, .42, 6); });
-      pen.line(g, [[cx, cy], [cx + R, cy]], '#fff', small ? 1.6 : 2.6); pen.dot(g, cx, cy, small ? 2 : 3.4, '#fff'); pen.dot(g, cx + R, cy, small ? 2 : 3.4, '#fff'); pen.chip(g, `${round(R / z)} mm`, cx + R / 2, cy + (small ? 15 : 26), small ? 13 : 16, {c: BLUR, W: w});
+      const sy = py + ph + (small ? 5 : 12), sh = top + H - sy - (small ? 5 : 12), sx = x + (small ? 5 : 12), sw = cw - (small ? 10 : 24), cy = sy + sh / 2, R = 1.22 * 650e-6 * 2000 / D * z; clip(g, sx, sy, sw, sh, small ? 5 : 8, () => { pen.box(g, sx, sy, sw, sh, 0, '#0a0f16'); disc(g, cx, cy, R, red.map(v => min(255, v + 20)), dim, .42, 6);
+        if (dots > 0) { const z = small ? 1.1 : 1.9; g.globalAlpha = dots; g.fillStyle = '#ffb3aa'; grains(.42, 6, N).slice(0, got).forEach(q => g.fillRect(cx + q[0] * R - z / 2, cy + q[1] * R - z / 2, z, z)); g.globalAlpha = 1; } });
+      g.save(); if (!still) g.globalAlpha = ease((t - 3) / .9); pen.line(g, [[cx, cy], [cx + R, cy]], '#fff', small ? 1.6 : 2.6); pen.dot(g, cx, cy, small ? 2 : 3.4, '#fff'); pen.dot(g, cx + R, cy, small ? 2 : 3.4, '#fff'); pen.chip(g, `${round(R / z)} mm`, cx + R / 2, cy + (small ? 15 : 26), small ? 13 : 16, {c: BLUR, W: w}); g.restore();
     });
   };
   /* 네모난 구멍과 둥근 구멍을 띠로 나누기 */
@@ -105,7 +138,7 @@
       for (let j = 0; j < n; j++) { const u = (j + .5) / n * 2 - 1, hh = a * (i ? sqrt(1 - u * u) : 1); pen.box(g, cx - a + B * j + .6, cy - hh, B - 1.2, hh * 2, 1, TINT(j, n)); }
       g.setLineDash([]); g.strokeStyle = '#46525e'; g.lineWidth = small ? 1.6 : 2.6; if (i) { g.beginPath(); g.arc(cx, cy, a + 2, 0, 7); g.stroke(); } else g.strokeRect(cx - a - 2, cy - a - 2, a * 2 + 4, a * 2 + 4);
       /* 이어 붙인 화살표 */
-      const p = M.chain(x, n, i), L = (small ? cw * .62 : cw * .47) * (1 + (small ? .7 : 1.1) * min(1, x)), xs = p.map(q => q[0]), ys = p.map(q => q[1]), ox = X + cw * (small ? .5 : .7) - (min(...xs) + max(...xs)) / 2 * L, oy = top + H * (small ? .7 : .43) + (min(...ys) + max(...ys)) / 2 * L, P = q => [ox + q[0] * L, oy - q[1] * L], e = Math.hypot(...p[n]);
+      const p = M.chain(x, n, i), xs = p.map(q => q[0]), ys = p.map(q => q[1]), L0 = (small ? cw * .62 : cw * .47) * (1 + (small ? .7 : 1.1) * min(1, x)), L = small ? min(L0, (H * .54 - 40) / max(.01, max(...ys) - min(...ys))) : L0, /* 폰: 아래 글자를 덮지 않는 크기 */ ox = X + cw * (small ? .5 : .7) - (min(...xs) + max(...xs)) / 2 * L, oy = top + H * (small ? .7 : .43) + (min(...ys) + max(...ys)) / 2 * L, P = q => [ox + q[0] * L, oy - q[1] * L], e = Math.hypot(...p[n]);
       for (let j = 0; j < n; j++) { const A0 = P(p[j]), B0 = P(p[j + 1]); pen.line(g, [A0, B0], TINT(j, n), small ? 3 : 5.5); pen.dot(g, ...A0, small ? 1.6 : 2.8, '#fff'); }
       if (e > .03) { const d = x < .05 ? (small ? 6 : 12) : 0; pen.arrow(g, P(p[0])[0], P(p[0])[1] + d, P(p[n])[0], P(p[n])[1] + d, OUT, small ? 3.6 : 7); } else pen.dot(g, ...P(p[0]), small ? 4.4 : 8, OUT);
       pen.text(g, e < .03 ? '합 0, 깜깜해요' : `합 ${round(e * 100)}%`, X + cw / 2, top + H - (small ? 12 : 58), small ? 13.5 : 22, {halo: 0, w: 600, c: e < .03 ? C.green : OUTT});
@@ -116,38 +149,46 @@
   /* 레일리 기준 */
   const rayleigh = (g, w, h, m) => {
     const {small} = m, {x0, x1, top, W, H} = frame(w, h, m), gap = small ? 5 : 14, cw = (W - gap * 2) / 3;
-    [[2, small ? '또렷이 둘' : '또렷하게 둘', C.green, '2배'], [1, '겨우 둘', '#8a5a00', '1배'], [.6, small ? '하나' : '하나로 보여요', C.red, '0.6배']].forEach(([s, t, c, n], i) => {
+    [[2, small ? '또렷이 둘' : '또렷하게 둘', C.green], [1, '겨우 둘', '#8a5a00'], [.6, small ? '하나' : '하나로 보여요', C.red]].forEach(([end, , ], i, A) => {
+      /* 두 빛이 함께 다가오다가 저마다의 자리에서 멈춘다 */
+      const s = still ? end : race(m.t, 2.6, end, .75), n = `${trim(s, 1)}배`, [, t, c] = A[s >= 1.15 ? 0 : s >= .95 ? 1 : 2];
       const x = x0 + i * (cw + gap), cx = x + cw / 2, r = min(cw * .42, H * .25), R = r * .42, cy = top + r + (small ? 26 : 50); card(g, x, top, cw, H, small ? 7 : 12); pen.text(g, small ? `사이 ${n}` : `사이가 반지름의 ${n}`, cx, top + (small ? 11 : 22), small ? 13 : 16, {halo: 0, c: SEP, w: 600});
       port(g, cx, cy, r, () => pair(g, cx, cy, R, R * s, WARM), small ? 3 : 7); const y2 = cy + r + (small ? 8 : 18), hh = top + H - y2 - (small ? 25 : 50), Q = profile(g, x + cw * .06, y2, cw * .88, hh, s, 2.6, OUT, small ? 2 : 3.4);
-      if (i === 1) { const y = Q.Y(M.two(0, 1)), yt = Q.Y(M.top(1)); pen.line(g, [[Q.X(-.7), yt], [Q.X(.7), yt]], '#8a5a00', 1.4, [3, 3]); pen.arrow(g, Q.X(0), yt, Q.X(0), y, '#8a5a00', small ? 1.6 : 2.6); if (!small) pen.text(g, '26% 어두움', Q.X(.72), yt + 14, 14, {al: 'left', halo: 4, c: '#8a5a00', w: 600}); }
+      if (i === 1 && s < 1.02) { const y = Q.Y(M.two(0, 1)), yt = Q.Y(M.top(1)); pen.line(g, [[Q.X(-.7), yt], [Q.X(.7), yt]], '#8a5a00', 1.4, [3, 3]); pen.arrow(g, Q.X(0), yt, Q.X(0), y, '#8a5a00', small ? 1.6 : 2.6); if (!small) pen.text(g, '26% 어두움', Q.X(.72), yt + 14, 14, {al: 'left', halo: 4, c: '#8a5a00', w: 600}); }
       pen.text(g, t, cx, top + H - (small ? 12 : 24), small ? 14 : 20, {halo: 0, w: 600, c});
     });
   };
   /* 위에서 본 눈과 차: 두 각 견주기 */
   const angles = (g, w, h, m) => {
     const {small, s} = m, {x0, x1, top, W, H} = frame(w, h, m); card(g, x0, top, W, H, small ? 7 : 12, '#f2f6f9');
-    const er = H * (small ? .24 : .25), ex = x0 + er + (small ? 20 : 30), cy = top + H * (small ? .36 : .38), px = ex + er, cx = x1 - W * (small ? .24 : .25), z = small ? .62 : 1.25, hh = 30 * z;
+    const er = H * (small ? .24 : .25), ex = x0 + er + (small ? 20 : 30), cy = top + H * (small ? .36 : .38), px = ex + er, z = small ? .62 : 1.25, hh = 30 * z;
+    /* 차가 6.7 km 앞뒤로 오간다. 눈에서 차까지의 길이가 거리에 비례한다 */
+    const far = x1 - W * (small ? .24 : .25) - px, r = still ? 6.7 : key(m.t, [[0, 4], [.7, 4], [2.6, 6.7], [6.4, 6.7], [7.4, 8.4], [8.2, 8.4], [9.4, 4]]), span = still ? far : far * .8, cx = px + span * r / 6.7;
     /* 차(위에서 본 모습) */
     pen.box(g, cx - 4 * z, cy - 40 * z, 128 * z, 80 * z, 18 * z, '#3f6fa8'); pen.box(g, cx + 36 * z, cy - 33 * z, 58 * z, 66 * z, 10 * z, '#2b4a72'); pen.box(g, cx + 26 * z, cy - 30 * z, 14 * z, 60 * z, 5 * z, '#a9c9e2'); for (const q of [-1, 1]) { pen.dot(g, cx, cy + q * hh, 15 * z, 'rgba(255,214,110,.5)'); pen.box(g, cx - 5 * z, cy + q * hh - 8 * z, 10 * z, 16 * z, 4 * z, '#ffe9a0'); }
     /* 두 빛의 길 */
-    const back = ex - er * .86, sl = hh / (cx - px), yb = q => cy - q * sl * (px - back) * 1.35;
+    const back = ex - er * .86, sl = hh / (cx - px), rb = 2 * hh / span * (px - back) * 1.35, yb = q => cy - q * sl * (px - back) * 1.35;
     for (const [q, c] of [[-1, SEP], [1, '#c2502f']]) { pen.line(g, [[cx - 5 * z, cy + q * hh], [px, cy]], c, small ? 1.6 : 2.6); pen.line(g, [[px, cy], [back, yb(q)]], c, small ? 1.6 : 2.6); }
     /* 눈의 단면 */
     g.beginPath(); g.arc(ex, cy, er, .3, TAU - .3); g.strokeStyle = '#c9a58c'; g.lineWidth = small ? 4 : 9; g.setLineDash([]); g.stroke(); g.beginPath(); g.arc(ex, cy, er - (small ? 3 : 6), 1.9, TAU - 1.9); g.strokeStyle = '#d9574a'; g.lineWidth = small ? 2 : 4; g.stroke();
     g.beginPath(); g.ellipse(px - er * .16, cy, er * .11, er * .27, 0, 0, 7); g.fillStyle = 'rgba(160,205,236,.85)'; g.fill(); for (const q of [-1, 1]) pen.line(g, [[px - er * .02, cy + q * er * .13], [px - er * .02, cy + q * er * .34]], '#7a5636', small ? 3 : 7);
-    const rb = abs(yb(1) - yb(-1)); clip(g, x0, top, W, H, small ? 7 : 12, () => { for (const q of [-1, 1]) { pen.dot(g, back, yb(q), rb, q < 0 ? 'rgba(45,96,196,.22)' : 'rgba(194,80,47,.22)'); pen.dot(g, back, yb(q), small ? 2 : 3.6, q < 0 ? SEP : '#c2502f'); } });
+    if (!still) for (const [q, c] of [[-1, SEP], [1, '#c2502f']]) for (let u = (m.t * 90) % 60, all = cx - 5 * z - back; u < all; u += 60) { const X = cx - 5 * z - u, Y = X > px ? cy + q * sl * (X - px) : mix(cy, yb(q), (px - X) / (px - back)); pen.dot(g, X, Y, small ? 2.6 : 4.4, '#fff'); pen.dot(g, X, Y, small ? 1.7 : 3, c); }
+    clip(g, x0, top, W, H, small ? 7 : 12, () => { for (const q of [-1, 1]) { pen.dot(g, back, yb(q), rb, q < 0 ? 'rgba(45,96,196,.22)' : 'rgba(194,80,47,.22)'); pen.dot(g, back, yb(q), small ? 2 : 3.6, q < 0 ? SEP : '#c2502f'); } });
     /* 각과 치수 */
     const p = small ? 13 : 17, u = (cx - px) * .42; pen.line(g, [[px + u, cy - u * sl], [px + u, cy + u * sl]], SEP, small ? 2 : 3); if (!small) { const X = cx + 124 * z + 16; pen.span(g, X, cy - hh, X, cy + hh, FAR, 2.6, 6); pen.text(g, '1.5 m', X, cy - hh - 18, 16, {halo: 0, w: 600, c: FAR}); } else pen.text(g, '1.5 m', cx + 40 * z, cy - 54 * z, 13, {halo: 0, w: 600, c: FAR});
-    pen.span(g, px, cy + H * .27, cx, cy + H * .27, FAR, small ? 2 : 3, small ? 4 : 7); pen.chip(g, '6.7 km', (px + cx) / 2, cy + H * .27, p, {c: FAR, W: w}); pen.text(g, small ? '3 mm' : '눈동자 3 mm', px + (small ? 4 : 6), cy - er * .55, p, {al: 'left', halo: 3, w: 600, c: PUP});
+    pen.span(g, px, cy + H * .27, cx, cy + H * .27, FAR, small ? 2 : 3, small ? 4 : 7); pen.chip(g, `${trim(r, 1)} km`, (px + cx) / 2, cy + H * .27, p, {c: FAR, W: w}); pen.text(g, small ? '3 mm' : '눈동자 3 mm', px + (small ? 4 : 6), cy - er * .55, p, {al: 'left', halo: 3, w: 600, c: PUP});
     /* 식 두 줄 */
     const y1 = top + H * (small ? .79 : .8), y2 = top + H * .92, f = small ? 13 : 19, lx = x0 + (small ? 8 : 30); pen.line(g, [[x0 + 12, top + H * .715], [x1 - 12, top + H * .715]], '#dde5ec', 1.4);
-    sup(g, small ? '벌어진 각: 1.5 m ÷ 6.7 km = 2.2×10⁻⁴' : '벌어진 각 = 1.5 m ÷ 6.7 km = 2.2 × 10⁻⁴ rad', lx, y1, f, {al: 'left', c: SEP, w: 600}); sup(g, small ? '퍼진 각: 1.22×550 nm ÷ 3 mm = 2.2×10⁻⁴' : '퍼진 각 = 1.22 × 550 nm ÷ 3 mm = 2.2 × 10⁻⁴ rad', lx, y2, f, {al: 'left', c: BLUR, w: 600});
+    sup(g, small ? `벌어진 각: 1.5 m ÷ ${trim(r, 1)} km = ${num(15 / r, 1)}×10⁻⁴` : `벌어진 각 = 1.5 m ÷ ${trim(r, 1)} km = ${num(15 / r, 1)} × 10⁻⁴ rad`, lx, y1, f, {al: 'left', c: SEP, w: 600}); sup(g, small ? '퍼진 각: 1.22×550 nm ÷ 3 mm = 2.2×10⁻⁴' : '퍼진 각 = 1.22 × 550 nm ÷ 3 mm = 2.2 × 10⁻⁴ rad', lx, y2, f, {al: 'left', c: BLUR, w: 600});
+    if (!still) { const [t, c] = verdict(6.75 / r); pen.chip(g, t, small ? px + (small ? 66 : 0) : x1 - 24, small ? top + 14 : (y1 + y2) / 2, small ? 13 : 18, {al: small ? 'left' : 'right', c, W: w}); }
   };
   /* 망막의 시세포가 받은 밝기 */
   const cones = (g, w, h, m) => {
     const {small} = m, {x0, x1, top, W, H} = frame(w, h, m), gap = small ? 5 : 14, cw = (W - gap * 2) / 3, z = min(cw * .9 / 21, H * .62 / 21), Rr = M.onEye(M.spread(3));
-    [[6.7, '하나로 느껴요', C.red], [5, small ? '겨우 둘' : '겨우 둘로 느껴요', '#8a5a00'], [3, small ? '또렷이 둘' : '또렷하게 둘', C.green]].forEach(([r, t, c], i) => {
-      const x = x0 + i * (cw + gap), cx = x + cw / 2, cy = top + H * .47, sep = M.onEye(M.apart(r)), tp = M.top(sep / Rr), a = M.CONE; card(g, x, top, cw, H, small ? 7 : 12); pen.text(g, `${r} km`, cx, top + (small ? 13 : 26), small ? 14 : 19, {halo: 0, w: 600, c: FAR});
+    [[6.7, '하나로 느껴요', C.red], [5, small ? '겨우 둘' : '겨우 둘로 느껴요', '#8a5a00'], [3, small ? '또렷이 둘' : '또렷하게 둘', C.green]].forEach(([end, , ], i, A) => {
+      /* 세 차가 함께 멀어지다가 저마다의 거리에서 멈춘다 */
+      const r = still ? end : race(m.t, 2, end, 1.6), [, t, c] = A[r > 5.4 ? 0 : r > 4 ? 1 : 2];
+      const x = x0 + i * (cw + gap), cx = x + cw / 2, cy = top + H * .47, sep = M.onEye(M.apart(r)), tp = M.top(sep / Rr), a = M.CONE; card(g, x, top, cw, H, small ? 7 : 12); pen.text(g, `${trim(r, 1)} km`, cx, top + (small ? 13 : 26), small ? 14 : 19, {halo: 0, w: 600, c: FAR});
       clip(g, x + cw * .05, top + H * .15, cw * .9, H * .64, small ? 5 : 9, () => {
         pen.box(g, x, top, cw, H, 0, '#2c2230'); const B = (u, v) => (M.fast(Math.hypot(u - sep / 2, v) / Rr) + M.fast(Math.hypot(u + sep / 2, v) / Rr)) / tp, ny = 6, nx = 5;
         for (let j = -ny; j <= ny; j++) for (let k = -nx; k <= nx; k++) { const u = (k + (j % 2 ? .5 : 0)) * a, v = j * a * .866, b = clamp(B(u, v), 0, 1), q = [92, 70, 84].map((f, n) => round(mix(f, [255, 240, 190][n], b))); g.beginPath(); for (let e = 0; e < 6; e++) { const A0 = e * PI / 3 + PI / 6, X = cx + (u + cos(A0) * a * .54) * z, Y = cy + (v + sin(A0) * a * .54) * z; if (e) g.lineTo(X, Y); else g.moveTo(X, Y); } g.closePath(); g.fillStyle = `rgb(${q.join()})`; g.fill(); }
@@ -158,9 +199,9 @@
   };
   /* 하나로 찍힌 사진 */
   const photo = (g, w, h, m) => {
-    const {small, ui} = m, {x0, x1, top, W, H} = frame(w, h, m), G = {x: x0 + W * .01, y: top + H * .04, w: W * .4, h: H * .92}; card(g, G.x, G.y, G.w, G.h, 6, '#fff'); const b = small ? 5 : 12, Q = night(g, m, G.x + b, G.y + b, G.w - 2 * b, G.h - 2 * b, 12, 3), r = min(H * .4, W * .22), cx = x1 - W * .27, cy = top + H * .46, s = small ? 12 : 26;
+    const {small, ui} = m, {x0, x1, top, W, H} = frame(w, h, m), G = {x: x0 + W * .01, y: top + H * .04, w: W * .4, h: H * .92}; card(g, G.x, G.y, G.w, G.h, 6, '#fff'); const b = small ? 5 : 12, Q = night(g, m, G.x + b, G.y + b, G.w - 2 * b, G.h - 2 * b, 12, 3, 1), r = min(H * .4, W * .22), cx = x1 - W * .27, cy = top + H * .46, s = small ? 12 : 26;
     g.strokeStyle = '#fff'; g.lineWidth = small ? 1.6 : 2.6; g.setLineDash([]); g.strokeRect(Q.cx - s, Q.cy - s, s * 2, s * 2); for (const q of [-1, 1]) pen.line(g, [[Q.cx + s, Q.cy + q * s], [cx - r * .5, cy + q * r * .86]], 'rgba(90,102,113,.55)', 1.4, [5, 5]);
-    pen.line(g, [[cx + r * .74, cy + r * .74], [cx + r * 1.12, cy + r * 1.08]], '#5a6671', small ? 9 : 20); port(g, cx, cy, r, () => { if (ui.ans) { const R = r * .42; pair(g, cx, cy, R, R * M.apart(12) / M.spread(3), WARM); } else pen.text(g, '?', cx, cy, r * .7, {halo: 0, c: '#9db2c6', w: 600}); }, small ? 4 : 9);  pen.text(g, ui.ans ? '커진 점 하나' : '크게 확대하면?', cx, top + H - (small ? 9 : 16), small ? 14 : 19, {halo: 0, w: 600});
+    pen.line(g, [[cx + r * .74, cy + r * .74], [cx + r * 1.12, cy + r * 1.08]], '#5a6671', small ? 9 : 20); port(g, cx, cy, r, () => { if (ui.ans) { const R = r * (still ? .42 : key(since(m), [[0, .07], [.5, .07], [3, .42], [7, .42], [8.2, .07]])); pair(g, cx, cy, R, R * M.apart(12) / M.spread(3), WARM); } else pen.text(g, '?', cx, cy, r * .7, {halo: 0, c: '#9db2c6', w: 600}); }, small ? 4 : 9);  pen.text(g, ui.ans ? '커진 점 하나' : '크게 확대하면?', cx, top + H - (small ? 9 : 16), small ? 14 : 19, {halo: 0, w: 600});
   };
 
   const lamps = {
@@ -177,11 +218,11 @@
       {
         k: '예상', h: '멀리 있는 차의 두 전조등은<br>왜 하나로 보일까요?', p: '곧은 밤길에서 차가 멀어져요. 가까이서는 둘이던 불빛이 어느 거리부터는 하나로 합쳐져 보여요. 눈이 아주 좋아도 마찬가지예요.',
         show: [], fix: 1, ui: {road: 1}, ask: ['두 불빛이 정말 붙어서', '공기가 빛을 섞어서', '눈 속에서 빛이 퍼져서'],
-        a: {h: '눈동자를 지난 빛이<br>둥글게 퍼져 겹쳐요', s: {r: 10, D: 3}, ui: {lab: 1, nt: 1}, p: ['전조등은 늘 1.5 m쯤 떨어져 있어요. 점이던 빛이 눈 속에서 둥글게 퍼져 서로 겹친 거예요.', '공기가 아주 맑아도 하나로 보여요. 점이던 빛이 눈 속에서 둥글게 퍼져 서로 겹친 거예요.', '맞아요. 점에서 온 빛도 눈 속에서는 둥글게 퍼져 맺혀요. 두 동그라미가 겹치면 하나로 보여요.']},
+        a: {h: '눈동자를 지난 빛이<br>둥글게 퍼져 겹쳐요', s: {r: 10, D: 3}, ui: {lab: 1, nt: 1, back: 1}, p: ['전조등은 늘 1.5 m쯤 떨어져 있어요. 점이던 빛이 눈 속에서 둥글게 퍼져 서로 겹친 거예요.', '공기가 아주 맑아도 하나로 보여요. 점이던 빛이 눈 속에서 둥글게 퍼져 서로 겹친 거예요.', '맞아요. 점에서 온 빛도 눈 속에서는 둥글게 퍼져 맺혀요. 두 동그라미가 겹치면 하나로 보여요.']},
         go: '왜 둥글게 퍼질까요?',
       },
       {
-        k: '고리 무늬', h: '둥근 구멍을 지난 빛은<br>고리 무늬로 퍼져요', p: '레이저를 바늘구멍에 비추면 2 m 뒤 스크린에 둥근 얼룩과 고리가 생겨요. 구멍이 절반이면 무늬는 2배로 커져요. 눈동자도 렌즈도 둥근 구멍이에요. 고리는 잘 보이게 밝게 키웠어요.',
+        k: '고리 무늬', h: '둥근 구멍을 지난 빛은<br>고리 무늬로 퍼져요', p: '레이저를 바늘구멍에 비추면 2 m 뒤 스크린에 둥근 얼룩과 고리가 생겨요. 구멍이 절반이면 무늬는 2배로 커져요. 눈동자도 렌즈도 둥근 구멍이에요. 빛 알갱이가 쌓이는 모습은 느리게, 고리는 잘 보이게 밝게 그렸어요.',
         show: [], lit: [], fix: 1, ui: {pin: 1},
       },
       {
@@ -201,14 +242,14 @@
         s: {r: 5, D: 3}, b: {r: 5, D: 3}, lit: [], fix: 1, ui: {cones: 1},
       },
       {
-        k: '바꿔 보기', free: 1, h: ({s}) => `${trim(s.r)} km 앞의 두 전조등이<br>${verdict(Kv(s))[0]}`, p: '눈동자의 가장자리를 끌거나 거리를 바꿔 보세요. 둥근 창은 눈에 맺힌 빛을 크게 본 거예요. <b>퍼진 각 = 1.22 λ ÷ D</b>',
+        k: '바꿔 보기', free: 1, h: ({s}) => `${trim(s.r)} km 앞의 두 전조등이<br>${verdict(Kv(s))[0]}`, p: '눈동자의 가장자리를 끌거나 거리를 바꿔 보세요. 둥근 창은 눈에 맺힌 빛 알갱이를 크게 본 거예요. <b>퍼진 각 = 1.22 λ ÷ D</b>',
         s: {r: 4, D: 3}, b: {r: 6.7, D: 3}, ui: {lab: 1, k: 1},
       },
       {
         k: '문제', tasks: [
           {
             h: '눈동자가 6 mm로 커지면<br>몇 km까지 둘로 보일까요?', p: '어두운 밤에는 눈동자가 커져요. 빛이 퍼지는 것만 따지면, 3 mm일 때는 6.7 km였어요.',
-            s: {r: 6.7, D: 6}, b: {r: 6.7, D: 6}, show: [], fix: 1, ui: {lab: 1, hide: 1}, after: {hide: 0}, then: m => m.set({r: 13.4}), ask: ['약 3.4 km', '약 6.7 km', '약 13 km'], ok: 2,
+            s: {r: 6.7, D: 6}, b: {r: 6.7, D: 6}, show: [], fix: 1, ui: {lab: 1, hide: 1, off: 1}, after: {hide: 0}, then: m => { m.set({r: 13.4}); mark(m); }, ask: ['약 3.4 km', '약 6.7 km', '약 13 km'], ok: 2,
             yes: '맞았어요. 약 13 km예요', yp: '지름이 2배면 퍼진 각은 절반이에요. 그러면 벌어진 각이 절반이 되는 2배 거리, 6.7 × 2 = 13.4 km까지 돼요. 실제로는 눈의 렌즈가 완벽하지 않아 이만큼 좋아지지는 않아요.',
             why: ['구멍이 크면 빛이 덜 퍼져요. 더 멀리까지 보일까요, 더 가까워야 할까요?', '퍼진 각은 지름에 반비례해요. 지름이 2배가 됐어요.', ''],
           },
@@ -220,7 +261,7 @@
           },
           {
             h: '하나로 찍힌 불빛 사진을<br>확대하면 둘로 보일까요?', p: '12 km 앞의 차를 작은 렌즈로 찍었더니 두 전조등이 점 하나로 찍혔어요. 사진을 아주 크게 확대해 볼게요.',
-            show: [], lit: [], keep: 1, fix: 1, ui: {photo: 1}, after: {ans: 1}, ask: ['둘로 갈라져 보인다', '큰 점 하나로 보인다'], ok: 1,
+            show: [], lit: [], keep: 1, fix: 1, ui: {photo: 1}, after: {ans: 1}, then: mark, ask: ['둘로 갈라져 보인다', '큰 점 하나로 보인다'], ok: 1,
             yes: '맞았어요. 큰 점 하나예요', yp: '두 동그라미가 이미 겹쳐 찍혔어요. 확대하면 겹친 채로 커질 뿐이에요. 둘로 나누려면 렌즈의 지름이 더 커야 해요.',
             why: ['사진 속의 빛은 이미 섞였어요. 확대하면 무엇이 커질까요?', ''],
           },
@@ -228,6 +269,7 @@
       },
     ],
     knobs(m) { if (!m.ui.k) return []; const G = eg(m); return [{id: 'D', x: G.ex + G.er * m.s.D / 11, y: G.ey, r: 34}]; },
+    enter(m) { m.mem.t0 = 0; },
     pull(m, id, x) { const G = eg(m); m.set({D: clamp(round((x - G.ex) / G.er * 110) / 10, 2, 8)}, 'D'); },
     draw(g, w, h, m) {
       const {ui, small} = m; room(g, w, h, m);
@@ -256,16 +298,25 @@
 
   const versus = (g, w, h, m) => {
     const {small, ui} = m, {x0, x1, top, W, H} = frame(w, h, m), gap = small ? 6 : 14, cw = (W - gap) / 2, z = min(H * .52 / 6.9, cw * .7 / 6.9), px = small ? 13 : 18;
+    /* 웹이 가시광으로 본다면 지름만큼 또렷하고, 적외선으로 파장을 늘리면 도로 흐려진다 */
+    const long = still || !ui.ans ? 1 : key(m.t, [[0, 1], [3.8, 1], [4.8, 0], [6.2, 0], [8.2, 1]]), wave = M.WAVES[0] * (M.WAVES[1] / M.WAVES[0]) ** long;
     [['허블', 2.4, 0], ['제임스 웹', 6.5, 1]].forEach(([n, D, wi], i) => {
       const x = x0 + i * (cw + gap), cx = x + cw * .5, my = top + H * .3, base = my + 3.3 * z; card(g, x, top, cw, H, small ? 7 : 12); (i ? webb : hubble)(g, cx, my, z); if (!small || !i) person(g, x + cw * (small ? .14 : .13), base, z);
-      pen.text(g, n, small ? x + cw - 8 : x + cw - 20, top + (small ? 12 : 24), px, {al: 'right', halo: 0, w: 600}); const r = H * (small ? .165 : .17), cy = top + H * .79; pen.text(g, `${D} m`, x + (small ? 8 : 24), top + H * .7, small ? 14 : 19, {al: 'left', halo: 0, w: 600, c: DIA}); pen.text(g, small ? ['가시광', '적외선'][i] : ['가시광으로', '적외선 2 μm로'][i], x + (small ? 8 : 24), top + H * .84, small ? 13 : 16, {al: 'left', halo: 0, c: WAV, w: 600});
-      port(g, small ? x + cw - r - 9 : x + cw * .72, cy, r, () => { const X = small ? x + cw - r - 9 : x + cw * .72; if (ui.ans) { const U = r * .4 / .0577; pair(g, X, cy, M.secs(D, M.WAVES[wi]) * U, .11 * U, COL[wi]); } else pen.text(g, '?', X, cy, r * .8, {halo: 0, c: '#9db2c6', w: 600}); }, small ? 3 : 7);
+      pen.text(g, n, small ? x + cw - 8 : x + cw - 20, top + (small ? 12 : 24), px, {al: 'right', halo: 0, w: 600}); const r = H * (small ? .165 : .17), cy = top + H * .79; pen.text(g, `${D} m`, x + (small ? 8 : 24), top + H * .7, small ? 14 : 19, {al: 'left', halo: 0, w: 600, c: DIA}); pen.text(g, i && long < .98 ? (long < .02 ? (small ? '가시광' : '가시광이라면') : `${num(wave * 1e6, 1)} μm`) : small ? ['가시광', '적외선'][i] : ['가시광으로', '적외선 2 μm로'][i], x + (small ? 8 : 24), top + H * .84, small ? 13 : 16, {al: 'left', halo: 0, c: WAV, w: 600});
+      port(g, small ? x + cw - r - 9 : x + cw * .72, cy, r, () => { const X = small ? x + cw - r - 9 : x + cw * .72; if (ui.ans) { const U = r * .4 / .0577; pair(g, X, cy, M.secs(D, i ? wave : M.WAVES[wi]) * U, .11 * U, i ? COL[0].map((v, j) => mix(v, COL[1][j], long)) : COL[wi]); } else pen.text(g, '?', X, cy, r * .8, {halo: 0, c: '#9db2c6', w: 600}); }, small ? 3 : 7);
     });
+    /* 허블의 테두리를 떼어 웹의 거울 위에 대어 본다 */
+    if (!still && !ui.ans) {
+      const u = m.t % 7.4, a = ease((u - .7) / 1.9), x = mix(x0 + cw * .5, x0 + cw * 1.5 + gap, a), y = top + H * .3, o = min(1, u * 3) * (1 - ease((u - 6.4) / .8));
+      g.save(); g.globalAlpha = o; g.beginPath(); g.arc(x, y, 1.2 * z, 0, 7); g.fillStyle = 'rgba(35,96,196,.16)'; g.fill(); g.strokeStyle = SEP; g.lineWidth = small ? 2 : 3.4; g.setLineDash([]); g.stroke(); g.restore();
+    }
   };
   const sizes = (g, w, h, m) => {
     const {small} = m, {x0, x1, top, W, H} = frame(w, h, m), gap = small ? 5 : 14, cw = (W - gap * 2) / 3;
-    [[.1, .5, small ? '하나' : '하나로 보여요', C.red], [.3, .78, '겨우 둘', '#8a5a00'], [2.4, 1.16, small ? '또렷이 둘' : '또렷하게 둘', C.green]].forEach(([D, z, t, c], i) => {
-      const x = x0 + i * (cw + gap), cx = x + cw / 2, r = min(cw * .4, H * .23), cy = top + H * .67; card(g, x, top, cw, H, small ? 7 : 12); scope(g, cx - (small ? 2 : 6), top + H * .22, z * (small ? .55 : 1.12)); pen.text(g, D < 1 ? `${D * 100} cm` : `${D} m`, x + (small ? 7 : 18), top + (small ? 13 : 26), small ? 14 : 20, {al: 'left', halo: 0, w: 600, c: DIA});
+    [[.1, .5, small ? '하나' : '하나로 보여요', C.red], [.3, .78, '겨우 둘', '#8a5a00'], [2.4, 1.16, small ? '또렷이 둘' : '또렷하게 둘', C.green]].forEach(([end, , ], i, A) => {
+      /* 셋이 10 cm 에서 함께 커지다가 저마다의 지름에서 멈춘다 */
+      const D = still ? end : 10 ** race(m.t, -1, log10(end), .5), e = log10(D), z = e < -.523 ? mix(.5, .78, (e + 1) / .477) : mix(.78, 1.16, (e + .523) / .903), [, , t, c] = A[.5 / M.secs(D, .55e-6) >= 1.15 ? 2 : .5 / M.secs(D, .55e-6) >= .97 ? 1 : 0];
+      const x = x0 + i * (cw + gap), cx = x + cw / 2, r = min(cw * .4, H * .23), cy = top + H * .67; card(g, x, top, cw, H, small ? 7 : 12); scope(g, cx - (small ? 2 : 6), top + H * .22, z * (small ? .55 : 1.12)); pen.text(g, D < .995 ? `${round(D * 100)} cm` : `${trim(D, 1)} m`, x + (small ? 7 : 18), top + (small ? 13 : 26), small ? 14 : 20, {al: 'left', halo: 0, w: 600, c: DIA});
       port(g, cx, cy, r, () => { const U = r * .8 / .5; pair(g, cx, cy, M.secs(D, .55e-6) * U, .5 * U, WARM); }, small ? 3 : 7); pen.text(g, t, cx, top + H - (small ? 11 : 20), small ? 13.5 : 18, {halo: 0, w: 600, c});
     });
   };
@@ -283,25 +334,32 @@
   /* 달 표면의 한 곳: z px/m */
   const ground = (g, x, y, w, h, small, f) => clip(g, x, y, w, h, small ? 7 : 12, () => { pen.fade(g, x, y, w, h, '#c9c6bc', '#b5b2a7'); for (let i = 0; i < 34; i++) { const X = x + w * rnd(i + 5), Y = y + h * rnd(i + 61), c = (small ? 3 : 6) + (small ? 6 : 14) * rnd(i + 17); g.beginPath(); g.ellipse(X, Y, c, c * .8, 0, 0, 7); g.fillStyle = 'rgba(120,118,110,.32)'; g.fill(); g.beginPath(); g.ellipse(X + c * .15, Y + c * .15, c * .75, c * .58, 0, 0, 7); g.fillStyle = 'rgba(226,223,213,.6)'; g.fill(); } f(); });
   const moon = (g, w, h, m) => {
-    const {small, ui, fs} = m, {x0, x1, top, W, H} = frame(w, h, m), R = min(H * .4, W * .2), mx = x0 + R + (small ? 3 : 10), my = top + H * .47, gx = mx + R + (small ? 16 : 46), gw = x1 - gx, z = gw / (ui.lander ? 235 : 190), cx = gx + gw / 2, cy = top + H * .4;
+    const {small, ui, fs} = m, {x0, x1, top, W, H} = frame(w, h, m);
+    /* 등불 사이의 거리, 문제를 맞힌 뒤에는 지름을 키우며 줄어드는 간격(m) */
+    const apart = still ? 107.5 : key(m.t, [[0, 60], [.8, 60], [3, 107.5], [7.4, 107.5], [8.6, 60]]), gap = still || !ui.big ? 107.5 : 107.5 * (4 / 107.5) ** key(since(m), [[0, 0], [.8, 0], [3.4, 1], [7.8, 1], [8.8, 0]]);
+    const R = min(H * .4, W * .2), mx = x0 + R + (small ? 3 : 10), my = top + H * .47, gx = mx + R + (small ? 16 : 46), gw = x1 - gx, z = gw / (ui.lander ? 235 : 190), cx = gx + gw / 2, cy = top + H * .4;
     moonball(g, mx, my, R); const s = small ? 4 : 7, q = [mx + R * .3, my + R * .12]; g.strokeStyle = C.red; g.lineWidth = small ? 1.8 : 2.6; g.setLineDash([]); g.strokeRect(q[0] - s, q[1] - s, s * 2, s * 2); pen.line(g, [[q[0] + s, q[1] - s], [gx, top + 6]], C.red, 1.4, [5, 5]); pen.line(g, [[q[0] + s, q[1] + s], [gx, top + H - 6]], C.red, 1.4, [5, 5]); pen.text(g, '달', mx, my + R + (small ? 13 : 24), small ? 13 : 17, {halo: 0, w: 600});
     ground(g, gx, top, gw, H, small, () => {
       if (ui.lander) {
-        const r = 107 / 2 * z; pen.dot(g, cx, cy + H * .06, r, 'rgba(160,58,148,.2)'); g.beginPath(); g.arc(cx, cy + H * .06, r, 0, 7); g.strokeStyle = BLUR; g.lineWidth = small ? 1.8 : 3; g.setLineDash([6, 5]); g.stroke(); g.setLineDash([]); const k = max(4 * z, 4); pen.box(g, cx - k / 2, cy + H * .06 - k / 2, k, k, 1, '#c98a1e'); for (const [a, b] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) pen.line(g, [[cx + a * k * .4, cy + H * .06 + b * k * .4], [cx + a * k * .8, cy + H * .06 + b * k * .8]], '#5a4326', small ? 1 : 2);
-        pen.chip(g, '착륙선 4 m', cx, cy + H * .06 + (small ? 18 : 32), small ? 13 : 16, {c: '#8a5a00', W: w}); pen.span(g, cx - r, cy + H * .06 + r + (small ? 8 : 14), cx + r, cy + H * .06 + r + (small ? 8 : 14), BLUR, small ? 2 : 3, small ? 4 : 7); pen.chip(g, small ? '108 m' : '허블이 나눠 보는 간격 108 m', cx, cy + H * .06 + r + (small ? 8 : 14), small ? 13 : 16, {c: BLUR, W: w}); return;
+        const r = (gap > 107 ? 107 : gap) / 2 * z, below = max(r + (small ? 8 : 14), small ? 44 : 68); pen.dot(g, cx, cy + H * .06, r, 'rgba(160,58,148,.2)'); g.beginPath(); g.arc(cx, cy + H * .06, r, 0, 7); g.strokeStyle = BLUR; g.lineWidth = small ? 1.8 : 3; g.setLineDash([6, 5]); g.stroke(); g.setLineDash([]); const k = max(4 * z, 4); pen.box(g, cx - k / 2, cy + H * .06 - k / 2, k, k, 1, '#c98a1e'); for (const [a, b] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) pen.line(g, [[cx + a * k * .4, cy + H * .06 + b * k * .4], [cx + a * k * .8, cy + H * .06 + b * k * .8]], '#5a4326', small ? 1 : 2);
+        pen.chip(g, '착륙선 4 m', cx, cy + H * .06 + (small ? 18 : 32), small ? 13 : 16, {c: '#8a5a00', W: w}); if (r > 4) pen.span(g, cx - r, cy + H * .06 + below, cx + r, cy + H * .06 + below, BLUR, small ? 2 : 3, small ? 4 : 7); pen.chip(g, gap < 107 ? `지름 ${round(2.4 * 107.5 / gap)} m면 ${gap < 9.95 ? trim(gap, 1) : round(gap)} m` : small ? '108 m' : '허블이 나눠 보는 간격 108 m', cx, cy + H * .06 + below, small ? 13 : 16, {c: BLUR, W: w}); return;
       }
-      const d = 107.5 * z, a = 105 * z, b = 68 * z, py = top + H * .62; pen.box(g, cx - a / 2, py - b * .32, a, b * .64, 3, '#5fae62'); for (let i = 0; i < 7; i += 2) pen.box(g, cx - a / 2 + a * i / 7, py - b * .32, a / 7, b * .64, 0, '#6cbb6e'); g.strokeStyle = '#fff'; g.lineWidth = small ? 1.2 : 2; g.strokeRect(cx - a / 2, py - b * .32, a, b * .64); pen.line(g, [[cx, py - b * .32], [cx, py + b * .32]], '#fff', small ? 1.2 : 2); g.beginPath(); g.ellipse(cx, py, b * .14, b * .09, 0, 0, 7); g.stroke(); pen.text(g, small ? '축구장' : '축구장 하나를 옮겨 놓으면', cx, py + b * .32 + (small ? 12 : 22), small ? 13 : 16, {halo: 0, w: 600, c: '#33502f'});
+      const d = apart * z, a = 105 * z, b = 68 * z, py = top + H * .62; pen.box(g, cx - a / 2, py - b * .32, a, b * .64, 3, '#5fae62'); for (let i = 0; i < 7; i += 2) pen.box(g, cx - a / 2 + a * i / 7, py - b * .32, a / 7, b * .64, 0, '#6cbb6e'); g.strokeStyle = '#fff'; g.lineWidth = small ? 1.2 : 2; g.strokeRect(cx - a / 2, py - b * .32, a, b * .64); pen.line(g, [[cx, py - b * .32], [cx, py + b * .32]], '#fff', small ? 1.2 : 2); g.beginPath(); g.ellipse(cx, py, b * .14, b * .09, 0, 0, 7); g.stroke(); pen.text(g, small ? '축구장' : '축구장 하나를 옮겨 놓으면', cx, py + b * .32 + (small ? 12 : 22), small ? 13 : 16, {halo: 0, w: 600, c: '#33502f'});
       const ly = top + H * .27; for (const e of [-1, 1]) { const X = cx + e * d / 2, s2 = g.createRadialGradient(X, ly, 1, X, ly, small ? 18 : 34); s2.addColorStop(0, 'rgba(255,244,200,1)'); s2.addColorStop(.3, 'rgba(255,214,110,.75)'); s2.addColorStop(1, 'rgba(255,214,110,0)'); pen.dot(g, X, ly, small ? 18 : 34, s2); pen.dot(g, X, ly, small ? 4 : 7, '#fff'); }
-      pen.span(g, cx - d / 2, ly, cx + d / 2, ly, MOONT, small ? 2 : 3, small ? 4 : 7); pen.chip(g, '108 m', cx, ly, fs, {c: MOONT, W: w});
+      pen.span(g, cx - d / 2, ly, cx + d / 2, ly, MOONT, small ? 2 : 3, small ? 4 : 7); pen.chip(g, `${round(apart + .01)} m`, cx, ly, fs, {c: MOONT, W: w});
+      if (!still) pen.chip(g, apart > 104 ? (small ? '허블에는 겨우 둘' : '허블로 보면 겨우 둘') : small ? '허블에는 하나' : '허블로 보면 하나', cx, top + H * (small ? .1 : .1), small ? 13 : 16, {c: apart > 104 ? '#8a5a00' : C.red, W: w});
     });
   };
   /* 지구 크기의 전파망원경 */
   const earthy = (g, x, y, r) => { const s = g.createRadialGradient(x - r * .35, y - r * .35, r * .1, x, y, r); s.addColorStop(0, '#8fc6ee'); s.addColorStop(.7, '#3f86c4'); s.addColorStop(1, '#2a5d92'); pen.dot(g, x, y, r, s); g.save(); g.beginPath(); g.arc(x, y, r, 0, 7); g.clip(); const L = P => pen.area(g, P.map(([a, b]) => [x + a * r, y + b * r]), '#7fae6c'); L([[-.7, -.72], [-.2, -.8], [.05, -.62], [-.12, -.4], [-.22, -.18], [-.38, -.08], [-.62, -.32]]); L([[-.2, .02], [.08, .05], [.24, .26], [.06, .6], [-.04, .86], [-.14, .5], [-.26, .24]]); L([[.6, -.7], [.8, -.6], [1, -.4], [1, .1], [.86, .3], [.66, .02], [.56, -.3]]); g.beginPath(); g.ellipse(x, y + r * 1.02, r * .55, r * .13, 0, 0, 7); g.fillStyle = '#f4f8fb'; g.fill(); g.restore(); };
   const planet = (g, w, h, m) => {
     const {small, fs} = m, {x0, x1, top, W, H} = frame(w, h, m), R = min(H * .4, W * .25), ex = x0 + R + (small ? 16 : 40), ey = top + H * .46, S = [[-.55, -.5], [-.3, -.24], [-.92, -.1], [.02, .42], [.08, .94], [.72, -.52]].map(([a, b]) => [ex + a * R, ey + b * R]); earthy(g, ex, ey, R);
-    for (let i = 0; i < S.length; i++) for (let j = 0; j < i; j++) pen.line(g, [S[i], S[j]], 'rgba(255,255,255,.55)', small ? 1 : 1.6); S.forEach((p, i) => dish(g, p[0], p[1] - (small ? 6 : 12), small ? .32 : .62, -.4 + i * .16)); pen.chip(g, small ? '지름 13000 km' : '지름 약 13000 km', ex, min(ey + R + (small ? 10 : 22), top + H - 11), small ? 13 : 16, {c: DIA, W: w});
+    /* 접시끼리 하나씩 이어진다. 이을수록 큰 망원경이 되어 고리가 또렷해진다 */
+    const u = still ? 5 : m.t % 9.4, join = 15 * clamp((u - .5) / 3.4, 0, 1), off = 1 - ease((u - 8.6) / .7), wide = still ? 17 : mix(mix(44, 17, ease(join / 15)), 44, 1 - off);
+    let e = 0;
+    for (let i = 0; i < S.length; i++) for (let j = 0; j < i; j++, e++) { const k = clamp(join - e, 0, 1); if (k <= 0 || off <= 0) continue; const q = [mix(S[i][0], S[j][0], k), mix(S[i][1], S[j][1], k)]; pen.line(g, [S[i], q], still || u > 4.6 || join > e + 2 ? `rgba(255,255,255,${.55 * off})` : `rgba(255,226,120,${off})`, (small ? 1 : 1.6) * (still || u > 4.6 || join > e + 2 ? 1 : 1.9)); } S.forEach((p, i) => dish(g, p[0], p[1] - (small ? 6 : 12), small ? .32 : .62, -.4 + i * .16)); pen.chip(g, small ? '지름 13000 km' : '지름 약 13000 km', ex, min(ey + R + (small ? 10 : 22), top + H - 11), small ? 13 : 16, {c: DIA, W: w});
     /* 블랙홀의 고리: 42 마이크로각초 */
-    const r = min(H * .34, W * .19), cx = x1 - r - (small ? 10 : 46), cy = top + r + (small ? 8 : 16), U = r / 52; port(g, cx, cy, r, () => { const n = 90; for (let i = 0; i < n; i++) { const a = i * TAU / n, X = cx + cos(a) * 21 * U, Y = cy + sin(a) * 21 * U, k = .075 * (1 + .75 * sin(a - .2)), s = g.createRadialGradient(X, Y, 0, X, Y, 17 * U); s.addColorStop(0, `rgb(${[255, 150, 40].map(v => round(v * k)).join()})`); s.addColorStop(1, 'rgb(0,0,0)'); g.save(); g.globalCompositeOperation = 'lighter'; pen.dot(g, X, Y, 17 * U, s); g.restore(); } }, small ? 4 : 9);
+    const r = min(H * .34, W * .19), cx = x1 - r - (small ? 10 : 46), cy = top + r + (small ? 8 : 16), U = r / 52; port(g, cx, cy, r, () => { const n = round(90 * (17 / wide) ** 2.1), bright = 90 / n * (17 / wide) ** 1.75; for (let i = 0; i < n; i++) { const a = i * TAU / n, X = cx + cos(a) * 21 * U, Y = cy + sin(a) * 21 * U, k = .075 * (1 + .75 * sin(a - .2)) * bright, s = g.createRadialGradient(X, Y, 0, X, Y, wide * U); s.addColorStop(0, `rgb(${[255, 150, 40].map(v => round(v * k)).join()})`); s.addColorStop(1, 'rgb(0,0,0)'); g.save(); g.globalCompositeOperation = 'lighter'; pen.dot(g, X, Y, wide * U, s); g.restore(); } }, small ? 4 : 9);
     const y = cy + r + (small ? 17 : 36), k = small ? 13 : 17; pen.text(g, small ? 'M87의 블랙홀' : '은하 M87의 블랙홀', cx, y, k, {halo: 0, w: 600}); const oy = y + (small ? 24 : 48), o = small ? 11 : 22, ox = cx - (small ? 40 : 96); pen.ball(g, ox, oy, o, '#f39a2e'); pen.area(g, [[ox, oy - o * .9], [ox + o * .5, oy - o * 1.35], [ox + o * .62, oy - o * .95]], '#4f9a4a'); pen.text(g, small ? '달 위의 귤' : '달 위에 놓은 귤만 해요', ox + o + (small ? 6 : 12), oy, small ? 13 : 16, {al: 'left', halo: 0, w: 600, c: MOONT});
   };
   /* 바꿔 보기: 지름의 자와 달 위의 자 */
@@ -309,6 +367,14 @@
   const rulers = (g, w, h, m) => {
     const {small, s, fs} = m, G = ng(m), {x0, x1, top, W, H, y1, y2, E, K} = G, k = log10(Ks(s)), px = small ? 13 : 15, X1 = E(s.e), X2 = K(k); card(g, x0, top, W, H, small ? 7 : 12);
     pen.line(g, [[X1, y1], [X2, y2]], 'rgba(160,58,148,.55)', small ? 3 : 6); for (const [y, c, a, b, F] of [[y1, DIA, -1, 7, E], [y2, MOONC, -5, 7, K]]) { pen.line(g, [[F(a), y], [F(b), y]], '#cfd8df', small ? 5 : 9); for (let e = a; e <= b; e++) pen.line(g, [[F(e), y - (small ? 4 : 7)], [F(e), y + (small ? 4 : 7)]], '#8b97a2', 1.4); }
+    /* 지름에서 간격으로 이어지는 점은 지금 값대로 가고, 만지기 전에는 옅은 손잡이가 오가며 두 자가 거꾸로 가는 것을 보여 준다 */
+    if (!still) {
+      for (let i = 0; i < 3; i++) { const q = (m.t * .42 + i / 3) % 1; pen.dot(g, mix(X1, X2, q), mix(y1, y2, q), (small ? 3 : 5) * min(1, q * 8, (1 - q) * 8), '#fff'); }
+      if (!m.mem.own && !m.tw && !m.hold) {
+        const e = key(m.t, [[0, s.e], [1.4, s.e], [4, min(7, s.e + 3)], [5, min(7, s.e + 3)], [7.6, s.e], [8.2, s.e]]), q = clamp(abs(e - s.e) / .4, 0, 1), a = E(e), b = K(log10(Ks({...s, e})));
+        g.save(); g.globalAlpha = q * .5; pen.line(g, [[a, y1], [b, y2]], 'rgba(160,58,148,.6)', small ? 2 : 4, [7, 6]); pen.dot(g, b, y2, small ? 5 : 8, MOONC); pen.knob(g, a, y1, DIA, 'x', 0, small ? 11 : 14); g.restore();
+      }
+    }
     /* 지름: 위쪽 그림 */
     const z = small ? .5 : 1, yi = y1 - H * (small ? .15 : .15); scope(g, E(-.95) + 10 * z, yi - 8 * z, .42 * z); hubble(g, E(.38), yi + 4 * z, (small ? 14 : 11) * z); if (!small) webb(g, E(.81) + 2, yi + 2, 5.2); dish(g, E(2.1), yi, .85 * z, -.35); for (const q of [-1, 0, 1]) dish(g, E(4.4) + q * 24 * z, yi + 4 * z, .42 * z, -.3); earthy(g, E(6.95), yi, 24 * z);
     const tx = [[-.92, '10 cm'], [small ? .38 : .56, small ? '허블' : '허블 · 웹'], [2.1, '100 m'], [4.4, small ? '무리' : '접시 무리 25 km'], [6.95, '지구']]; for (const [e, t] of tx) pen.text(g, t, max(E(e), x0 + (small ? 23 : 30)), y1 - H * (small ? .27 : .265), 13, {halo: 0, c: C.soft});
@@ -320,8 +386,8 @@
   };
   /* 두 별 맞추기 */
   const stars = (g, w, h, m) => {
-    const {small, s, ui, fs} = m, {x0, x1, top, W, H} = frame(w, h, m), r = min(H * .4, W * .24), cx = x1 - W * .28, cy = top + H * .46, D = Ds(s), k = .28 / Ts(s), z = clamp(.75 + .3 * log10(D / .3), .4, 1.35) * (small ? .95 : 2.2); card(g, x0, top, W * .42, H, small ? 7 : 12); scope(g, x0 + W * .2, top + H * .5, z); pen.chip(g, `지름 ${lens(D)}`, x0 + W * .21, top + (small ? 15 : 28), fs, {c: DIA, W: w});
-    port(g, cx, cy, r, () => { if (ui.hide) pen.text(g, '?', cx, cy, r * .7, {halo: 0, c: '#9db2c6', w: 600}); else pair(g, cx, cy, Ts(s) * r * .5 / .28, r * .5, WARM); }, small ? 4 : 9); pen.text(g, ui.hide ? '0.28각초 떨어진 두 별' : verdict(k)[0], cx, top + H - (small ? 9 : 18), small ? 14 : 20, {halo: 0, w: 600, c: ui.hide ? C.soft : verdict(k)[1]});
+    const {small, ui, fs} = m, s = still || ui.hide || m.mem.own ? m.s : {...m.s, e: m.s.e + key(since(m), [[0, 0], [3.4, 0], [4.8, -.4], [5.6, -.4], [7.4, 0]])}, {x0, x1, top, W, H} = frame(w, h, m), r = min(H * .4, W * .24), cx = x1 - W * .28, cy = top + H * .46, D = Ds(s), k = .28 / Ts(s), z = clamp(.75 + .3 * log10(D / .3), .4, 1.35) * (small ? .95 : 2.2); card(g, x0, top, W * .42, H, small ? 7 : 12); scope(g, x0 + W * .2, top + H * .5, z); pen.chip(g, `지름 ${lens(D)}`, x0 + W * .21, top + (small ? 15 : 28), fs, {c: DIA, W: w});
+    port(g, cx, cy, r, () => { if (ui.hide) pen.text(g, '?', cx, cy, r * .7, {halo: 0, c: '#9db2c6', w: 600}); else { pair(g, cx, cy, Ts(s) * r * .5 / .28, r * .5, WARM); rain(g, cx, cy, Ts(s) * r * .5 / .28, r * .5, m.t); } }, small ? 4 : 9); pen.text(g, ui.hide ? '0.28각초 떨어진 두 별' : verdict(k)[0], cx, top + H - (small ? 9 : 18), small ? 14 : 20, {halo: 0, w: 600, c: ui.hide ? C.soft : verdict(k)[1]});
   };
   /* 바이러스와 파란빛의 물결 */
   const virus = (g, w, h, m) => {
@@ -372,13 +438,13 @@
         k: '문제', tasks: [
           {
             h: '달 착륙선을 알아보려면<br>지름이 얼마여야 할까요?', p: '달에 남은 착륙선의 아랫부분은 폭이 약 4 m예요. 지름 2.4 m인 허블은 108 m까지 나눠 봐요. 같은 빛으로 4 m를 나누려면 얼마나 커야 할까요?',
-            s: {e: .38, w: 0}, b: {e: .38, w: 0}, show: [], lit: [], keep: 1, fix: 1, ui: {moon: 1, lander: 1}, ask: ['약 6.5 m', '약 65 m', '약 650 m'], ok: 1,
+            s: {e: .38, w: 0}, b: {e: .38, w: 0}, show: [], lit: [], keep: 1, fix: 1, ui: {moon: 1, lander: 1}, after: {big: 1}, then: mark, ask: ['약 6.5 m', '약 65 m', '약 650 m'], ok: 1,
             yes: '맞았어요. 약 65 m예요', yp: '108 ÷ 4 = 27배 또렷해야 하니 지름도 27배, 2.4 × 27 = 약 65 m예요. 그래서 허블로는 착륙선이 안 보여요. 달 둘레를 도는 탐사선은 가까이 가서 찍었어요.',
             why: ['지름이 2.7배면 40 m까지예요. 108 m를 4 m로 줄이려면 몇 배여야 할까요?', '', '270배가 되어 0.4 m까지 나눠요. 그렇게까지 클 필요는 없어요.'],
           },
           {
             h: '두 별이 겨우 갈라지는<br>가장 작은 망원경을 고르세요', p: '0.28각초 떨어진 두 별을 가시광으로 봐요. 지름이 1 m면 나눠 보는 각이 0.14각초예요. 공기는 흔들리지 않는다고 해요.',
-            s: {e: -.8, w: 0}, b: {e: -.8, w: 0}, show: [], fix: ['w'], ui: {stars: 1, hide: 1}, btn: '들여다보기', after: {hide: 0}, ok: m => Ds(m.s) >= .485 && Ds(m.s) < .53,
+            s: {e: -.8, w: 0}, b: {e: -.8, w: 0}, show: [], fix: ['w'], ui: {stars: 1, hide: 1}, btn: '들여다보기', after: {hide: 0}, then: mark, ok: m => Ds(m.s) >= .485 && Ds(m.s) < .53,
             yes: '맞았어요. 약 0.5 m예요', yp: '나눠 보는 각이 0.28각초면 되니 1 m일 때의 2배예요. 지름은 절반인 약 0.5 m면 돼요.',
             no: m => (Ds(m.s) < .485 ? '아직 하나로 겹쳐 보여요. 지름을 더 키워 보세요.' : '둘로 보여요. 그런데 더 작은 망원경으로도 될 것 같아요.'),
           },
@@ -392,7 +458,9 @@
       },
     ],
     knobs(m) { if (!m.ui.k) return []; const G = ng(m); return [{id: 'e', x: G.E(m.s.e), y: G.y1, r: 34}]; },
-    pull(m, id, x) { m.set({e: clamp(round(ng(m).e(x) * 100) / 100, -1, 7.1)}, 'e'); },
+    enter(m) { m.mem.own = 0; m.mem.t0 = 0; },
+    touch(m) { m.mem.own = 1; },
+    pull(m, id, x) { m.mem.own = 1; m.set({e: clamp(round(ng(m).e(x) * 100) / 100, -1, 7.1)}, 'e'); },
     draw(g, w, h, m) {
       const {ui, small} = m; room(g, w, h, m);
       if (ui.versus) return versus(g, w, h, m); if (ui.sizes) return sizes(g, w, h, m); if (ui.waves) return waves(g, w, h, m); if (ui.moon) return moon(g, w, h, m); if (ui.planet) return planet(g, w, h, m); if (ui.stars) return stars(g, w, h, m); if (ui.virus) return virus(g, w, h, m);
