@@ -60,7 +60,7 @@ test('실험마다 이름 · 바꾸는 것 · 변하는 것 · 질문이 있고 
 });
 
 test('영역마다 분야 색이 정해져 있다', () => {
-  const want = read('concepts_2022.json').subjects.flatMap(s => s.areas.map(a => a.id));
+  const want = [...read('concepts_2022.json').subjects, read('concepts_exam.json').subject].flatMap(s => s.areas.map(a => a.id));
   assert.deepEqual(Object.keys(areas).sort(), want.sort());
   for (const [a, f] of Object.entries(areas)) assert.ok(fields[f], a);
 });

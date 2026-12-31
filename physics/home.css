@@ -107,7 +107,8 @@
 .gs ol{margin-top:8px}
 .gs h4 small,.qs h4 small{display:block;font-size:14px;font-weight:400;line-height:20px;color:var(--soft)}
 .as{margin-top:14px;font-size:16px;color:var(--soft)}
-.as a{display:inline-block;margin-left:10px;color:var(--ink);font-weight:500;text-decoration:underline;text-decoration-color:#a8b5bf;text-underline-offset:4px}
+.as span,.as a{display:inline-block;margin-right:12px}
+.as a{color:var(--ink);font-weight:500;text-decoration:underline;text-decoration-color:#a8b5bf;text-underline-offset:4px}
 .as a:hover{text-decoration-color:var(--ink)}
 /* 준비 중인 개념: 속이 빈 동그라미와 질문 */
 .sn{margin-top:18px}
@@ -165,7 +166,6 @@
   .ah{grid-template-columns:1fr}
   .fd{width:auto}
   .ah .sw{display:grid;grid-template-columns:1fr 1fr;width:100%}
-  .ah .sw button:first-child{grid-column:1/-1}
   .rw li a{padding-right:10px}
   .rw i::before{right:-10px}
   .rw li span{font-size:15px}

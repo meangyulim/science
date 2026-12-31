@@ -30,6 +30,7 @@ DATA = load('labs.json')
 labs, fields = DATA['labs'], DATA['fields']
 order = {c['id']: i for i, c in enumerate(load('physics_concepts.json')['concepts'] + load('concepts_advanced.json')['concepts'])}   # 예전 번호의 차례. 성취기준으로 번호를 붙인 새 실험은 labs.json 차례로 그 뒤에 둔다
 formulas = load('formulas.json')['nodes']
+exam = load('formulas-exam.json')['nodes']   # 임용 물리의 공식. labs.json 의 formulas 에 적은 것만 이어 준다
 
 
 def folder(i):
@@ -52,7 +53,7 @@ FONTS = ('<link rel="preconnect" href="https://fonts.googleapis.com">\n'
 def page(x, nxt):
     i = x['id']
     js = lambda v: json.dumps(v, ensure_ascii=False).replace('</', '<\\/')
-    more = [{'href': f"../../formulas/#f={n['id']}", 'name': n['name']} for n in formulas if i in n['concepts'] or n['id'] in x.get('formulas', [])][:3]
+    more = [{'href': f"../../formulas/#f={n['id']}", 'name': n['name']} for n in [n for n in formulas if i in n['concepts'] or n['id'] in x.get('formulas', [])] + [n for n in exam if n['id'] in x.get('formulas', [])]][:3]
     scripts = [f'../../kit/{f}.js' for f in ['flow'] + x.get('use', [])]
     if os.path.exists(os.path.join(folder(i), f'{i}-model.js')):
         scripts.append(f'{i}-model.js')

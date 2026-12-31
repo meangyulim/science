@@ -5,8 +5,7 @@
 | 파일 | 내용 |
 |---|---|
 | `modern.md` | 고급 물리학 「현대 물리」 17편의 내용 설계 |
-| `exam-list.md` | 임용 물리 실험 목록과 부분마다 볼 것 |
-| `exam-labs.py` | 임용 물리의 단원, 실험 이름, 바꾸는 것, 변하는 것, 질문, 공식 고리 |
+| `exam-list.md` | 임용 물리 실험 목록과 부분마다 볼 것(이름과 질문은 `physics/data/concepts_exam.json` 과 `labs.json`) |
 | `exam-1-mechanics.md` ~ `exam-5-quantum.md` | 임용 물리 분야별 내용 설계(고전역학, 전자기학, 열 · 통계물리, 파동과 광학, 상대론과 양자물리) |
 | `rules.md` | 고급 물리학 실험을 만들 때의 공통 약속 |
 | `rules-exam.md` | 임용 물리에서 달라지는 눈높이 |

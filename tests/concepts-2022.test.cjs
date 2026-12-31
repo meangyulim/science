@@ -5,7 +5,7 @@ const fs = require('fs');
 const path = require('path');
 
 const read = f => JSON.parse(fs.readFileSync(path.join(__dirname, '..', 'physics', 'data', f), 'utf8'));
-const T = read('concepts_2022.json'), A = read('concepts_advanced.json'), F = read('formulas.json'), labs = read('labs.json').labs.map(x => x.id);
+const T = read('concepts_2022.json'), A = read('concepts_advanced.json'), F = read('formulas.json'), labs = read('labs.json').labs.map(x => x.id).filter(c => c[0] !== 'X');   // 임용 물리(X)는 concepts-exam.test.cjs 가 본다
 const areas = T.subjects.flatMap(s => s.areas.map(a => ({...a, s})));
 const units = areas.flatMap(a => a.units.map(u => ({plan: [], also: [], ...u, a, s: a.s})));
 const high = units.filter(u => u.s.id !== 'G'), adv = units.filter(u => u.s.id === 'G');
