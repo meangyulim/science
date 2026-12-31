@@ -679,6 +679,7 @@
       q.onclick = () => {
         if (!st.throw) return judge();
         m.ui.wait = 0;
+        m.again = 0; /* 틀린 뒤 곧바로 다시 누르면 앞서 걸린 되돌리기를 지운다 */
         m.t = 0;
         q.disabled = true;
         wait = st.throw(m);

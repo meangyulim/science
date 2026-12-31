@@ -7,6 +7,16 @@
   const {min, max, abs, round, floor, sqrt, PI, sin, cos, exp, log10} = Math, TAU = PI * 2;
   const DK = C.orange, DKT = C.orangeT, DX = C.blue, DP = C.plum, OK = C.green, KIND = '#7b5a2e', GREY = '#77838f', NOW = C.plum, VEL = C.orange, VELT = C.orangeT;
   const ease = k => (k < .5 ? 2 * k * k : 1 - (2 - 2 * k) ** 2 / 2);
+  /* 되풀이하는 움직임: K = [[초, 값], …] 사이를 부드럽게 지나고 처음으로 돌아간다. 값이 같은 두 칸 사이에서는 머문다 */
+  const key = (t, K) => {
+    const T = K[K.length - 1][0], u = ((t % T) + T) % T;
+    let i = 0;
+    while (i < K.length - 2 && u >= K[i + 1][0]) i++;
+    const k = clamp((u - K[i][0]) / (K[i + 1][0] - K[i][0]), 0, 1);
+    return mix(K[i][1], K[i + 1][1], k * k * (3 - 2 * k));
+  };
+  const clock = m => m.t - (m.mem.t0 || 0);
+  const GROW = [[0, 0], [.9, 0], [3.4, 1], [7.4, 1], [8.6, 0]];
   /* 파수의 색: q 는 −1(긴 물결) ~ 1(짧은 물결) */
   const HUE = [[200, 60, 44], [226, 128, 34], [62, 150, 88], [44, 106, 208], [116, 66, 192]];
   const kc = (q, a = 1) => { const u = clamp((q + 1) * 2, 0, 3.999), i = floor(u); return `rgba(${[0, 1, 2].map(j => round(mix(HUE[i][j], HUE[i + 1][j], u - i))).join()},${a})`; };
@@ -25,6 +35,7 @@
     const W = parts.map((t, i) => pen.wide(g, t, i % 2 ? px * .7 : px, o.w || 500)), all = W.reduce((a, b) => a + b, 0); let X = o.al === 'left' ? x : o.al === 'right' ? x - all : x - all / 2;
     parts.forEach((t, i) => { pen.text(g, t, X, i % 2 ? y - px * .36 : y, i % 2 ? px * .7 : px, {al: 'left', halo: 0, c: o.c || C.soft, w: o.w}); X += W[i]; });
   };
+  const big = v => round(v).toLocaleString('en-US');
   const nm3 = v => trim(v, v < .2 ? 3 : 2);
   const wave = (g, f, a, b, c, wd, n = 240) => pen.line(g, Array.from({length: n + 1}, (_, i) => { const x = mix(a, b, i / n); return [x, f(x)]; }), c, wd);
 
@@ -187,7 +198,7 @@
   /* 1-5. 파수 자를 운동량 자로 바꿔 읽기 */
   const ruler = (g, w, h, m) => {
     room(g, w, h, m);
-    const {s, b, small} = m, R = area(m), gap = small ? 7 : 18, lw = R.W * (small ? .53 : .56), x = R.x0, y = R.y0, H = R.H, l = x + (small ? 9 : 26), r = x + lw - (small ? 9 : 26), X = k => l + (r - l) * (k - 7) / 26, yr = y + H * (small ? .54 : .5), hr = small ? 45 : 80, top = y + (small ? 26 : 56), px = small ? 13 : 15;
+    const {b, small} = m, s = {...m.s, K: m.mem.K ?? m.s.K}, R = area(m), gap = small ? 7 : 18, lw = R.W * (small ? .53 : .56), x = R.x0, y = R.y0, H = R.H, l = x + (small ? 9 : 26), r = x + lw - (small ? 9 : 26), X = k => l + (r - l) * (k - 7) / 26, yr = y + H * (small ? .54 : .5), hr = small ? 45 : 80, top = y + (small ? 26 : 56), px = small ? 13 : 15;
     card(g, x, y, lw, H);
     const Y = v => yr - (yr - top) * v, bell = Array.from({length: 121}, (_, i) => { const k = 7 + 26 * i / 120; return [X(k), Y(M.mixAt(k - 20, s.K, s.f) ** 2)]; });
     pen.area(g, [[X(7), yr], ...bell, [X(33), yr]], 'rgba(217,100,12,.18)'); pen.line(g, bell, DK, small ? 2.2 : 3.4);
@@ -205,13 +216,14 @@
   /* 1-4. 섞는 모양 셋 */
   const shapes = (g, w, h, m) => {
     room(g, w, h, m);
-    const {small} = m, R = area(m), gap = small ? 6 : 16, cw = (R.W - gap * 2) / 3, H = R.H, hb = small ? 24 : 44, h1 = (H - hb) * .46, h2 = H - hb - h1 - (small ? 5 : 12);
+    /* 섞는 폭 dk 가 숨 쉬듯 바뀌어도 아래의 곱은 모양마다 그대로다 */
+    const {small} = m, dk = m.mem.K ?? 2, R = area(m), gap = small ? 6 : 16, cw = (R.W - gap * 2) / 3, H = R.H, hb = small ? 24 : 44, h1 = (H - hb) * .46, h2 = H - hb - h1 - (small ? 5 : 12);
     ['종 모양', '세모 모양', '두 산 모양'].forEach((t, i) => {
       const x = R.x0 + i * (cw + gap), y = R.y0;
-      mixer(g, m, {x, y, w: cw, h: h1}, 2, i, {mute: 1});
-      const l = x + (small ? 12 : 34), r = x + cw - (small ? 12 : 34), B = boardGeo(m, {x, y, w: cw, h: h1}); pen.line(g, Array.from({length: 101}, (_, j) => { const k = 7 + 26 * j / 100; return [l + (r - l) * j / 100, B.Y(min(1.02, M.mixAt(k - 20, 2, i)))]; }), 'rgba(50,60,72,.65)', small ? 1.4 : 2);
+      mixer(g, m, {x, y, w: cw, h: h1}, dk, i, {mute: 1});
+      const l = x + (small ? 12 : 34), r = x + cw - (small ? 12 : 34), B = boardGeo(m, {x, y, w: cw, h: h1}); pen.line(g, Array.from({length: 101}, (_, j) => { const k = 7 + 26 * j / 100; return [l + (r - l) * j / 100, B.Y(min(1.02, M.mixAt(k - 20, dk, i)))]; }), 'rgba(50,60,72,.65)', small ? 1.4 : 2);
       say(g, t, x + cw / 2, y + (small ? 13 : 24), small ? 13 : 17, {c: C.ink, w: 600});
-      packet(g, m, {x, y: y + h1 + (small ? 5 : 12), w: cw, h: h2}, 2, i, {L: 1.5, bare: 1, say: 0});
+      packet(g, m, {x, y: y + h1 + (small ? 5 : 12), w: cw, h: h2}, dk, i, {L: 1.5, bare: 1, say: 0});
       pen.text(g, small ? num(M.product(i), 2) : `Δx·Δk = ${num(M.product(i), 2)}`, x + cw / 2, y + H - (small ? 10 : 17), small ? 17 : 23, {halo: 0, w: 600, c: i ? C.soft : OK});
       if (!i) { g.beginPath(); g.roundRect(x - 2, y - 2, cw + 4, H + (small ? 2 : 6), small ? 9 : 14); g.strokeStyle = OK; g.lineWidth = small ? 2 : 3; g.setLineDash([]); g.stroke(); }
     });
@@ -224,9 +236,11 @@
   };
   const snip = (g, w, h, m, show) => {
     room(g, w, h, m);
+    /* 답: 가위가 안쪽으로 들어올수록 남은 물결 n 번이 줄고 섞인 파장은 늘어난다 */
+    const N = show && !still ? key(clock(m), [[0, 7], [.8, 7], [3.6, 3], [7.6, 3], [8.6, 7]]) : 3;
     const {small, fs} = m, R = area(m), gap = small ? 7 : 16, rh = (R.H - gap) / 2, cw = R.W * (small ? .36 : .36), lw = R.W - cw - gap;
     [0, 1].forEach(i => {
-      const y = R.y0 + i * (rh + gap), yc = y + rh * .58, cx = R.x0 + lw / 2, L = small ? 21 : 38, am = rh * .24, k = TAU / L, T = 1.5 * L;
+      const y = R.y0 + i * (rh + gap), yc = y + rh * .58, cx = R.x0 + lw / 2, L = small ? 21 : 38, am = rh * .24, k = TAU / L, T = N / 2 * L;
       card(g, R.x0, y, lw, rh);
       pen.line(g, [[R.x0 + 8, yc], [R.x0 + lw - 8, yc]], '#dfe5ec', 1.3);
       if (i) {
@@ -235,9 +249,9 @@
         for (const q of [-1, 1]) pen.line(g, [[cx + q * T, yc - am * 1.4], [cx + q * T, yc + am * 1.4]], '#d2453a', small ? 1.6 : 2.4, [5, 4]);
         scissors(g, cx + T + (small ? 13 : 28), yc + am * 1.02, small ? .5 : .95, -PI * .72);
       } else wave(g, x => yc - am * cos(k * (x - cx)), R.x0 + 8, R.x0 + lw - 8, DX, small ? 2 : 3.2, 500);
-      say(g, i ? '세 번만 남기고 잘랐어요' : '끝없이 이어진 물결', R.x0 + (small ? 8 : 16), y + (small ? 13 : 23), small ? 13 : 16, {al: 'left', c: C.ink, w: 600});
+      say(g, i ? (N > 3.02 ? '짧게 잘라 내는 중' : '세 번만 남기고 잘랐어요') : '끝없이 이어진 물결', R.x0 + (small ? 8 : 16), y + (small ? 13 : 23), small ? 13 : 16, {al: 'left', c: C.ink, w: 600});
       const B = {x: R.x0 + lw + gap, y, w: cw, h: rh};
-      if (i && !show) { card(g, B.x, B.y, B.w, B.h); pen.text(g, '?', B.x + B.w / 2, B.y + B.h / 2, small ? 40 : 68, {halo: 0, w: 700, c: DKT}); } else { mixer(g, m, B, 1, 0, i ? {dk: 0, f: k => M.cut(k, 3)} : {dk: 0, one: 1}); say(g, i ? '섞인 파장' : '파장 하나', B.x + B.w / 2, B.y + (small ? 13 : 23), small ? 13 : 16, {c: C.ink, w: 600}); }
+      if (i && !show) { card(g, B.x, B.y, B.w, B.h); pen.text(g, '?', B.x + B.w / 2, B.y + B.h / 2, small ? 40 : 68, {halo: 0, w: 700, c: DKT}); } else { mixer(g, m, B, 1, 0, i ? {dk: 0, f: k => M.cut(k, N)} : {dk: 0, one: 1}); say(g, i ? '섞인 파장' : '파장 하나', B.x + B.w / 2, B.y + (small ? 13 : 23), small ? 13 : 16, {c: C.ink, w: 600}); }
     });
     return fs;
   };
@@ -269,6 +283,13 @@
     return fs;
   };
 
+  /* 장면에만 쓰는, 저절로 바뀌는 섞는 폭. 손잡이나 막대를 만진 뒤에는 null 이라 지금 값을 따른다 */
+  const swell = m => {
+    const {s, b, ui, mem} = m;
+    if (still || mem.own || m.hold || m.task) return null;
+    if (ui.shapes) return key(clock(m), [[0, 1.2], [.5, 1.2], [2, 2], [6.4, 2], [7.5, 3.2], [7.9, 3.2], [9, 1.2]]);
+    return ui.mix || ui.ruler ? b.K * (s.K / b.K) ** key(clock(m), GROW) : null;
+  };
   const split = m => { const R = area(m), gap = m.small ? 6 : 14, wide = !m.small && R.W > 700, cw = wide && !m.ui.solo ? R.W * .33 : 0, W = R.W - (cw ? cw + gap : 0), h1 = (R.H - gap) * (m.small ? .46 : .47); return {A: {x: R.x0, y: R.y0, w: W, h: h1}, B: {x: R.x0, y: R.y0 + h1 + gap, w: W, h: R.H - h1 - gap}, C: cw && {x: R.x0 + W + gap, y: R.y0, w: cw, h: R.H}}; };
   const gather = {
     k: '모으기', nick: '물결을 한곳에 모으기', s: {K: 4, f: 0}, b: {K: 1, f: 0}, act: 'K', cols: '1.05fr 1.15fr 1.1fr',
@@ -317,7 +338,7 @@
           },
           {
             h: '물결을 세 번만 남기고 자르면<br>파장은 여전히 하나일까요?', p: '위의 물결은 파장이 하나뿐이고 끝없이 이어져요. 아래는 그 물결에서 가운데만 가위로 잘라 냈어요.',
-            s: {K: 1, f: 0}, b: {K: 1, f: 0}, show: [], lit: [], keep: 1, fix: 1, ui: {snip: 1}, after: {snip: 2}, ask: ['그대로 하나이다', '여러 파장이 섞여 있다', '파장이 아예 없어진다'], ok: 1,
+            s: {K: 1, f: 0}, b: {K: 1, f: 0}, show: [], lit: [], keep: 1, fix: 1, ui: {snip: 1}, after: {snip: 2}, then: m => { m.mem.t0 = m.t; }, ask: ['그대로 하나이다', '여러 파장이 섞여 있다', '파장이 아예 없어진다'], ok: 1,
             yes: '맞았어요.<br>여러 파장이 섞여 있어요', yp: '잘린 바깥이 평평하려면 다른 파장의 물결이 그곳을 지워 주어야 해요. 짧게 자르는 것과 여러 파장을 섞는 것은 같은 일이에요. 손뼉 소리도 그래서 음이 하나가 아니에요.',
             why: ['남은 세 번의 간격만 본 답이에요. 파장이 하나뿐인 물결은 바깥에서도 끝없이 이어져야 해요.', '', '가운데에는 물결이 남아 있어요. 원래 파장도 그 안에 가장 많이 들어 있어요.'],
           },
@@ -330,16 +351,21 @@
         ],
       },
     ],
+    enter(m) { Object.assign(m.mem, {own: 0, t0: 0}); },
+    touch(m) { m.mem.own = 1; },
+    /* 저절로 움직이던 손잡이를 잡으면 그 폭에서 이어서 끈다 */
+    grab(m, id) { if (id !== 'K') return; const K = clamp(round((m.mem.K ?? m.s.K) * 10) / 10, .5, 4); m.mem.own = 1; if (K !== m.s.K) m.set({K}, 'K'); },
+    tick(m, e) { const q = m.mem, K = swell(m); q.K = K == null ? m.s.K : q.K == null || abs(K - q.K) < .004 ? K : mix(q.K, K, 1 - exp(-e * 9)); },
     knobs(m) {
       if (m.ui.snd) return halls(m).map(K => ({id: K.id, x: K.bx, y: K.by, w: m.small ? 34 : 46, h: m.small ? 15 : 20}));
       if (!m.ui.grip) return [];
       const S = split(m), B = boardGeo(m, S.A);
-      return [{id: 'K', x: B.X(20 + m.s.K), y: S.A.y + (m.small ? 13 : 25), r: 34}];
+      return [{id: 'K', x: B.X(20 + (m.mem.K ?? m.s.K)), y: S.A.y + (m.small ? 13 : 25), r: 34}];
     },
     pull(m, id, x) { if (id !== 'K') return; const B = boardGeo(m, split(m).A); m.set({K: clamp(round(((x - B.X(20)) / (B.X(21) - B.X(20))) * 10) / 10, .5, 4)}, 'K'); },
     drop(m, id) { if (id.startsWith('snd')) play(+id[3]); },
     draw(g, w, h, m) {
-      const {s, b, ui, small} = m;
+      const {b, ui, small} = m, s = {...m.s, K: m.mem.K ?? m.s.K};
       if (ui.snd) return sounds(g, w, h, m, ui.snd > 1);
       if (ui.stack) return stack(g, w, h, m);
       if (ui.shapes) return shapes(g, w, h, m);
@@ -368,18 +394,23 @@
   const race = (g, w, h, m, go) => {
     room(g, w, h, m, '#dff0fa', '#f6fbfe');
     const {small, fs} = m, R = area(m), l = R.x0 + (small ? 52 : 126), r = R.x1 - (small ? 26 : 50), X = v => l + (r - l) * v / 10, u = X(1) - X(0), yc = R.y0 + R.H * (small ? .48 : .46), am = R.H * (small ? .13 : .14), T = 7.4, q = !go ? 0 : still ? 1 : clamp((m.t % T - .4) / 5, 0, 1), d = 10 * q, sg = 1, lam = 1.25;
+    /* 예상: 묶음의 테두리와 깃발만 10칸을 달려 보인다. 속의 물결은 감춘다(어떻게 가는지가 물음이다). ride 테두리가 간 칸, veil 물결을 감춘 정도, fade 테두리의 진하기 */
+    const z = go || still ? 0 : m.t % 8, ride = go || still ? d : z > 7 ? 0 : 10 * ease(clamp((z - 1.6) / 3.4, 0, 1)), veil = go || still ? 0 : z > 7 ? 1 - (z - 7) / 1 : ease(clamp((z - 1) / .6, 0, 1)), fade = go || still ? 1 : z > 7 ? z - 7 : 1 - clamp((z - 6.3) / .7, 0, 1);
     card(g, R.x0, R.y0, R.W, R.H, 'rgba(255,255,255,.82)');
     const f = v => cos(TAU * (v - d / 2) / lam), e = v => exp(-(((v - d) / sg) ** 2)), a = (R.x0 + 3 - l) / u, b = (R.x1 - 3 - l) / u, yb = yc + am * 1.6;
     /* 속 물결을 길게 이어 그린 띠 */
+    g.save(); g.globalAlpha = 1 - veil;
     pen.line(g, Array.from({length: 401}, (_, i) => { const v = mix(a, b, i / 400); return [X(v), yc - am * .92 * f(v)]; }), 'rgba(47,127,208,.2)', small ? 1.5 : 2.4);
-    const up = [], dn = []; for (let i = 0; i <= 240; i++) { const v = mix(a, b, i / 240); up.push([X(v), yc - am * e(v)]); dn.push([X(v), yc + am * e(v)]); }
-    pen.area(g, [...up, ...dn.reverse()], 'rgba(160,58,148,.15)');
-    wave(g, x => { const v = (x - l) / u; return yc - am * e(v) * f(v); }, X(a), X(b), DX, small ? 2.2 : 3.6, 520);
+    g.restore();
+    const up = [], dn = [], e0 = v => exp(-(((v - ride) / sg) ** 2)); for (let i = 0; i <= 240; i++) { const v = mix(a, b, i / 240); up.push([X(v), yc - am * e0(v)]); dn.push([X(v), yc + am * e0(v)]); }
+    g.save(); g.globalAlpha = fade; pen.area(g, [...up, ...dn.reverse()], `rgba(160,58,148,${.15 + .1 * veil})`); g.restore();
+    g.save(); g.globalAlpha = 1 - veil; wave(g, x => { const v = (x - l) / u; return yc - am * e(v) * f(v); }, X(a), X(b), DX, small ? 2.2 : 3.6, 520); g.restore();
     /* 칸을 센 자 */
     pen.line(g, [[X(0), yb], [X(10), yb]], '#7f8c99', small ? 2 : 3); for (let i = 0; i <= 10; i++) { pen.line(g, [[X(i), yb - (small ? 4 : 7)], [X(i), yb + (small ? 4 : 7)]], '#7f8c99', small ? 1.5 : 2.2); if (!small || i % 5 === 0) say(g, `${i}`, X(i), yb + (small ? 14 : 22), small ? 13 : 15, {w: 600}); }
     pen.line(g, [[X(0), yb], [X(0), R.y0 + R.H * .2]], 'rgba(95,107,120,.5)', 1.5, [5, 5]);
-    flag(g, X(d), yc - am, small ? .72 : 1.25, DP, m.t);
-    surf(g, X(d / 2), yc - am * .92, small ? .66 : 1.12, 0, DX);
+    g.save(); g.globalAlpha = fade; flag(g, X(ride), yc - am, small ? .72 : 1.25, DP, m.t); g.restore();
+    g.save(); g.globalAlpha = 1 - veil; surf(g, X(d / 2), yc - am * .92, small ? .66 : 1.12, 0, DX); g.restore();
+    if (veil > .02) { g.save(); g.globalAlpha = veil * fade; const y1 = yb + (small ? 32 : 52), y2 = y1 + (small ? 16 : 28); if (ride > .3) pen.arrow(g, X(0), y1, X(ride), y1, DP, small ? 3 : 5); if (ride > 9.99) pen.chip(g, '묶음 10칸', X(10) - (small ? 4 : 0), y1 - (small ? 1 : 3), fs, {al: 'right', c: DP, W: w}); pen.text(g, small ? '물결은?' : '물결은 몇 칸?', X(0), y2 + (small ? 1 : 3), fs, {al: 'left', halo: 0, c: DX, w: 600}); g.restore(); }
     const ty = R.y0 + (small ? 13 : 24);
     if (q > 0 || go) {
       const y1 = yb + (small ? 32 : 52), y2 = y1 + (small ? 16 : 28); if (d > .3) { pen.arrow(g, X(0), y1, X(d), y1, DP, small ? 3 : 5); pen.arrow(g, X(0), y2, X(d / 2), y2, DX, small ? 3 : 5); }
@@ -457,8 +488,8 @@
   };
   const pairs = (g, w, h, m) => {
     room(g, w, h, m, '#f1edf8', '#fdfcfe');
-    const {s, ui, small} = m, [A, B] = rowR(m), t = ui.play && !still ? s.t * clamp(m.t / 2, 0, 1) : s.t, W = M.later(s.a, t, mass(s)), hide = ui.goal && !ui.done;
-    hill(g, m, A, s.a, s.a, 0, 0, {t: '처음', c: DX, rgb: '35,96,196'}); hill(g, m, B, s.a, W, t, 0, {t: `${trim(s.t, 1)} fs 뒤`, axis: 1, goal: ui.goal, say: hide ? 0 : 1});
+    const {s, ui, small} = m, [A, B] = rowR(m), t = still || m.hold || m.task && !ui.done ? s.t : s.t * key(clock(m), GROW), W = M.later(s.a, t, mass(s)), hide = ui.goal && !ui.done;
+    hill(g, m, A, s.a, s.a, 0, 0, {t: '처음', c: DX, rgb: '35,96,196'}); hill(g, m, B, s.a, W, t, 0, {t: `${trim(t, 1)} fs 뒤`, axis: 1, goal: ui.goal, say: hide ? 0 : 1});
     if (!small) say(g, '묶음을 따라가며 본 모습', A.x + A.w - 16, A.y + 24, 14, {al: 'right'});
   };
 
@@ -484,12 +515,16 @@
   const ages = (g, w, h, m) => {
     room(g, w, h, m, '#f3f0ea', '#fdfcfa');
     const {small} = m, R = area(m), gap = small ? 5 : 14, cw = (R.W - gap * 3) / 4, ch = R.H * (small ? .6 : .6), l = R.x0 + (small ? 8 : 20), r = R.x1 - (small ? 8 : 20), X = s => l + (r - l) * (log10(s) + 16.4) / 39, ya = R.y0 + R.H * (small ? .79 : .8), px = small ? 13 : 16;
+    /* 흐른 시간(초의 지수). 우주의 나이까지 가서 오래 머문다 */
+    const now = still ? 0 : key(m.t, [[0, -16.2], [.6, -16.2], [4.8, 17.64], [8.2, 17.64], [9, -16.2]]);
     WHO.forEach(([n, a, t, sec], i) => {
       const x = R.x0 + i * (cw + gap), cx = x + cw / 2, c = [DX, '#c8432f', KIND, OK][i], rr = small ? [7, 9, 13, 18][i] : [14, 19, 27, 36][i], cy = R.y0 + ch * (small ? .37 : .4);
       pen.line(g, [[cx, R.y0 + ch], [cx, R.y0 + ch + (small ? 6 : 12)], [X(sec), ya - (small ? 14 : 20)], [X(sec), ya]], c, small ? 1.8 : 2.6); pen.dot(g, X(sec), ya, small ? 4.6 : 7.5, c);
       card(g, x, R.y0, cw, ch);
       say(g, n, cx, R.y0 + (small ? 12 : 24), small ? 13 : 17, {c: C.ink, w: 600});
       if (i < 2) { pen.ball(g, cx, cy, rr, c); pen.text(g, i ? '+' : '−', cx, cy + .5, rr * 1.6, {halo: 0, c: '#fff', w: 700}); } else if (i === 2) mote(g, cx, cy, rr); else ballB(g, cx, cy, rr);
+      /* 찾을 수 있는 자리의 폭. 처음 폭의 2배가 되면 거기서 멈춰 둔다 */
+      if (!still) { const k = min(2, Math.hypot(1, 10 ** now / (sec / sqrt(3)))), u = cw * (small ? .2 : .17), y = R.y0 + ch * (small ? .6 : .585), q = u * k; pen.box(g, cx - u, y - (small ? 2.5 : 4), u * 2, small ? 5 : 8, 3, 'rgba(120,130,142,.35)'); g.globalAlpha = .8; pen.box(g, cx - q, y - (small ? 1.5 : 2.5), q * 2, small ? 3 : 5, 2, c); g.globalAlpha = 1; pen.span(g, cx - q, y, cx + q, y, c, small ? 1.4 : 2, small ? 3.5 : 6); }
       if (!small) say(g, a, cx, R.y0 + ch * .68, 15);
       const L = small && i === 3 ? ['우주 나이의', '1만 배'] : [t]; L.forEach((k, j) => pen.text(g, k, cx, R.y0 + ch * (small ? .78 : .86) + (j - (L.length - 1) / 2) * 16, small ? (L.length > 1 ? 13 : 14) : t.length > 8 ? 18 : 21, {halo: 0, w: 600, c}));
     });
@@ -497,14 +532,20 @@
     WHO.forEach((k, i) => pen.dot(g, X(k[3]), ya, small ? 4.6 : 7.5, [DX, '#c8432f', KIND, OK][i]));
     for (const [s, t] of [[1, '1초'], [3.156e7, '1년'], [4.35e17, '우주의 나이']]) { pen.line(g, [[X(s), ya - (small ? 4 : 7)], [X(s), ya + (small ? 4 : 7)]], '#4f5c69', small ? 1.6 : 2.4); say(g, t, X(s), ya + (small ? 14 : 24), px); }
     if (!small) say(g, '눈금 한 칸마다 100만 배', l, ya + 24, 14, {al: 'left'});
+    if (!still) {
+      const x = X(10 ** now), y = now > 17.6 ? 3.156e7 * 1.378e10 : 10 ** now, yr = y / 3.156e7, T = y < 1e-12 ? `${y < 1e-15 ? num(y / 1e-15, 1) : big(y / 1e-15)} fs` : y < 1 ? '1초보다 짧은 때' : yr < 1 ? '1년보다 짧은 때' : yr < 1e4 ? `${big(yr)}년` : now > 17.6 ? '우주의 나이만큼' : yr < 1e8 ? `${big(yr / 1e4)}만 년` : `${big(yr / 1e8)}억 년`;
+      pen.line(g, [[x, ya - (small ? 11 : 18)], [x, ya + (small ? 3 : 6)]], C.ink, small ? 3 : 5);
+      pen.chip(g, T, x, R.y1 - (small ? 11 : 18), small ? 13 : 16, {c: C.ink, W: w});
+    }
     for (let e = -12; e <= 22; e += 6) if (![0].includes(e)) pen.line(g, [[X(10 ** e), ya - 3], [X(10 ** e), ya + 3]], '#a3adb8', 1.4);
   };
 
   /* ── 문제 ── */
   const heavy = (g, w, h, m, show) => {
     room(g, w, h, m, '#f1edf8', '#fdfcfe');
-    const {small} = m, [A, B] = rowR(m);
-    hill(g, m, A, .1, .2, 0, 0, {t: small ? '전자 0.3 fs 뒤' : '전자, 0.3 fs 뒤', c: DX, rgb: '35,96,196', L: 1, ref: .1}); hill(g, m, B, .1, show ? .2 : .1, 0, 0, {t: show ? (small ? '양성자 550 fs 뒤' : '양성자, 550 fs 뒤') : (small ? '양성자 0.3 fs 뒤' : '양성자, 0.3 fs 뒤'), c: '#c8432f', rgb: '200,67,47', L: 1, ref: .1});
+    /* 답: 양성자가 550 fs 동안 퍼지는 모습 */
+    const {small} = m, [A, B] = rowR(m), t = show ? (still ? 550 : 550 * key(clock(m), GROW)) : 0, W = show ? (t > 549.9 ? .2 : M.later(.1, t, M.MP)) : .1;
+    hill(g, m, A, .1, .2, 0, 0, {t: small ? '전자 0.3 fs 뒤' : '전자, 0.3 fs 뒤', c: DX, rgb: '35,96,196', L: 1, ref: .1}); hill(g, m, B, .1, W, 0, 0, {t: show ? `양성자${small ? '' : ','} ${round(t)} fs 뒤` : (small ? '양성자 0.3 fs 뒤' : '양성자, 0.3 fs 뒤'), c: '#c8432f', rgb: '200,67,47', L: 1, ref: .1});
   };
   const LUCK = (() => { let s = 91; const d = () => (s = (s * 16807) % 2147483647) / 2147483647; return Array.from({length: 40}, () => { const u = sqrt(-2 * Math.log(1 - d())) * cos(TAU * d()); return clamp(round(u * 2.1 + 5), 0, 10); }); })();
   const catcher = (g, w, h, m, show) => {
@@ -534,9 +575,11 @@
       W: {at: [2, .5], n: '지금 폭', u: 'nm', d: 2, c: NOW, f: Wd, hi: s => max(.7, M.later(s.a, 2, mass(s)) * 1.05), e: s => `√(${tint(DX, trim(s.a, 2))}² + ${tint(VELT, num(M.gap(s.a, s.t, mass(s)), 2))}²)`},
     },
     l: [['a', 'V', '좁을수록 크게'], ['M', 'V'], ['V', 'W', '빠르기가 제각각이라'], ['t', 'W', '오래 둘수록']],
-    enter(m) { m.mem.run = !!m.ui.grow && !still; if (m.mem.run) { m.tw = null; m.s.t = 0; } },
+    /* 시간이 저절로 흐르는 단계에서는 앞 단계의 값이 남지 않게 이 단계의 값을 먼저 넣는다 */
+    enter(m, st) { m.mem.t0 = 0; m.mem.run = !!m.ui.grow && !still; if (m.mem.run) { Object.assign(m.s, st && st.s); m.tw = null; m.s.t = 0; } },
     tick(m) { if (!m.mem.run) return; m.s.t = round(clamp((m.t - .5) / 2.6, 0, 1) * 100) / 100; m.dirty = true; if (m.s.t >= 1) m.mem.run = false; },
-    touch(m) { m.mem.run = false; },
+    touch(m) { m.mem.run = false; m.mem.t0 = m.t - 3.4; },               // 값을 바꾸면 다 퍼진 모습부터 보인다
+    drop(m) { m.mem.t0 = m.t - 3.4; },
     steps: [
       {
         k: '예상', h: '전자의 파동 묶음이 달려요.<br>속의 물결도 똑같이 갈까요?', p: '깃발은 묶음의 꼭대기에 꽂혀 있고, 사람은 물결의 마루 하나에 올라타 있어요. 묶음이 10칸 갈 때 물결은 몇 칸 갈까요?',
@@ -568,13 +611,13 @@
         k: '문제', tasks: [
           {
             h: '폭이 처음의 2배가 되는<br>때를 맞춰 보세요', p: '전자를 0.2 nm로 모아서 놓았어요. 속력의 퍼짐은 289 km/s, 곧 0.289 nm/fs예요. 직각삼각형을 떠올려 시간을 계산하고 확인을 누르세요.',
-            s: {a: .2, M: 0, t: .5}, b: {a: .2, M: 0, t: .5}, show: ['V'], fix: ['a', 'M'], ui: {pairs: 1, goal: .4}, btn: '확인', after: {done: 1},
+            s: {a: .2, M: 0, t: .5}, b: {a: .2, M: 0, t: .5}, show: ['V'], fix: ['a', 'M'], ui: {pairs: 1, goal: .4}, btn: '확인', after: {done: 1}, then: m => { m.mem.t0 = m.t; },
             ok: ({s}) => abs(s.t - 1.2) < .06, yes: '맞았어요. 약 1.2 fs예요', yp: '빗변이 0.4, 한 변이 0.2이면 다른 변은 √(0.4² − 0.2²) = 0.346 nm예요. 0.346 ÷ 0.289 = 1.2 fs예요.',
             no: ({s}) => (s.t < 1.2 ? `아직 ${num(Wd(s), 2)} nm예요. 조금 더 기다려 보세요.` : `벌써 ${num(Wd(s), 2)} nm로 퍼졌어요. 시간을 조금 줄여 보세요.`),
           },
           {
             h: '양성자가 똑같이 퍼지려면<br>얼마나 더 기다려야 할까요?', p: '0.1 nm로 모은 전자는 0.3 fs 만에 폭이 2배가 됐어요. 양성자의 질량은 전자의 약 1,840배예요. 처음 폭은 똑같아요.',
-            s: {a: .1, M: 0, t: .3}, b: {a: .1, M: 0, t: .3}, show: [], lit: [], keep: 1, fix: 1, ui: {heavy: 1}, after: {heavy: 2}, ask: ['똑같이 0.3 fs', '약 43배인 13 fs', '약 1,840배인 550 fs'], ok: 2,
+            s: {a: .1, M: 0, t: .3}, b: {a: .1, M: 0, t: .3}, show: [], lit: [], keep: 1, fix: 1, ui: {heavy: 1}, after: {heavy: 2}, then: m => { m.mem.t0 = m.t; }, ask: ['똑같이 0.3 fs', '약 43배인 13 fs', '약 1,840배인 550 fs'], ok: 2,
             yes: '맞았어요. 약 550 fs예요', yp: '속력의 퍼짐은 ħ ÷ (2 × 질량 × 폭)이라 질량이 1,840배면 1,840분의 1이에요. 같은 거리만큼 벌어지려면 시간이 1,840배 걸려요. 0.3 fs × 1,840 = 약 550 fs예요.',
             why: ['운동량의 퍼짐은 똑같아요. 그런데 속력은 운동량을 질량으로 나눈 값이에요.', '43은 1,840의 제곱근이에요. 이 셈에는 제곱근이 나오지 않아요.', ''],
           },
