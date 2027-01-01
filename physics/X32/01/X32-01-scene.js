@@ -81,7 +81,7 @@
   /* 1-1. 알갱이가 건너뛴다. 답: 200쌍을 함께 세기 */
   const first = (g, m, done) => {
     const {small, mem} = m, R = room(m), [A, B] = done ? split(m, small ? .5 : .52) : [R], G = bed(pairBox(m, A), 6, 6, {cw: small ? 46 : 92}); pair(g, G, 3, mem.q, m.t); names(g, m, G, 3);
-    if (done) { const H = mem.hist; bars(g, m, B, H, {title: small ? '200쌍을 센 수' : '같은 짝 200쌍을 함께 센 횟수', hi: max(60, ...H), on: null}); }
+    if (done) { const H = mem.hist; bars(g, m, B, H, {title: small ? '5000쌍을 센 수' : '같은 짝 5000쌍을 함께 센 횟수', hi: max(60, ...H), on: null}); }
   };
   /* 1-2. 나누는 방법을 하나씩 */
   const NINE = M.list(6, 6), TEN = M.list(3, 3), spots = n => n.flatMap((k, i) => Array.from({length: k}, (_, l) => [i, l]));
@@ -218,7 +218,7 @@
     enter(m) {
       const {ui, mem} = m; m.mem = {c: 0, seen: []}; void mem; if (ui.first) this.seed(m); else if (ui.map) start(m, [1, 1, 1, 2, 0, 1]); else if (ui.four) start(m, [2, 1, 0, 2]); else if (ui.free) start(m, deal(round(m.s.L), 3, round(m.s.a)));
     },
-    seed(m) { start(m, [1, 0, 1, 2, 1, 1]); m.mem.hist = Array(7).fill(0); m.mem.set = Array.from({length: 200}, () => { const a = NINE[floor(Math.random() * NINE.length)]; return a.slice(); }); for (const n of m.mem.set) m.mem.hist[sum(n, 0, 3)]++; if (still) m.mem.hist = M.all(3, 3, 6); },
+    seed(m) { start(m, [1, 0, 1, 2, 1, 1]); m.mem.hist = Array(7).fill(0); m.mem.set = Array.from({length: 5000}, () => { const a = NINE[floor(Math.random() * NINE.length)]; return a.slice(); }); for (const n of m.mem.set) m.mem.hist[sum(n, 0, 3)]++; if (still) m.mem.hist = M.all(3, 3, 6); },
     tick(m, e) {
       const {ui, mem} = m; if (!mem.q || (still && !ui.free)) return;
       if (ui.first) jump(m, e, .42, [[0, 6]], ui.first === 2 && mem.hist ? () => { for (const n of mem.set) { for (let k = 0; k < 3; k++) pick(n, 0, 6); mem.hist[sum(n, 0, 3)]++; } } : null);
