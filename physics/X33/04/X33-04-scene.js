@@ -89,18 +89,18 @@
   const warmth = T => (T < 2000 ? lerp([176, 44, 30], [228, 112, 18], (T - 1000) / 1000) : lerp([228, 112, 18], [240, 164, 30], (T - 2000) / 1000));
   /* 물결 조각 하나: 머리 (x, y), 나아가는 쪽 (u, w), 길이 L, 물결 수 n, 높이 A */
   const wavelet = (g, x, y, u, w, L, n, A) => {
-    const N = max(8, round(n * 7)); g.moveTo(x - u * L, y - w * L);
+    const N = max(10, round(n * 10)); g.moveTo(x - u * L, y - w * L);
     for (let i = 1; i <= N; i++) { const k = i / N, s = sin(k * n * TAU) * sin(k * PI) * A; g.lineTo(x - u * L * (1 - k) - w * s, y - w * L * (1 - k) + u * s); }
   };
   const shine = (g, L, l, A, c, w) => { g.beginPath(); for (const p of L) { const q = clamp(2.7 / p.e, .62, 1.7); wavelet(g, p.x, p.y, p.u, p.w, l * 2.5 * q, 2.5, A); } g.strokeStyle = c; g.lineWidth = w; g.lineCap = 'round'; g.lineJoin = 'round'; g.stroke(); };
   /* 검은 벽 상자 속의 빛. need 는 이 온도와 부피에서 있을 수 */
-  const cavity = (m, id, W, H, need, v) => {
+  const cavity = (m, id, W, H, need, v, raw) => {
     const now = m.mem.ph || 0; let P = m.mem[id];
     const fresh = i => { const a = rn(i, 3) * TAU; return {x: rn(i, 1) * W, y: rn(i, 2) * H, u: cos(a), w: sin(a), e: M.pick(rn(i, 4))}; };
     if (still) return Array.from({length: round(need)}, (_, i) => fresh(i));
     if (!P || P.H !== round(H)) P = m.mem[id] = {H: round(H), t: now, n: 0, q: 0, L: Array.from({length: round(need)}, (_, i) => fresh(i))};
     const dt = clamp(now - P.t, 0, .06), per = 2 * (W + H), n = P.L.length; P.t = now;
-    P.q += need / (W * H) * v / PI * per * dt * clamp(1 + 2 * (need - n) / max(need, 4), 0, 3);
+    P.q += need / (W * H) * v / PI * per * dt * (raw ? 1 : clamp(1 + 2 * (need - n) / max(need, 4), 0, 3));
     while (P.q >= 1) { P.q--; const i = ++P.n + 500, z = rn(i, 5) * per, s = 2 * rn(i, 6) - 1, c = sqrt(1 - s * s), e = M.pick(rn(i, 4)); P.L.push(z < W ? {x: z, y: 0, u: s, w: c, e} : z < 2 * W ? {x: z - W, y: H, u: s, w: -c, e} : z < 2 * W + H ? {x: 0, y: z - 2 * W, u: c, w: s, e} : {x: W, y: z - 2 * W - H, u: -c, w: s, e}); }
     for (const p of P.L) { p.x += p.u * v * dt; p.y += p.w * v * dt; }
     P.L = P.L.filter(p => p.x > -1 && p.x < W + 1 && p.y > -1 && p.y < H + 1);
@@ -118,7 +118,7 @@
     const px0 = B.x + w, pw = m.small ? 8 : 16, rod = m.small ? 5 : 11; pen.box(g, px0 + pw, B.y + B.h / 2 - rod / 2, B.w - w + q * 1.6, rod, rod / 2, STEEL); pen.box(g, px0, B.y + 1, pw, B.h - 2, 3, '#77838f'); pen.box(g, px0 + pw * .62, B.y + 1, pw * .2, B.h - 2, 1, '#a9b3bc'); pen.line(g, [[px0 + 1, B.y + 2], [px0 + 1, B.y + B.h - 2]], c, m.small ? 2.4 : 4);
     return {x: B.x, y: B.y, w, h: B.h, px: px0 + pw / 2};
   };
-  const lightIn = (g, m, id, I, T, need, v) => { const L = cavity(m, id, I.w, I.h, need, v ?? (m.small ? 90 : 170)), l = (m.small ? 13 : 20) * 1000 / T; g.save(); g.beginPath(); g.rect(I.x, I.y, I.w, I.h); g.clip(); g.translate(I.x, I.y); shine(g, L, l, m.small ? 2.4 : 4, warmth(T), m.small ? 1.5 : 2.2); g.restore(); return L.length; };
+  const lightIn = (g, m, id, I, T, need, v, raw) => { const L = cavity(m, id, I.w, I.h, need, v ?? (m.small ? 90 : 170), raw), l = (m.small ? 13 : 20) * 1000 / T; g.save(); g.beginPath(); g.rect(I.x, I.y, I.w, I.h); g.clip(); g.translate(I.x, I.y); shine(g, L, l, m.small ? 2.4 : 4, warmth(T), m.small ? 1.5 : 2.2); g.restore(); return L.length; };
   /* 세로 막대. v 는 0~1 */
   const bar = (g, m, x, base, w, H, v, c, top, name, o = {}) => { const h = max(0, H * v); pen.box(g, x - w / 2, base - h, w, h, 3, c); if (top) pen.text(g, top, x, base - h - (m.small ? 10 : 18), m.small ? 14 : o.px || 21, {halo: 4, w: 700, c: o.t || c}); (name || []).forEach((n, i) => pen.text(g, n, x, base + (m.small ? 12 : 22) + i * (m.small ? 15 : 21), m.small ? 13 : 16, {halo: 0, w: 600, c: o.t || C.soft})); };
 
@@ -141,10 +141,10 @@
   /* 1-2. 비어 있던 상자가 찬다 */
   const filling = (g, m) => {
     const {small, mem} = m, R = room(m, 590), [L, Q] = split(R, m, small ? .5 : .5), CY = 9.4, t = still ? 8 : mem.ph % CY, hot = still ? 1 : clamp((t - .5) / .5, 0, 1) * clamp((9 - t) / .5, 0, 1), N = 60, q = small ? 12 : 26;
-    card(g, L.x, L.y, L.w, L.h); const B = {x: L.x + q, y: L.y + (small ? 34 : 74), w: L.w - q * 2 - (small ? 8 : 16), h: L.h - (small ? 62 : 138)}, c = warmth(1500), col = hot > .5 ? c : 'rgb(140,120,104)', I = cylinder(g, m, B, 1, hot, col), n = lightIn(g, m, 'fill', I, 1500, hot > .5 ? N : 0);
+    card(g, L.x, L.y, L.w, L.h); const B = {x: L.x + q, y: L.y + (small ? 34 : 74), w: L.w - q * 2 - (small ? 8 : 16), h: L.h - (small ? 62 : 138)}, c = warmth(1500), col = hot > .5 ? c : 'rgb(140,120,104)', I = cylinder(g, m, B, 1, hot, col), n = lightIn(g, m, 'fill', I, 1500, hot > .5 ? N : 0, small ? 110 : 230, 1);
     pen.text(g, hot > .5 ? '벽 1500 K' : '차가운 벽', L.x + (small ? 9 : 22), L.y + (small ? 15 : 30), small ? 14 : 19, {al: 'left', halo: 0, w: 600, c: hot > .5 ? TEMP : C.soft}); pen.text(g, small ? '아주 느리게 본 모습' : '아주 느리게 본 모습이에요', L.x + L.w / 2, L.y + L.h - (small ? 12 : 27), px(m), {halo: 0, c: C.soft});
-    const D = axes(g, m, Q, {x: [0, 9], y: [0, 76], xt: [], yt: [], yn: small ? '빛 조각의 수' : '상자 속 빛 조각의 수', yc: UT, xn: '시간', l: small ? 14 : 30, b: small ? 26 : 46});
-    const h = mem.hist || (mem.hist = []); if (!still) { if (t < mem.ht) h.length = 0; mem.ht = t; if (!h.length || t - h[h.length - 1][0] > .08) h.push([t, n]); } pen.line(g, [[D.x0, D.Y(N)], [D.x1, D.Y(N)]], TEMP, 1.6, [6, 5]); pen.text(g, '나온 만큼 삼켜요', D.x1 - 4, D.Y(N) - (small ? 11 : 20), px(m), {al: 'right', halo: 4, w: 600, c: TEMP});
+    const D = axes(g, m, Q, {x: [0, 9], y: [0, 80], xt: [], yt: [], yn: small ? '빛 조각의 수' : '상자 속 빛 조각의 수', yc: UT, xn: '시간', l: small ? 14 : 30, b: small ? 26 : 46});
+    const h = mem.hist || (mem.hist = []); if (!still) { if (t < mem.ht) h.length = 0; mem.ht = t; if (!h.length || t - h[h.length - 1][0] > .08) h.push([t, n]); } pen.line(g, [[D.x0, D.Y(N)], [D.x1, D.Y(N)]], TEMP, 1.6, [6, 5]); pen.text(g, '나온 만큼 삼켜요', D.x1 - 4, D.Y(74), px(m), {al: 'right', halo: 4, w: 600, c: TEMP});
     const P = still ? Array.from({length: 60}, (_, i) => [i * .14, N * (1 - Math.exp(-max(0, i * .14 - .8) * 1.1))]) : h; if (P.length > 1) { pen.line(g, P.map(([a, b]) => [D.X(min(9, a)), D.Y(min(75, b))]), UC, small ? 2.4 : 3.6); const z = P[P.length - 1]; mark(g, m, D.X(min(9, z[0])), D.Y(min(75, z[1])), UC, .8); }
   };
   /* 1-3. 온도 2배 */
@@ -175,7 +175,7 @@
       const B = {x: R.x + q, y: y + top, w: bw, h: hh - top - (small ? 10 : 22)}; pen.box(g, B.x, B.y, B.w, B.h, 4, i ? '#fff7ea' : '#f1f5f8'); frame(g, B.x, B.y, B.w, B.h, 4, STEEL, small ? 2 : 3.4);
       if (i) { const L = mirror(m, 'vs', B.w, B.h, 14, small ? 90 : 170, 1); g.save(); g.beginPath(); g.rect(B.x, B.y, B.w, B.h); g.clip(); g.translate(B.x, B.y); shine(g, L, small ? 8 : 14, small ? 2.4 : 4, UC, small ? 1.5 : 2.4); g.restore(); } else { const r = small ? 3.2 : 6; swarm(m, 'gas2', B.w, B.h, 14, r, small ? 40 : 76, mem.ph || 0).forEach(p => pen.ball(g, B.x + p.x, B.y + p.y, r, GAS)); }
       const x0 = B.x + bw + (small ? 12 : 34), W = R.x + R.w - x0 - (small ? 42 : 84), u = W / 2, rows = [['에너지', 1, '1', .5], [small ? '운동량 × 빠르기' : '운동량 × 빠르기 (세게 × 자주)', i ? 1 : 2, i ? '1' : '2', 2.2], ['압력 (그 ⅓)', i ? 1 / 3 : 2 / 3, i ? '⅓' : '⅔', 4.2]], rh = (hh - (small ? 8 : 26)) / 3;
-      rows.forEach(([n, v, s, a], k) => { const Y = y + (small ? 4 : 13) + rh * (k + .5), h = min(rh * .34, 30), f = ease((t - a) / .9) * gone; pen.text(g, n, x0, Y - h * .5 - (small ? 5 : 9), small ? 13 : 16, {al: 'left', halo: 0, w: 600, c: k === 2 ? PC : C.soft}); const by = Y + (small ? 4 : 5); pen.box(g, x0, by, W, h, 3, '#f3eee4'); pen.box(g, x0, by, max(0, u * v * f), h, 3, k === 2 ? PC : k ? rgba(i ? UC : GAS, .6) : rgba(i ? UC : GAS, .9)); faint(g, f, () => pen.text(g, s, x0 + W + (small ? 20 : 38), by + h / 2, small ? 16 : 24, {halo: 0, w: 700, c: k === 2 ? PC : tc})); });
+      rows.forEach(([n, v, s, a], k) => { const Y = y + (small ? 4 : 13) + rh * (k + .5), h = min(rh * .3, 26), f = ease((t - a) / .9) * gone; pen.text(g, n, x0, Y - h * .5 - (small ? 4 : 5), small ? 13 : 16, {al: 'left', halo: 0, w: 600, c: k === 2 ? PC : C.soft}); const by = Y + (small ? 4 : 7); pen.box(g, x0, by, W, h, 3, '#f3eee4'); pen.box(g, x0, by, max(0, u * v * f), h, 3, k === 2 ? PC : k ? rgba(i ? UC : GAS, .6) : rgba(i ? UC : GAS, .9)); faint(g, f, () => pen.text(g, s, x0 + W + (small ? 20 : 38), by + h / 2, small ? 16 : 24, {halo: 0, w: 700, c: k === 2 ? PC : tc})); });
     });
   };
   /* 거울 상자 속의 빛: 되튕기기만 해서 수가 늘 같다. k 는 처음에 견준 길이 */
@@ -188,13 +188,13 @@
   };
   /* 1-6. 태양 한가운데의 온도를 올린다. 세로는 자릿수 */
   const starry = (g, m, o = {}) => {
-    const {small, mem} = m, R = room(m, 590), [L, Q] = split(R, m, small ? .42 : .42), T = o.T || (still ? M.tie : 10 ** key(m.t, [[0, 7.176], [1.2, 7.176], [5, 8.29], [7.6, 8.29], [8.8, 7.176]])), lt = M.lightP(T), gs = M.gasP(T), part = lt / (lt + gs), cx = L.x + L.w / 2, r = min(L.w * .34, L.h * .25), cy = L.y + (small ? 32 : 62) + r, hot = clamp((log10(T) - 7.176) / 1.1, 0, 1);
+    const {small, mem} = m, R = room(m, 590), [L, Q] = split(R, m, small ? .42 : .42), T = o.T || (still ? M.tie : 10 ** key(m.t, [[0, 7.176], [1.2, 7.176], [5, 8.282], [7.6, 8.282], [8.8, 7.176]])), lt = M.lightP(T), gs = M.gasP(T), part = lt / (lt + gs), cx = L.x + L.w / 2, r = min(L.w * .33, L.h * .2), cy = L.y + (small ? 30 : 58) + r, hot = clamp((log10(T) - 7.176) / 1.1, 0, 1);
     card(g, L.x, L.y, L.w, L.h); pen.text(g, small ? '별의 한가운데' : '태양의 한가운데에서', cx, L.y + (small ? 14 : 28), px(m), {halo: 0, w: 600, c: C.soft}); const z = g.createRadialGradient(cx, cy, r * .05, cx, cy, r); z.addColorStop(0, '#fff8d8'); z.addColorStop(.28, lerp([255, 205, 92], [214, 226, 255], hot)); z.addColorStop(1, '#ef8a24'); pen.dot(g, cx, cy, r, z); ring(g, cx, cy, r * .26, '#8a4a10', small ? 1.4 : 2, [4, 3]);
     for (let i = 0; i < 10; i++) { const a = i * TAU / 10 + (mem.ph || 0) * .05, b = r * (1.05 + .03 * sin((mem.ph || 0) * 1.1 + i * 2)); pen.line(g, [[cx + cos(a) * b, cy + sin(a) * b], [cx + cos(a) * b * 1.07, cy + sin(a) * b * 1.07]], '#ef9d3e', small ? 1.6 : 3); }
-    const y = cy + r * 1.16 + (small ? 13 : 26), bw = L.w - (small ? 20 : 52), bx = L.x + (L.w - bw) / 2, bh = small ? 16 : 28; pen.text(g, `${num(T / 1e4 < 9999.5 ? round(T / 1e6) * 100 : round(T / 1e8 * 10) / 10)}${T / 1e4 < 9999.5 ? '만' : '억'} K`, cx, y, small ? 15 : 23, {halo: 0, w: 700, c: TEMP}); const by = y + (small ? 30 : 50); pen.text(g, '압력의 몫', bx, by - (small ? 9 : 14), px(m), {al: 'left', halo: 0, c: C.soft}); pen.box(g, bx, by, bw, bh, 4, rgba(GAS, .55)); pen.box(g, bx, by, max(2, bw * part), bh, 4, UC); pen.text(g, `빛 ${num(part * 100, part < .0095 ? 2 : part < .095 ? 1 : 0)}%`, bx, by + bh + (small ? 12 : 22), small ? 14 : 19, {al: 'left', halo: 0, w: 700, c: UT}); pen.text(g, '기체', bx + bw, by + bh + (small ? 12 : 22), small ? 14 : 17, {al: 'right', halo: 0, w: 600, c: '#41607f'});
+    const y = cy + r * 1.16 + (small ? 13 : 26), bw = L.w - (small ? 20 : 52), bx = L.x + (L.w - bw) / 2, bh = small ? 16 : 28; pen.text(g, `${T / 1e4 < 9999.5 ? num(round(T / 1e6) * 100) : num(T / 1e8, 1)}${T / 1e4 < 9999.5 ? '만' : '억'} K`, cx, y, small ? 15 : 23, {halo: 0, w: 700, c: TEMP}); const by = y + (small ? 30 : 50); pen.text(g, '압력의 몫', bx, by - (small ? 9 : 14), px(m), {al: 'left', halo: 0, c: C.soft}); pen.box(g, bx, by, bw, bh, 4, rgba(GAS, .55)); pen.box(g, bx, by, max(2, bw * part), bh, 4, UC); pen.text(g, `빛 ${num(part * 100, part < .0095 ? 2 : part < .095 ? 1 : 0)}%`, bx, by + bh + (small ? 12 : 22), small ? 14 : 19, {al: 'left', halo: 0, w: 700, c: UT}); pen.text(g, '기체', bx + bw, by + bh + (small ? 12 : 22), small ? 14 : 17, {al: 'right', halo: 0, w: 600, c: '#41607f'});
     const D = axes(g, m, Q, {x: [7, 8.6], y: [12, 19.4], xt: small ? [[7, '10^{7}'], [8, '10^{8}']] : [[7, '10^{7}'], [7.5, '3 × 10^{7}'], [8, '10^{8}'], [8.5, '3 × 10^{8}']], yt: [13, 15, 17, 19].map(v => [v, `10^{${v}}`]), yn: '압력 (Pa)', yc: PC, xn: small ? 'K' : '온도 (K)', xc: TEMP, l: small ? 34 : 62}), lx = log10(T), f = v => log10(M.lightP(10 ** v)), h = v => log10(M.gasP(10 ** v));
     pen.line(g, D.path(h, 7, 8.6, 2), rgba(GAS, .35), small ? 2 : 3); pen.line(g, D.path(f, 7, 8.6, 2), rgba(UC, .3), small ? 2 : 3); pen.line(g, D.path(h, 7.176, max(7.18, lx), 2), GAS, small ? 3 : 5); pen.line(g, D.path(f, 7.176, max(7.18, lx), 2), UC, small ? 3 : 5); mark(g, m, D.X(lx), D.Y(h(lx)), GAS, .85); mark(g, m, D.X(lx), D.Y(f(lx)), UC, .85);
-    pen.text(g, '기체', D.X(7.1), D.Y(h(7.1)) - (small ? 12 : 22), small ? 14 : 18, {al: 'left', halo: 4, w: 600, c: '#41607f'}); pen.text(g, '빛', D.X(7.55), D.Y(f(7.55)) + (small ? 15 : 26), small ? 14 : 18, {al: 'left', halo: 4, w: 600, c: UT});
+    pen.text(g, '기체', D.X(7.1), D.Y(h(7.1)) - (small ? 19 : 26), small ? 14 : 18, {al: 'left', halo: 4, w: 600, c: '#41607f'}); pen.text(g, '빛', D.X(7.55), D.Y(f(7.55)) + (small ? 15 : 26), small ? 14 : 18, {al: 'left', halo: 4, w: 600, c: UT});
   };
   /* 1-7. 바꿔 보기: 피스톤을 끈다 */
   const VMAX = 4, pbox = m => { const {small} = m, R = room(m, 590), q = small ? 9 : 16, rw = small ? 92 : 210; return {R, rw, B: {x: R.x + q, y: R.y + (small ? 32 : 60), w: R.w - rw - q * 2 - (small ? 8 : 22), h: R.h - (small ? 60 : 124)}}; };
@@ -202,7 +202,7 @@
   const play1 = (g, m) => {
     const {s, small, ui} = m, {R, rw, B} = pbox(m), I = cylinder(g, m, B, s.V / VMAX, .5 + s.T / 4000, warmth(s.T)), n = need(s.T, s.V), hide = ui.wait; lightIn(g, m, 'play', I, s.T, n);
     pill(g, m, `벽 ${num(s.T)} K`, B.x, B.y - (small ? 19 : 34), TEMP, {al: 'left'}); pill(g, m, `${num(s.V, 1)} L`, B.x + B.w + (small ? 8 : 16), B.y - (small ? 19 : 34), VC, {al: 'right'}); pen.text(g, small ? '한 조각이 광자 약 1.7조 개' : '물결 한 조각이 광자 약 1.7조 개예요. 색은 온도를 나타내는 표시예요', B.x + B.w / 2, B.y + B.h + (small ? 18 : 38), px(m), {c: C.soft, halo: 4});
-    const x = R.x + R.w - rw, mid = x + rw / 2, base = R.y + R.h - (small ? 40 : 74), H = base - R.y - (small ? 48 : 92), cw = rw / 2.3, U = M.energy(s.T, s.V) / M.energy(1000, 1), P = s.T ** 4 / 1e12, um = ui.match ? 16 : 64; card(g, x, R.y, rw, R.h); pen.text(g, small ? '처음의' : '1000 K, 1 L의', mid, R.y + (small ? 14 : 28), px(m), {halo: 0, c: C.soft}); pen.line(g, [[x + 8, base], [x + rw - 8, base]], '#8b97a2', 1.6);
+    const x = R.x + R.w - rw, mid = x + rw / 2, base = R.y + R.h - (small ? 40 : 74), H = base - R.y - (small ? 48 : 92), cw = rw / 2.3, U = M.energy(s.T, s.V) / M.energy(1000, 1), P = s.T ** 4 / 1e12, um = ui.match ? 16 : 64; card(g, x, R.y, rw, R.h); pen.text(g, small ? '처음의 몇 배' : '1000 K, 1 L의 몇 배', mid, R.y + (small ? 14 : 28), px(m), {halo: 0, c: C.soft}); pen.line(g, [[x + 8, base], [x + rw - 8, base]], '#8b97a2', 1.6);
     [[P, 16, PC, '압력', PC, 16], [U, um, UC, '에너지', UT, 8]].forEach(([v, top, c, n, tc, goal], i) => { const X = mid + (i - .5) * cw; if (ui.match) { const y = base - H * goal / top; pen.line(g, [[X - cw * .42, y], [X + cw * .42, y]], tc, 2, [5, 4]); if (hide) pen.text(g, `${goal}배`, X, y - (small ? 10 : 17), small ? 14 : 20, {halo: 4, w: 700, c: tc}); } if (!hide) bar(g, m, X, base, cw * .6, H, min(1.06, v / top), c, `${num(v, v < 9.95 ? 1 : 0)}배`, [], {t: tc}); else pen.text(g, '?', X, base - (small ? 14 : 24), small ? 18 : 28, {halo: 0, w: 600, c: '#b9b1a1'}); pen.text(g, n, X, base + (small ? 18 : 32), small ? 13 : 17, {halo: 0, w: 600, c: tc}); });
     if (!hide || ui.match) { const G = pgrip(m); pen.knob(g, G.x, G.y, VC, 'x', m.hot === 'V' || m.hold === 'V', small ? 11 : 14); }
   };
@@ -293,5 +293,171 @@
     ],
     draw(g, w, h, m) { const {ui} = m; back(g, w, h, m); if (ui.stretch) stretch(g, m, ui.stretch === 2); else if (ui.fill) filling(g, m); else if (ui.hot) hotter(g, m); else if (ui.third) third(g, m); else if (ui.versus) versus(g, m); else if (ui.star) starry(g, m); else if (ui.twice) twice(g, m, ui.twice === 2); else if (ui.supply) supply(g, m, ui.supply === 2); else play1(g, m); },
   };
-  Flow.add('X33-04', box1);
+
+  /* ══ 2. 식은 우주 ══ */
+  const AC = C.blue, LC = C.plum, VV = '#3f7d5a', NN = C.orange, LG = log10(1100);
+  const hue = T => (T > 1000 ? warmth(T) : lerp([176, 44, 30], [122, 70, 120], (3 - log10(T)) / 2.6));
+  /* 온도계: 아래에서 위로 k(0~1) */
+  const thermo = (g, m, x, y0, y1, k, c, t) => { const w = m.small ? 11 : 18; pen.box(g, x - w / 2, y0, w, y1 - y0, w / 2, '#efe8da'); const y = mix(y1 - w, y0 + w, clamp(k, 0, 1)); pen.box(g, x - w / 2, y, w, y1 - y, w / 2, c); pen.dot(g, x, y1, w * .95, c); if (t) pen.text(g, t, x, y0 - (m.small ? 12 : 22), m.small ? 14 : 21, {halo: 4, w: 700, c: TEMP}); };
+  const glass = (g, x, y, w, h, c = '#7f95ab', f = '#fbfaf6') => { g.save(); g.shadowColor = SHADE; g.shadowBlur = 10; g.shadowOffsetY = 3; pen.box(g, x, y, w, h, 4, f); g.restore(); frame(g, x, y, w, h, 4, '#dfe7ee', 9); frame(g, x - 1, y - 1, w + 2, h + 2, 5, c, 2.4); };
+  /* 네모 상자 속의 빛. 한 변이 처음의 a 배면 물결도 a 배 */
+  const lit = (g, m, id, cx, cy, s, a, n, T) => { glass(g, cx - s / 2, cy - s / 2, s, s); const L = mirror(m, id, s, s, n, m.small ? 70 : 140, a); g.save(); g.beginPath(); g.rect(cx - s / 2, cy - s / 2, s, s); g.clip(); g.translate(cx - s / 2, cy - s / 2); shine(g, L, (m.small ? 6 : 11) * a, m.small ? 2.4 : 4.2, hue(T), m.small ? 1.6 : 2.5); g.restore(); };
+  /* 2-1. 거울 상자를 늘린다 */
+  const inflate = (g, m, done) => {
+    const {small} = m, R = room(m, 590), S = min(R.h * (small ? .82 : .8), R.w * .56), cx = R.x + R.w * (done ? .4 : .5), cy = R.y + R.h / 2 + (small ? 6 : 14), a = done ? (still ? 2 : key(m.t, [[0, 1], [.7, 1], [4, 2], [7.4, 2], [8.6, 1]])) : 1, T = 3000 / a; card(g, R.x, R.y, R.w, R.h);
+    g.beginPath(); g.rect(cx - S / 2, cy - S / 2, S, S); g.strokeStyle = '#9aa4ad'; g.lineWidth = 2; g.setLineDash([6, 5]); g.stroke(); g.setLineDash([]); if (!done) { const q = still ? 1 : key(m.t, [[0, 0], [.6, 0], [2.2, 1], [4, 1], [4.6, 0]]), h = S / 4; faint(g, q, () => [[1, 0], [-1, 0], [0, 1], [0, -1]].forEach(([u, v]) => pen.arrow(g, cx + u * (h + 8), cy + v * (h + 8), cx + u * mix(h + 14, S / 2 - 4, q), cy + v * mix(h + 14, S / 2 - 4, q), AC, small ? 3 : 5))); }
+    lit(g, m, 'inf', cx, cy, S * a / 2, a, 22, T); pen.text(g, done ? '빛은 22조각 그대로' : '안쪽이 거울인 상자', R.x + (small ? 9 : 22), R.y + (small ? 15 : 30), small ? 13 : 17, {al: 'left', halo: 4, w: 600, c: C.soft}); if (!done) { pen.text(g, '한 변을 2배로', R.x + R.w - (small ? 9 : 22), R.y + (small ? 15 : 30), small ? 13 : 17, {al: 'right', halo: 4, w: 600, c: AC}); pen.text(g, '3000 K', R.x + R.w - (small ? 9 : 22), R.y + R.h - (small ? 15 : 32), small ? 15 : 22, {al: 'right', halo: 4, w: 700, c: TEMP}); return; }
+    thermo(g, m, R.x + R.w * (small ? .87 : .85), R.y + (small ? 44 : 96), R.y + R.h - (small ? 24 : 54), T / 3300, hue(T), `${num(round(T / 50) * 50)} K`);
+  };
+  /* 2-2. 물러나는 거울: 부딪칠 때마다 파장이 (1 + β)/(1 − β)배. 상자의 길이도 부딪칠 때마다 같은 비로 길어져 있다 */
+  const BETA = (2 ** .2 - 1) / (2 ** .2 + 1), STEP = 2 ** .2;
+  const run = z => { let t = 0, l = 1; const W = [[1, 1]]; for (;;) { const a = (1 + BETA * t) / (1 - BETA), L = a; if (t + a > z) return {x: z - t, d: 1, l, W, L: 1 + BETA * z}; l *= STEP; W.push([L, l]); if (t + 2 * a > z) return {x: 2 * a + t - z, d: -1, l, W, L: 1 + BETA * z}; t += 2 * a; } };
+  const redden = (g, m) => {
+    const {small} = m, R = room(m, 590), END = 1 / BETA, t = still ? 8 : m.t % 9.6, z = clamp((t - .4) / 7, 0, 1) * END, P = run(min(z, END - 1e-6)), top = R.h * (small ? .36 : .38), u = (R.w - (small ? 36 : 90)) / 2, x0 = R.x + (small ? 14 : 32), y = R.y + top * .58, h = top * (small ? .36 : .42); card(g, R.x, R.y, R.w, top); pen.text(g, small ? '물러나는 거울' : '거울이 빛 빠르기의 7%로 물러나요(크게 과장)', R.x + R.w - (small ? 9 : 22), R.y + (small ? 14 : 27), px(m), {al: 'right', halo: 0, c: C.soft}); if (small) pen.text(g, '빠르기를 과장했어요', R.x + 9, R.y + 14, 13, {al: 'left', halo: 0, c: C.soft});
+    const w = P.L * u; pen.box(g, x0, y - h / 2, w, h, 0, '#fff7ea'); pen.line(g, [[x0, y - h / 2], [x0, y + h / 2]], STEEL, small ? 4 : 7); pen.box(g, x0 + w, y - h / 2 - 4, small ? 6 : 12, h + 8, 3, '#7f95ab'); pen.line(g, [[x0 + w + 1, y - h / 2 - 3], [x0 + w + 1, y + h / 2 + 3]], '#dfe7ee', 2); if (t > .4 && t < 7.4) pen.arrow(g, x0 + w + (small ? 7 : 14), y, x0 + w + (small ? 20 : 42), y, AC, small ? 3 : 5);
+    const wl = (small ? 11 : 24) * P.l; g.save(); g.beginPath(); g.rect(x0 + 3, y - h / 2, w - 3, h); g.clip(); g.beginPath(); wavelet(g, x0 + clamp(P.x, 0, P.L) * u, y, P.d, 0, wl * 3, 3, h * .3); g.strokeStyle = hue(3000 / P.l); g.lineWidth = small ? 2.6 : 4.4; g.lineJoin = 'round'; g.stroke(); g.restore();
+    const Q = {x: R.x, y: R.y + top + (small ? 6 : 14), w: R.w, h: R.h - top - (small ? 6 : 14)}, D = axes(g, m, Q, {x: [1, 2.06], y: [.9, 2.15], xt: [[1, '1배'], [1.5, '1.5배'], [2, '2배']], yt: [[1, '1배'], [2, '2배']], yn: '파장', yc: LC, l: small ? 38 : 64, t: small ? 24 : 44, b: small ? 24 : 34}); pen.text(g, '상자의 길이', D.x1 - 4, D.y0 - (small ? 10 : 16), px(m), {al: 'right', w: 600, c: AC}); pen.line(g, [[D.X(1), D.Y(1)], [D.X(2), D.Y(2)]], '#b9b1a1', 2, [6, 5]);
+    const L = []; P.W.forEach(([a, b], i) => { if (i) L.push([D.X(a), L[L.length - 1][1]]); L.push([D.X(a), D.Y(b)]); }); L.push([D.X(P.L), D.Y(P.l)]); pen.line(g, L, LC, small ? 2.8 : 4.4); mark(g, m, D.X(P.L), D.Y(P.l), LC);
+  };
+  /* 2-3. 모두 똑같이 길어지면 플랑크 모양이 그대로 */
+  const shape = (g, m) => {
+    const {small, mem} = m, R = room(m, 580), a = still ? 2 : key(m.t, [[0, 1], [1.1, 1], [4.4, 2], [7.6, 2], [8.8, 1]]), D = axes(g, m, R, {x: [0, 9], y: [0, 1.42], xt: [], yt: [], yn: '광자의 수', yc: UT, xn: small ? '진동수(에너지)' : '진동수 f (광자 하나의 에너지)', xc: LC, l: small ? 16 : 34, b: small ? 28 : 48}), f = (x, k) => k * M.spec(max(1e-6, x * k));
+    pen.line(g, D.path(x => f(x, 1), 0, 9, 200), 'rgba(217,150,40,.55)', small ? 2 : 3, [7, 5]); const P = D.path(x => f(x, a), 0, 9, 260); pen.area(g, [[D.x0, D.y0], ...P, [D.x1, D.y0]], hue(3000 / a).replace('rgb', 'rgba').replace(')', ',.12)'));
+    const dots = mem.dots || (mem.dots = Array.from({length: 130}, (_, i) => { const x = M.pick((i + .5) / 130); return [x, M.spec(x) * (.06 + .86 * ((i * .618034) % 1))]; })); for (const [x, y] of dots) if (x / a < 8.95) pen.dot(g, D.X(x / a), D.Y(y * a), small ? 2.1 : 4, hue(3000 / a)); pen.line(g, P, hue(3000 / a), small ? 2.8 : 4.6);
+    pill(g, m, '3000 K', D.X(small ? 5.1 : 4.6), D.Y(small ? .62 : .48), '#a86a08', {al: 'left'}); const k = ease((a - 1.5) / .4); faint(g, k, () => pill(g, m, '1500 K', D.X(small ? 2.5 : 2.2), D.Y(1.22), TEMP, {al: 'left'})); const X = D.X(6.3), Y = D.Y(1); faint(g, 1 - k, () => pill(g, m, '모두 반으로', X, Y, LC)); faint(g, k, () => pill(g, m, small ? '같은 꼴, 절반의 온도' : '모양은 같고 온도는 절반', X + (small ? 0 : 10), Y, LC));
+  };
+  /* 비스듬히 본 정육면체 */
+  const cube = (g, cx, cy, s, c, f) => { const d = s * .3, x = cx - (s + d) / 2, y = cy - (s - d) / 2; pen.area(g, [[x, y], [x + d, y - d], [x + d + s, y - d], [x + s, y]], f[0]); pen.area(g, [[x + s, y], [x + s + d, y - d], [x + s + d, y - d + s], [x + s, y + s]], f[1]); pen.box(g, x, y, s, s, 0, f[2]); pen.line(g, [[x, y], [x + d, y - d], [x + d + s, y - d], [x + d + s, y - d + s], [x + s, y + s], [x, y + s], [x, y], [x + s, y], [x + s + d, y - d]], c, 2.2); pen.line(g, [[x + s, y], [x + s, y + s]], c, 2.2); return {x, y, s, d}; };
+  const FC = ['#fbf3e2', '#f0e5cd', '#fffaf0'];
+  const inCube = (g, m, B, a, n, id) => { const L = mirror(m, id, B.s, B.s, n, m.small ? 50 : 90, a); g.save(); g.beginPath(); g.rect(B.x, B.y, B.s, B.s); g.clip(); g.translate(B.x, B.y); shine(g, L, (m.small ? 5 : 9) * a, m.small ? 2.2 : 4, hue(3000 / a), m.small ? 1.5 : 2.4); g.restore(); };
+  /* 2-4. V 는 8배, T³ 은 8분의 1 */
+  const same = (g, m) => {
+    const {small} = m, R = room(m, 590), [L, Q] = split(R, m, .52), a = still ? 2 : key(m.t, [[0, 1], [.8, 1], [4, 2], [7.4, 2], [8.6, 1]]), e = Math.log2(a), S = min(L.w * .66, (L.h - (small ? 56 : 120)) / 1.3); card(g, L.x, L.y, L.w, L.h); card(g, Q.x, Q.y, Q.w, Q.h); pen.text(g, '빛은 16조각 그대로', L.x + L.w / 2, L.y + (small ? 15 : 30), small ? 13 : 17, {halo: 0, w: 600, c: C.soft}); pen.text(g, `${num(round(3000 / a / 50) * 50)} K`, L.x + L.w / 2, L.y + L.h - (small ? 14 : 30), small ? 15 : 22, {halo: 0, w: 700, c: TEMP});
+    const B = cube(g, L.x + L.w / 2, L.y + L.h / 2, S * a / 2, '#8a7350', FC); inCube(g, m, B, a, 16, 'cb'); const mid = Q.y + Q.h * .5, H = Q.h * .29, cw = Q.w / 3.2; pen.line(g, [[Q.x + 10, mid], [Q.x + Q.w - 10, mid]], '#8b97a2', 1.8); pen.text(g, small ? '처음의 몇 배' : '처음의 몇 배일까요? (칸마다 2배)', Q.x + Q.w / 2, Q.y + (small ? 15 : 30), px(m), {halo: 0, c: C.soft}); for (let i = -3; i <= 3; i++) if (i) pen.line(g, [[Q.x + 12, mid - i * H / 3], [Q.x + Q.w - 12, mid - i * H / 3]], '#f0ede6', 1.2);
+    [[3 * e, VV, 'V', `${num(a ** 3, a < 1.02 || a > 1.99 ? 0 : 1)}배`], [-3 * e, C.red, 'T³', a > 1.99 ? '⅛배' : `${num(1 / a ** 3, a < 1.02 ? 0 : 2)}배`], [0, UC, 'VT³', '1배']].forEach(([v, c, n, t], i) => { const X = Q.x + Q.w / 2 + (i - 1) * cw, h = v * H / 3, w = cw * .56; pen.box(g, X - w / 2, h > 0 ? mid - h : mid, w, max(small ? 3 : 5, abs(h)), 3, c); const up = v >= 0; pen.text(g, t, X, mid + (up ? -abs(h) - (small ? 11 : 20) : abs(h) + (small ? 14 : 24)), small ? 14 : 21, {halo: 4, w: 700, c: i === 2 ? UT : c}); pen.text(g, n, X, up ? mid + (small ? 14 : 26) : mid - (small ? 12 : 22), small ? 15 : 21, {halo: 4, w: 600, c: i === 2 ? UT : c}); }); pen.text(g, '곱하면 늘 그대로', Q.x + Q.w / 2, Q.y + Q.h - (small ? 14 : 30), small ? 13 : 18, {halo: 0, w: 600, c: UT});
+  };
+  /* 2-5. 안개가 걷힌다: 자유 전자에 부딪치던 빛이 곧게 나아간다 */
+  const clearing = (g, m) => {
+    const {small, mem} = m, R = room(m, 590), CY = 10, t = still ? 8 : mem.ph % CY, T = still ? 2900 : key(t, [[0, 4000], [1.6, 4000], [5, 2900], [9.3, 2900], [CY, 4000]]), bind = still ? 1 : ease((t - 4) / 1.1) * (1 - ease((t - 9.3) / .6)), W = R.w, H = R.h, nx = small ? 5 : 7, ny = small ? 3 : 4, now = mem.ph || 0;
+    g.save(); g.shadowColor = SHADE; g.shadowBlur = 12; g.shadowOffsetY = 3; pen.box(g, R.x, R.y, W, H, 12, lerp([253, 232, 200], [253, 250, 243], bind)); g.restore(); g.save(); g.beginPath(); g.roundRect(R.x, R.y, W, H, 12); g.clip(); const top = small ? 26 : 52, r = small ? 5.5 : 11;
+    for (let i = 0; i < nx * ny; i++) { const c = i % nx, l = floor(i / nx), X = R.x + W * (c + .5 + .22 * (rn(i, 1) - .5)) / nx + 3 * sin(now * .9 + i), Y = R.y + top + (H - top) * (l + .5 + .3 * (rn(i, 2) - .5)) / ny + 3 * cos(now * .7 + i * 2), fx = X + W / nx * .42 * sin(now * (1.1 + rn(i, 3)) + i * 3), fy = Y + (H - top) / ny * .44 * cos(now * (1 + rn(i, 4)) + i * 5), o = now * 2.2 + i, q = r * 2.1, ex = mix(fx, X + q * cos(o), bind), ey = mix(fy, Y + q * sin(o), bind); faint(g, bind, () => ring(g, X, Y, q, 'rgba(47,111,196,.35)', 1.4)); pen.ball(g, X, Y, r, C.red); pen.ball(g, ex, ey, r * .62, C.blue); }
+    let P = mem.fog; if (!P || P.w !== round(W)) P = mem.fog = {w: round(W), t: now, n: 0, L: Array.from({length: small ? 5 : 8}, (_, i) => { const a = rn(i, 21) * TAU; return {x: rn(i, 22) * W, y: top + rn(i, 23) * (H - top), u: cos(a), w: sin(a), q: .2 + .5 * rn(i, 24), e: 2.7, tr: []}; })}; const dt = still ? 0 : clamp(now - P.t, 0, .06), v = small ? 120 : 240; P.t = now;
+    for (const p of P.L) { p.q -= dt; if (p.q < 0) { if (bind < .5) { const a = rn(++P.n, 25) * TAU; p.u = cos(a); p.w = sin(a); } p.q = .28 + .4 * rn(P.n, 26); } p.x += p.u * v * dt; p.y += p.w * v * dt; const e = small ? 34 : 70; if (p.x < -e || p.x > W + e || p.y < -e || p.y > H + e) { p.tr = []; if (p.x < -e) p.x = W + e; else if (p.x > W + e) p.x = -e; if (p.y < -e) p.y = H + e; else if (p.y > H + e) p.y = -e; } if (dt) { p.tr.push([p.x, p.y]); if (p.tr.length > 50) p.tr.shift(); } }
+    g.translate(R.x, R.y); for (const p of P.L) { const tr = still ? [[p.x - p.u * 90, p.y - p.w * 90], [p.x, p.y]] : p.tr; if (tr.length > 1) pen.line(g, tr, 'rgba(217,112,12,.3)', small ? 2 : 3.4); } shine(g, P.L, small ? 11 : 19, small ? 3 : 5.5, UT, small ? 2 : 3.4); g.restore();
+    pill(g, m, `${num(round(T / 50) * 50)} K`, R.x + (small ? 8 : 20), R.y + (small ? 15 : 28), TEMP, {al: 'left'}); pill(g, m, bind > .5 ? (small ? '원자가 되었어요' : '전자가 양성자에 붙어 빛이 곧게 나아가요') : (small ? '전자에 부딪쳐요' : '떠다니는 전자에 자꾸 부딪쳐요'), R.x + W - (small ? 8 : 20), R.y + (small ? 15 : 28), bind > .5 ? C.blue : UT, {al: 'right'});
+  };
+  /* 우주 한 조각과 그 속의 빛. 늘어난 정도와 물결은 자릿수로 줄여 그린다 */
+  const patch = (g, m, B, a) => {
+    const {small, mem} = m, k = log10(a) / LG, T = 3000 / a, cx = B.x + B.w / 2, cy = B.y + B.h / 2, d = min(B.w, B.h) * mix(.13, .62, k), ph = mem.ph || 0, mid = k < .22 ? lerp([255, 224, 170], [132, 62, 66], k / .22) : lerp([132, 62, 66], [26, 34, 62], (k - .22) / .78);
+    g.save(); g.beginPath(); g.roundRect(B.x, B.y, B.w, B.h, small ? 8 : 12); g.clip(); g.fillStyle = mid; g.fillRect(B.x, B.y, B.w, B.h); const nx = Math.ceil(B.w / d / 2) + 1, ny = Math.ceil(B.h / d / 2) + 1, lc = `rgba(255,255,255,${.5 - .24 * k})`;
+    for (let i = -nx; i <= nx; i++) pen.line(g, [[cx + i * d, B.y], [cx + i * d, B.y + B.h]], lc, 1.2); for (let i = -ny; i <= ny; i++) pen.line(g, [[B.x, cy + i * d], [B.x + B.w, cy + i * d]], lc, 1.2);
+    const l = d * 1.0, A = min(B.h * .13, d * .3), n = 220, c = lerp([176, 40, 16], [255, 226, 200], ease((k - .07) / .08)); pen.line(g, Array.from({length: n + 1}, (_, i) => { const x = B.x - 4 + (B.w + 8) * i / n; return [x, cy - A * sin(TAU * ((x - cx) / l) - ph * 3.2)]; }), c, small ? 2.6 : 4.4);
+    g.restore();
+  };
+  const mm = l => (l < 1000 ? `${num(l, l < 9.95 ? 2 : l < 99.5 ? 1 : 0)} μm` : `${num(l / 1000, 2)} mm`), kel = T => `${num(T, T < 9.95 ? 2 : T < 99.5 ? 1 : 0)} K`, fold = a => `${num(a, a < 9.95 && abs(a - round(a)) > .03 ? 1 : 0)}배`;
+  /* 파장의 띠: 0.3 μm 에서 10 mm 까지 자릿수로 */
+  const ribbon = (g, m, B, l) => {
+    const {small} = m, X = v => B.x + B.w * (log10(v) + .5229) / 4.5229, z = g.createLinearGradient(X(.4), 0, X(.75), 0); ['#6a3fc0', '#2f6fd0', '#2ca35a', '#e8c326', '#d5301f'].forEach((c, i) => z.addColorStop(i / 4, c)); pen.box(g, B.x, B.y, B.w, B.h, 4, '#efe7da'); g.fillStyle = 'rgba(194,58,43,.2)'; g.fillRect(X(.75), B.y, X(1000) - X(.75), B.h); g.fillStyle = 'rgba(35,96,196,.16)'; g.fillRect(X(1000), B.y, B.x + B.w - X(1000), B.h); g.fillStyle = z; g.fillRect(X(.4), B.y, X(.75) - X(.4), B.h);
+    const p = px(m), ty = B.y + B.h + (small ? 12 : 21); const nar = B.w < 150; pen.text(g, nar ? '가시' : '가시광선', max(X(.55), B.x + p * (nar ? .9 : 2)), ty, p, {halo: 0, c: C.soft}); pen.text(g, '적외선', X(nar ? 40 : 25), ty, p, {halo: 0, c: C.soft}); pen.text(g, '전파', X(3300), ty, p, {halo: 0, c: C.soft}); const x = X(l); pen.line(g, [[x, B.y - 4], [x, B.y + B.h + 3]], LC, small ? 3 : 5); pill(g, m, mm(l), clamp(x, B.x + (small ? 30 : 44), B.x + B.w - (small ? 30 : 44)), B.y - (small ? 17 : 27), LC, {px: 18});
+  };
+  /* 2-6. 1100배 */
+  const cosmic = (g, m) => {
+    const {small} = m, R = room(m, 590), k = still ? 1 : key(m.t, [[0, 0], [1, 0], [5.6, 1], [8.6, 1], [9.4, 0]]), a = 10 ** (k * LG), bh = small ? 76 : 150, B = {x: R.x, y: R.y, w: R.w, h: R.h - bh - (small ? 6 : 14)}; patch(g, m, B, a); pill(g, m, fold(a), B.x + (small ? 8 : 18), B.y + (small ? 16 : 30), AC, {al: 'left', px: 19}); pill(g, m, kel(3000 / a), B.x + B.w - (small ? 8 : 18), B.y + (small ? 16 : 30), TEMP, {al: 'right', px: 19}); pill(g, m, small ? '늘어난 정도를 줄여 그렸어요' : '늘어난 정도와 파장은 줄여 그렸어요', B.x + B.w / 2, B.y + B.h - (small ? 15 : 28), C.soft, {px: 15});
+    const y = R.y + R.h - bh; card(g, R.x, y, R.w, bh); ribbon(g, m, {x: R.x + (small ? 12 : 30), y: y + (small ? 32 : 66), w: R.w - (small ? 24 : 60), h: small ? 16 : 32}, M.peak(3000 / a));
+  };
+  /* 2-7. 바꿔 보기: 배수와 온도(가로와 세로 모두 자릿수) */
+  const wview = m => split(room(m, 590), m, m.small ? .38 : .4), GO = m => ({x: [0, LG * 1.02], y: [0, 3.72], l: m.small ? 34 : 64});
+  const wgrip = m => { const Q = wview(m)[1], {small, s} = m, l = small ? 34 : 64, r = small ? 12 : 26, t = small ? 27 : 50, b = small ? 36 : 54, a = M.grow(s.k), T = m.ui.wait ? 3.2 : 3000 / a, w = Q.w - l - r; return {id: 'k', x: Q.x + l + w * log10(a) / LG / 1.02, y: Q.y + Q.h - b - (Q.h - t - b) * log10(T) / 3.72, r: small ? 30 : 42, E: x => { const v = (x - Q.x - l) / w * LG * 1.02; let j = 0, d = 99; M.AS.forEach((A, i) => { const e = abs(log10(A) - v); if (e < d) { d = e; j = i; } }); return j; }}; };
+  const play2 = (g, m) => {
+    const {small, s, ui} = m, [L, Q] = wview(m), a = M.grow(s.k), T = 3000 / a, hide = ui.wait, bh = small ? 74 : 142, B = {x: L.x, y: L.y, w: L.w, h: L.h - bh - (small ? 6 : 14)}; patch(g, m, B, a); pill(g, m, fold(a), B.x + B.w / 2, B.y + (small ? 16 : 30), AC, {px: 19}); const y = L.y + L.h - bh; card(g, L.x, y, L.w, bh);
+    if (hide) { pen.text(g, small ? '빛의 온도는' : '이때 빛의 온도는', L.x + L.w / 2, y + bh * .32, small ? 13 : 18, {halo: 0, c: C.soft}); pen.text(g, '? K', L.x + L.w / 2, y + bh * .68, small ? 19 : 30, {halo: 0, w: 700, c: '#b9b1a1'}); } else ribbon(g, m, {x: L.x + (small ? 7 : 20), y: y + (small ? 32 : 64), w: L.w - (small ? 14 : 40), h: small ? 15 : 30}, M.peak(T));
+    const D = axes(g, m, Q, {...GO(m), xt: [[0, '1'], [1, '10'], [2, '100'], [3, '1000']], yt: [[0, '1'], [1, '10'], [2, '100'], [3, '1000']], yn: small ? '온도 (K)' : '빛의 온도 (K)', yc: TEMP, xn: small ? '늘어난 배수' : '우주가 늘어난 배수 a', xc: AC}), lx = log10(a); if (ui.goal) { pen.line(g, [[D.x0, D.Y(log10(30))], [D.x1, D.Y(log10(30))]], TEMP, 2.2, [7, 5]); pen.text(g, '30 K', D.x1 - 4, D.Y(log10(30)) - (small ? 11 : 19), small ? 14 : 19, {al: 'right', halo: 4, w: 700, c: TEMP}); }
+    if (!hide) { pen.line(g, [[D.X(0), D.Y(log10(3000))], [D.X(LG), D.Y(log10(3000 / 1100))]], 'rgba(194,58,43,.28)', small ? 2 : 3); pen.line(g, [[D.X(0), D.Y(log10(3000))], [D.X(lx), D.Y(log10(T))]], TEMP, small ? 3 : 5); pen.line(g, [[D.X(lx), D.Y(log10(T))], [D.X(lx), D.y0]], AC, 1.6, [5, 4]); if (!ui.goal) { const X = D.X(lx), r = lx > 1.6; pill(g, m, kel(T), X + (r ? 0 : small ? 16 : 26), D.Y(log10(T)) - (small ? 26 : 44), TEMP, {al: r ? 'mid' : 'left', px: 19}); } } else pen.line(g, [[D.X(lx), D.Y(3.6)], [D.X(lx), D.y0]], AC, 1.6, [5, 4]);
+    const G = wgrip(m); pen.knob(g, G.x, G.y, AC, 'x', m.hot === 'k' || m.hold === 'k', small ? 11 : 14);
+  };
+  /* 문제 2: 압력과 부피의 지수 */
+  const slope = (g, m, done) => {
+    const {small} = m, R = room(m, 580), [L, Q] = split(R, m, small ? .4 : .42), a = still ? 2 : key(m.t, [[0, 1], [.7, 1], [4, 2], [7, 2], [8.2, 1]]), S = min(L.w * .66, (L.h - (small ? 56 : 120)) / 1.3); card(g, L.x, L.y, L.w, L.h); const B = cube(g, L.x + L.w / 2, L.y + L.h / 2, S * a / 2, '#8a7350', FC); inCube(g, m, B, a, 16, 'sl'); pen.text(g, small ? '열을 막고' : '열을 막고 늘려요', L.x + L.w / 2, L.y + (small ? 15 : 30), small ? 13 : 17, {halo: 0, w: 600, c: C.soft}); pen.text(g, `부피 ${num(a ** 3, a < 1.02 || a > 1.99 ? 0 : 1)}배`, L.x + L.w / 2, L.y + L.h - (small ? 15 : 30), small ? 14 : 20, {halo: 0, w: 700, c: VV});
+    const D = axes(g, m, Q, {x: [0, small ? 4.1 : 4.4], y: [-5.4, .5], xt: [[0, '1'], [1, '2'], [2, '4'], [3, '8']], yt: [[0, '1'], [-1, '½'], [-2, '¼'], [-3, '⅛'], [-4, small ? '1/16' : '1/16'], [-5, small ? '1/32' : '1/32']], yn: '압력 (배)', yc: PC, xn: '부피 (배)', xc: VV, l: small ? 38 : 64}), W = [[1, '1', GREY], [4 / 3, '4/3', UC], [5 / 3, '5/3', GAS]]; W.forEach(([q, n, c], i) => { const on = done && i === 1; if (!on) pen.line(g, [[D.X(0), D.Y(0)], [D.X(3), D.Y(-3 * q)]], rgba(c === UC ? '#a9a08e' : c === GREY ? '#a9a08e' : '#a9a08e', .7), small ? 2 : 2.6, [7, 5]); });
+    W.forEach(([q, n], i) => pen.text(g, small ? n : `γ = ${n}`, D.X(3.16), D.Y(-3 * q), small ? 14 : 16, {al: 'left', halo: 4, w: 600, c: done && i === 1 ? UT : C.soft})); const e = 3 * Math.log2(a); if (done) { pen.line(g, [[D.X(0), D.Y(0)], [D.X(e), D.Y(-4 * e / 3)]], UC, small ? 3 : 5); mark(g, m, D.X(e), D.Y(-4 * e / 3), UC); } else mark(g, m, D.X(0), D.Y(0), PC);
+  };
+  /* 문제 3: 길이가 2배일 때 에너지 밀도 */
+  const thin = (g, m, done) => {
+    const {small} = m, R = room(m, 580), [L, Q] = split(R, m, small ? .46 : .5), a = still ? 2 : key(m.t, [[0, 1], [.7, 1], [3.6, 2], [7.4, 2], [8.4, 1]]), S = min(L.w * .7, (L.h - (small ? 56 : 120)) / 1.3); card(g, L.x, L.y, L.w, L.h); const B = cube(g, L.x + L.w / 2, L.y + L.h / 2, S * a / 2, '#8a7350', FC); inCube(g, m, B, a, 16, 'th'); pen.text(g, '우주 한 조각', L.x + L.w / 2, L.y + (small ? 15 : 30), small ? 13 : 17, {halo: 0, w: 600, c: C.soft}); pen.text(g, `한 변 ${num(a, a < 1.02 || a > 1.98 ? 0 : 1)}배`, L.x + L.w / 2, L.y + L.h - (small ? 15 : 30), small ? 14 : 20, {halo: 0, w: 700, c: AC}); card(g, Q.x, Q.y, Q.w, Q.h); pen.text(g, small ? '1 L에 든 것은?' : '같은 부피 1 L에 든 것은?', Q.x + Q.w / 2, Q.y + (small ? 15 : 30), small ? 13 : 17, {halo: 0, c: C.soft});
+    const base = Q.y + Q.h - (small ? 42 : 80), H = base - Q.y - (small ? 54 : 100), cw = Q.w / 3.2; pen.line(g, [[Q.x + 10, base], [Q.x + Q.w - 10, base]], '#8b97a2', 1.6); [[a ** -3, rgba(C.blue, .7), ['광자', '수'], C.blue, '⅛'], [1 / a, rgba(C.red, .7), ['하나의', '에너지'], C.red, '½'], [a ** -4, UC, ['빛의', '에너지'], UT, '1/16']].forEach(([v, c, n, tc, f], i) => { const X = Q.x + Q.w / 2 + (i - 1) * cw; if (done) bar(g, m, X, base, cw * .58, H, v, c, a > 1.98 ? f : a < 1.02 ? '1' : '', n, {t: tc}); else { pen.box(g, X - cw * .29, base - H, cw * .58, H, 3, '#f1ece1'); pen.text(g, '?', X, base - H / 2, small ? 20 : 32, {halo: 0, w: 600, c: '#b9b1a1'}); n.forEach((q, j) => pen.text(g, q, X, base + (small ? 12 : 22) + j * (small ? 15 : 21), small ? 13 : 16, {halo: 0, w: 600, c: tc})); } });
+  };
+  const AF = s => M.grow(s.k), TF = s => 3000 / AF(s), big = v => (v >= 9.95e7 ? `${num(v / 1e8, v < 9.95e8 ? 1 : 0)}억 배` : v >= 9.95e3 ? `${num(v / 1e4, v < 9.95e4 ? 1 : 0)}만 배` : `${num(v, v < 9.95 && abs(v - round(v)) > .03 ? 1 : 0)}배`);
+  const cosmos = {
+    k: '식은 우주', nick: '늘어나며 식는 빛',
+    s: {k: 0}, b: {k: 0}, act: 'k', cols: '1fr 1.1fr 1.1fr',
+    n: {
+      k: {i: 1, at: [0, .5], n: '늘어난 배수 a', min: 0, max: M.KM, step: 1, c: AC, fmt: x => fold(M.grow(x)), tag: () => ''},
+      T: {at: [1, 0], n: '빛의 온도 T', c: TEMP, f: TF, fmt: kel, lo: () => 0, hi: () => 3200, e: s => `3000 K ÷ ${tint(AC, num(AF(s), AF(s) < 9.95 && abs(AF(s) - round(AF(s))) > .03 ? 1 : 0))}`, tag: () => ''},
+      V: {at: [1, 1], n: '부피 V', c: VV, f: s => AF(s) ** 3, fmt: big, e: () => 'a³', tag: () => '', plain: 1},
+      l: {at: [2, 0], n: '봉우리 파장', c: LC, f: s => M.peak(TF(s)), fmt: mm, lo: () => 0, e: s => `2898 μm·K ÷ ${tint(TEMP, kel(TF(s)))}`, tag: () => ''},
+      N: {at: [2, 1], n: '그 속의 광자 수', c: NN, t: UT, f: s => M.many(AF(s)) / 1e8, fmt: v => `${num(round(v / 10) * 10)}억 개`, lo: () => 0, hi: () => 9000, e: () => 'VT³에 비례해요', tag: () => '그대로'},
+    },
+    l: [['k', 'T', '거꾸로'], ['k', 'V'], ['T', 'l'], ['T', 'N'], ['V', 'N', '곱은 그대로']],
+    enter(m, st) { m.mem.ph = st && st.ui && st.ui.clearing ? 0 : m.mem.ph ?? 0; },
+    tick(m, e) { if (!still) m.mem.ph = (m.mem.ph || 0) + e; },
+    touch(m) { if (m.ui.goal) m.ui.wait = 1; },
+    knobs: m => (m.ui.play ? [wgrip(m)] : []),
+    pull(m, id, x) { if (m.ui.goal) m.ui.wait = 1; m.set({k: wgrip(m).E(x)}, 'k'); },
+    steps: [
+      {
+        k: '예상', h: '거울 상자에 가둔 빛을 늘리면<br>빛의 온도는 어떻게 될까요?', p: '이번에는 벽이 거울이라 빛을 내지도 삼키지도 않아요. 열이 드나들지 못하게 막고 세 변을 모두 아주 천천히 2배로 늘려요.',
+        s: {k: 0}, show: [], fix: 1, ui: {inflate: 1}, ask: ['그대로다', '절반이 된다', '8분의 1이 된다'],
+        a: {h: '길이가 2배가 되면<br>온도는 절반이 돼요', show: [], ui: {inflate: 2}, p: ['벽이 빛을 새로 내던 상자와는 달라요. 거울 상자에서는 빛이 늘지 않고 파장만 2배로 길어져 절반의 온도가 돼요.', '맞아요. 빛은 새로 생기지 않고 파장만 길이와 함께 2배로 늘어나요. 그래서 온도는 절반이에요.', '8분의 1이 된 것은 광자의 빽빽하기예요. 온도는 파장을 따라가서 길이가 2배면 절반이에요.']},
+        go: '왜 파장이 늘까요?',
+      },
+      {
+        k: '파장', h: '물러나는 거울에 부딪칠 때마다<br>빛의 파장이 길어져요', p: '빛은 거울을 밀며 일을 하고 그만큼 에너지를 잃어요. 상자가 길어질수록 파장도 계단처럼 따라 늘어요. 아주 천천히 늘리면 계단이 점선에 붙어 <b>파장은 상자의 길이에 비례</b>해요.',
+        s: {k: 1}, show: [], fix: 1, ui: {redden: 1},
+      },
+      {
+        k: '모양', h: '모든 파장이 똑같이 길어지면<br>온도만 낮은 빛이 돼요', p: '점 하나가 광자예요. 에너지가 모두 절반이 되면 분포가 가로로 절반, 세로로 2배가 돼요. 수는 그대로이고, 그 모양이 꼭 절반의 온도에서 나오는 빛의 모양이에요.',
+        s: {k: 1}, b: {k: 0}, show: ['k', 'T'], lit: ['k', 'T'], fix: 1, ui: {shape: 1},
+      },
+      {
+        k: '그대로', h: '부피는 8배, T³은 8분의 1.<br>곱한 VT³은 그대로예요', p: '빛의 엔트로피 S = 4U/3T는 VT³에 비례해요. 열이 드나들지 않으면 엔트로피가 그대로라 VT³도 그대로예요. 광자의 수도 VT³에 비례해서 늘 같아요.',
+        s: {k: 1}, b: {k: 0}, show: ['k', 'T', 'V', 'N'], lit: ['T', 'V', 'N'], fix: 1, ui: {same: 1},
+      },
+      {
+        k: '맑아짐', h: '3000 K쯤으로 식자 우주가<br>맑아지고 빛이 풀려났어요', p: '빅뱅 뒤 약 38만 년까지 빛은 떠다니는 전자에 자꾸 부딪쳤어요. 전자가 양성자에 붙어 원자가 되자 곧게 나아가게 되었어요. 이 빛이 <b>우주 배경 복사</b>예요. 크기와 거리는 실제와 달라요.',
+        s: {k: 0}, b: {k: 0}, show: ['k', 'T', 'V', 'N'], lit: ['T'], fix: 1, ui: {clearing: 1},
+      },
+      {
+        k: '1100배', h: '그 뒤 우주가 약 1100배 늘어나<br>지금은 2.7 K의 전파예요', p: '거울은 없지만 공간이 고르게 늘어나며 모든 파장이 함께 길어졌어요. 그래서 온도가 배수에 반비례해요. 1 μm쯤이던 봉우리 파장이 이제 1 mm쯤이에요.',
+        s: {k: 13}, b: {k: 0}, show: ['k', 'T', 'V', 'N', 'l'], lit: ['k', 'T', 'l'], fix: 1, ui: {cosmic: 1},
+      },
+      {
+        k: '바꿔 보기', free: 1, h: ({s}) => `우주가 ${fold(AF(s))}${AF(s) < 1.02 ? '일 때' : '로 늘면'}<br>빛은 ${kel(TF(s))}이에요`, p: '점을 끌어 우주를 늘려 보세요. 두 축이 모두 자릿수라 온도가 곧은 선으로 내려가요. 부피는 처음 1 cm³이던 곳의 배수예요. <b>VT³ = 일정, T ∝ 1/a</b>예요.',
+        s: {k: 4}, b: {k: 0}, ui: {play: 1},
+      },
+      {
+        k: '문제', tasks: [
+          {
+            h: '배경 복사의 온도가 30 K이던<br>때의 배수를 맞춰 보세요', p: '빛이 풀려난 때는 3000 K, 1배예요.',
+            s: {k: 0}, b: {k: 0}, show: ['k'], ui: {play: 1, goal: 1, wait: 1}, btn: '확인하기', throw: m => { m.ui.wait = 0; return .9; }, ok: m => abs(TF(m.s) - 30) < .5,
+            yes: '맞았어요. 100배예요', yp: '3000 K ÷ 30 K = 100이에요. 지금은 1100배이니 그때의 우주는 길이가 지금의 11분의 1이었어요.',
+            no: m => `${kel(TF(m.s))}이에요. ${TF(m.s) > 30 ? '더 늘어나야' : '덜 늘어나야'} 해요.`,
+          },
+          {
+            h: '열을 막고 늘릴 때 PV<sup>γ</sup>이 그대로인<br>γ는 빛에서 얼마일까요?', p: 'P는 T⁴에 비례하고 VT³은 그대로예요. 그래프는 두 축이 모두 자릿수예요.',
+            s: {k: 1}, show: [], lit: [], keep: 1, fix: 1, ui: {slope: 1}, after: {slope: 2}, then: m => { m.t = 0; }, ask: ['γ = 1', 'γ = 4/3', 'γ = 5/3'], ok: 1,
+            yes: '맞았어요. 4/3이에요', yp: 'T가 V<sup>−1/3</sup>에 비례하니 P는 T⁴, 곧 V<sup>−4/3</sup>에 비례해요. 부피가 8배면 압력은 16분의 1이에요. γ가 4/3인 기체의 단열 팽창과 같은 식이에요.',
+            why: ['온도가 그대로인 이상 기체의 값이에요. 열을 막으면 온도도 내려가요.', '', '단원자 이상 기체의 값이에요. 빛은 P = ⅓U/V이라 덜 가파르게 내려가요.'],
+          },
+          {
+            h: '우주의 길이가 2배로 늘면<br>빛의 에너지 밀도는?', p: '같은 부피에 든 배경 복사의 에너지를 견줘요.',
+            s: {k: 1}, show: [], lit: [], keep: 1, fix: 1, ui: {thin: 1}, after: {thin: 2}, then: m => { m.t = 0; }, ask: ['4분의 1', '8분의 1', '16분의 1'], ok: 2,
+            yes: '맞았어요. 16분의 1이에요', yp: '광자가 8분의 1로 드물어지고, 파장이 2배라 하나의 에너지도 절반이 돼요. ⅛ × ½ = 1/16이고, T⁴으로 셈해도 (½)⁴ = 1/16이에요.',
+            why: ['넓이처럼 센 값이에요. 부피는 길이의 세제곱이에요.', '광자가 드물어진 것만 센 값이에요. 물질이라면 맞지만 빛은 하나의 에너지도 줄어요.', ''],
+          },
+        ],
+      },
+    ],
+    draw(g, w, h, m) { const {ui} = m; back(g, w, h, m); if (ui.inflate) inflate(g, m, ui.inflate === 2); else if (ui.redden) redden(g, m); else if (ui.shape) shape(g, m); else if (ui.same) same(g, m); else if (ui.clearing) clearing(g, m); else if (ui.cosmic) cosmic(g, m); else if (ui.slope) slope(g, m, ui.slope === 2); else if (ui.thin) thin(g, m, ui.thin === 2); else play2(g, m); },
+  };
+  Flow.add('X33-04', {parts: [box1, cosmos]});
 })();

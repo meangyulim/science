@@ -63,7 +63,7 @@
     if (!on) { const X = Z.x0 + (Z.x1 - Z.x0) * .13, W = (Z.x1 - Z.x0) * .74, Y = B.y + (small ? 8 : 18), H = B.h - (small ? 30 : 56); pen.box(g, X, Y, W, H, 8, '#c9d3e2'); pen.box(g, X + 3, Y + 3, W - 6, H - 6, 6, '#dfe6f0'); T(g, '?', X + W / 2, Y + H / 2, small ? 40 : 72, '#7f8da3'); }
     else if (tau > .05) pen.line(g, [[Z.xc, B.y + (small ? 10 : 20)], [Z.xc, yy[1] + (small ? 8 : 16)]], C.soft, 1.6, [5, 5]);
     if (on && (still || u / K > A0 + 4.7 / 40)) pen.chip(g, '나란히 가요', Z.xc - (small ? 8 : 16), B.y + (small ? 18 : 32), px, {al: 'right', c: VC});
-    if (on) { tag(g, m, B, yy[0] + (small ? 17 : 32), '높게 흔든 펄스', INT); tag(g, m, B, yy[1] + (small ? 17 : 32), small ? '낮게' : '낮게 흔든 펄스', INT); } note(g, m, B, K);
+    if (on) { tag(g, m, B, yy[0] + (small ? 17 : 32), '높게 흔든 펄스', INT); tag(g, m, B, yy[1] + (small ? 17 : 32), '낮게 흔든 펄스', INT); } note(g, m, B, K);
   };
   /* 조각 하나를 확대해서 양 끝을 당기는 두 힘을 본다 */
   const zoom = (g, w, h, m) => {
@@ -111,16 +111,16 @@
   const race = (g, w, h, m) => {
     const B = stage(m), {small, t} = m, px = PX(m), K = 45, T0 = 7.4, u = t % T0, tf = A0 + 4.6 / 80, tau = still ? tf : min(u / K, tf), q = still ? 1 : min(1, (T0 - u) / .35), H = (B.h - (small ? 16 : 30)) / 3, hold = tau >= tf; sheet(g, B, small);
     [[16, 10, '16 N, 10 g/m', '기준'], [64, 10, '64 N, 10 g/m', '2배'], [16, 40, '16 N, 40 g/m', '절반']].forEach(([F, mu, n, z], i) => {
-      const y = B.y + H * (i + .56), Z = lane(g, m, B, y, {F, mu, H: H * (small ? .36 : .4), tau, q, k: .8, drop: small ? 3 : 8}), ys = y + (small ? 15 : 28), c = [C.soft, FC, MC][i]; pen.chip(g, n, Z.x1 - (small ? 8 : 20), ys, px, {al: 'right', c: i === 1 ? FC : i ? MC : C.ink});
+      const y = B.y + H * (i + .56), Z = lane(g, m, B, y, {F, mu, H: H * (small ? .36 : .4), tau, q, k: .8, drop: small ? 3 : 8}), ys = y + (small ? 15 : 28), c = [C.soft, FC, MC][i]; pen.chip(g, small && i ? n.split(', ')[i - 1] : n, Z.x1 - (small ? 8 : 20), ys, px, {al: 'right', c: i === 1 ? FC : i ? MC : C.ink});
       if (tau > A0 + .004) { pen.span(g, Z.x0, ys, Z.xc, ys, VC, small ? 2 : 3, small ? 4 : 7); pen.line(g, [[Z.xc, Z.yc + 6], [Z.xc, ys]], 'rgba(120,60,140,.45)', 1.3, [4, 4]); } if (hold) pen.chip(g, z, i === 1 ? Z.x0 + (Z.x1 - Z.x0) * .3 : (Z.x0 + Z.xc) / 2, ys, px, {c: i ? VC : c}); });
     note(g, m, B, K);
   };
   /* 바꿔 보기: 처음 줄과 내 줄 */
-  const fgeo = m => { const B = stage(m), {small} = m, y1 = B.y + B.h * .24, y2 = B.y + B.h * (small ? .58 : .6), x1 = B.x + B.w - (small ? 30 : 58), rp = small ? 7 : 12, lo = small ? 4 : 10, hi = small ? 24 : 52; const kn = F => y2 + rp + mix(lo, hi, (F - 4) / 60) + (small ? 2.5 : 4.2) * sqrt(F) + (small ? 12 : 17); return {B, y1, y2, kn, x: x1 + rp, Y: F => y2 + rp + mix(lo, hi, (F - 4) / 60), N: y => 4 + 60 * (y - y2 - rp - lo) / (hi - lo), lo, hi, rp}; };
+  const fgeo = m => { const B = stage(m), {small} = m, y1 = B.y + B.h * .24, y2 = B.y + B.h * (small ? .58 : .6), x1 = B.x + B.w - (small ? 30 : 58), rp = small ? 7 : 12, lo = small ? 4 : 10, hi = small ? 26 : 62; const kn = F => y2 + rp + mix(lo, hi, (F - 4) / 60) + (small ? 2.5 : 4.2) * sqrt(F) + (small ? 12 : 17); return {B, y1, y2, kn, x: x1 + rp, Y: F => y2 + rp + mix(lo, hi, (F - 4) / 60), N: y => 4 + 60 * (y - y2 - rp - lo) / (hi - lo), lo, hi, rp}; };
   const freeK = 30;
   const mine = (g, w, h, m) => {
-    const Z = fgeo(m), {B} = Z, {small, s, ui} = m, px = PX(m), E = m.mem, q = E.q ?? 1, F = s.F, mu = s.mu, vv = M.v(F, mu), H = B.h * .15; sheet(g, B, small);
-    if (!ui.hide) { lane(g, m, B, Z.y1, {F: m.b.F, mu: m.b.mu, H, tau: min(E.tau || 0, A0 + 5.2 / M.v(m.b.F, m.b.mu)), q}); tag(g, m, B, Z.y1 + (small ? 16 : 30), `처음 줄: ${num(m.b.F)} N, ${num(m.b.mu)} g/m`, C.soft); }
+    const Z = fgeo(m), {B} = Z, {small, s} = m, px = PX(m), E = m.mem, q = E.q ?? 1, F = s.F, mu = s.mu, vv = M.v(F, mu), H = B.h * .15; sheet(g, B, small);
+    { lane(g, m, B, Z.y1, {F: m.b.F, mu: m.b.mu, H, tau: min(E.tau || 0, A0 + 5.2 / M.v(m.b.F, m.b.mu)), q}); tag(g, m, B, Z.y1 + (small ? 16 : 30), `처음 줄: ${num(m.b.F)} N, ${num(m.b.mu)} g/m`, C.soft); }
     const d = thick(m, mu); lane(g, m, B, Z.y2, {F, mu, H, tau: min((E.x || 0) / vv + min(E.tau || 0, A0), A0 + 5.2 / vv), q, end: 0}); pulley(g, m, B.x + B.w - (small ? 30 : 58), Z.y2 - d / 2, F, d, Z.Y(F) - Z.y2 - Z.rp + d / 2);
     tag(g, m, B, Z.y2 + (small ? 18 : 34), `내 줄: ${num(F)} N, ${num(mu)} g/m`, INT); if (!small) T(g, '추를 아래로 끌면 더 세게 당겨요', B.x + B.w - 120, Z.y2 + 34, 14, C.soft, {al: 'right', w: 500});
     pen.knob(g, Z.x, Z.kn(F), FC, 'y', m.hot === 'F' || m.hold === 'F', small ? 10 : 13); note(g, m, B, freeK, 'left');
@@ -128,7 +128,7 @@
   /* 12 m 줄에서 걸린 시간 */
   const clock = (g, w, h, m) => {
     const B = stage(m), {small, t, ui} = m, px = small ? 14 : 18, on = ui.clock === 2, K = 20, T0 = 6.6, u = t % T0, end = .2, tau = still ? (on ? end + A0 : .08) : on ? u / K : (u / K) % .165, q = still ? 1 : on ? min(1, (T0 - u) / .35) : clamp((.165 - tau) / .014, 0, 1), y0 = B.y + B.h * .5;
-    sheet(g, B, small); const Z = lane(g, m, B, y0, {F: 18, mu: 5, H: B.h * .2, tau, q, L: 12}), ys = y0 + (small ? 22 : 42); pen.span(g, Z.x0, ys, Z.x1, ys, C.soft, 2, small ? 5 : 8); pen.chip(g, '12 m', (Z.x0 + Z.x1) / 2, ys, px, {c: C.ink}); pen.chip(g, '5 g/m', B.x + B.w * .3, B.y + (small ? 18 : 34), px, {c: MC}); pen.chip(g, '18 N', B.x + B.w * .7, B.y + (small ? 18 : 34), px, {c: FC});
+    sheet(g, B, small); const Z = lane(g, m, B, y0, {F: 18, mu: 5, H: B.h * .17, tau, q, L: 12}), ys = y0 + B.h * .17 + (small ? 15 : 24); pen.span(g, Z.x0, ys, Z.x1, ys, C.soft, 2, small ? 5 : 8); pen.chip(g, '12 m', (Z.x0 + Z.x1) / 2, ys, px, {c: C.ink}); pen.chip(g, '5 g/m', B.x + B.w * .3, B.y + (small ? 18 : 34), px, {c: MC}); pen.chip(g, '18 N', B.x + B.w * .7, B.y + (small ? 18 : 34), px, {c: FC});
     T(g, on ? `${tau - A0 < end ? '마루가 가는 시간' : '끝까지 가는 데'} ${num(clamp(tau - A0, 0, end), 2)}초` : '마루가 끝까지 가는 시간은?', B.x + B.w / 2, B.y + B.h - (small ? 34 : 60), small ? 16 : 24, VC); note(g, m, B, on ? K : 0);
   };
   /* 천장에 매달린 밧줄 */
@@ -156,7 +156,7 @@
     enter(m) { Object.assign(m.mem, {off: 0, tau: still ? .08 : 0, x: still ? 2.6 : 0, q: 1, end: 0}); },
     tick(m, e) {
       const E = m.mem; if (m.ui.match) E.off = (E.off || 0) + e * vTry(m.t) / 60; if (!m.ui.free || !e) return;
-      E.tau += e / freeK; if (E.tau > A0) E.x = min(5.2, E.x + VV(m.s) * e / freeK); const b = M.v(m.b.F, m.b.mu); if (E.x >= 5.2 && (m.ui.hide || E.tau > A0 + 5.2 / b)) E.end += e; else E.end = 0;
+      E.tau += e / freeK; if (E.tau > A0) E.x = min(5.2, E.x + VV(m.s) * e / freeK); const b = M.v(m.b.F, m.b.mu); if (E.x >= 5.2 && E.tau > A0 + 5.2 / b) E.end += e; else E.end = 0;
       E.q = E.end > 1.2 ? clamp(1 - (E.end - 1.2) / .35, 0, 1) : 1; if (E.end > 1.6) Object.assign(E, {tau: 0, x: 0, end: 0, q: 1});
     },
     steps: [
@@ -194,7 +194,7 @@
         k: '문제', tasks: [
           {
             h: '파동이 1초에 60 m를<br>가게 해 보세요', p: '10 g/m인 줄이에요. 추를 끌거나 막대를 움직여 당기는 힘을 정하세요.',
-            s: {F: 16, mu: 10}, b: {F: 16, mu: 10}, act: 'F', show: ['F', 'mu'], fix: ['mu'], ui: {free: 1, hide: 1}, btn: '이 힘이에요', after: {hide: 0}, ok: ({s}) => s.F === 36,
+            s: {F: 16, mu: 10}, b: {F: 16, mu: 10}, act: 'F', show: ['F', 'mu'], fix: ['mu'], ui: {free: 1}, btn: '이 힘이에요', ok: ({s}) => s.F === 36,
             yes: '맞았어요. 36 N이에요', yp: 'F = μv² = 0.010 × 60² = 36 N이에요. 16 N일 때보다 1.5배 빨라지려면 힘은 1.5² = 2.25배가 되어야 해요.',
             no: ({s}) => `이 힘이면 ${trim(VV(s), 1)} m/s예요. ${s.F < 36 ? '더 세게' : '더 약하게'} 당겨야 해요.`,
           },
@@ -217,6 +217,162 @@
     pull(m, id, x, y) { const Z = fgeo(m); let F = 4; for (let q = 8; q <= 64; q += 4) if (abs(Z.kn(q) - y) < abs(Z.kn(F) - y)) F = q; m.mem.own = 1; m.set({F}, 'F'); },
     draw(g, w, h, m) { room(g, w, h); const {ui} = m; if (ui.two) two(g, w, h, m); else if (ui.zoom) zoom(g, w, h, m); else if (ui.push) push(g, w, h, m); else if (ui.match) match(g, w, h, m); else if (ui.shapes) shapes(g, w, h, m); else if (ui.race) race(g, w, h, m); else if (ui.clock) clock(g, w, h, m); else if (ui.hang) hang(g, w, h, m); else mine(g, w, h, m); },
   };
-  /* PART2 */
-  Flow.add('X41-01', {parts: [speed]});
+
+  /* ══ 2. 이음매 ══ */
+  const FA = .01, FB = .022, F0 = 16, vs = mu => M.v(F0, mu);                // 펄스의 앞이 가파르고 뒤가 완만하다(초). 두 줄을 당기는 힘은 16 N
+  const ramp = (x, a, b) => ease((x - a) / (b - a));
+  const knot = (g, x, y, r) => { pen.dot(g, x, y, r + 1.5, '#fff'); pen.dot(g, x, y, r, '#2e3947'); };
+  /* 이음매가 있는 줄. s 는 펄스의 맨 앞이 이음매에 닿은 뒤의 시간, k 는 1 m 의 길이(px) */
+  const joined = (g, m, B, xj, y0, k, s, o) => {
+    const p = vs(o.a), q = vs(o.b), H = o.H * (o.q ?? 1), rr = o.rr ?? M.r(p, q), tt = o.tt ?? M.t(p, q), y = X => y0 - H * M.joint((X - xj) / k, s, p, q, FA, FB, rr, tt).y, x0 = o.x0 ?? B.x - 4, L = curve(x0, xj, y, 2), Z = curve(xj + .01, B.x + B.w + 4, y, 2), z = ramp(s, FA * .6, FA + FB), d1 = thick(m, o.a), d2 = thick(m, o.b);
+    const wash = (P, c, a) => { if (a < .02) return; g.save(); g.globalAlpha *= a; pen.area(g, [[P[0][0], y0], ...P, [P[P.length - 1][0], y0]], c); g.restore(); };
+    pen.line(g, [[x0, y0], [B.x + B.w, y0]], '#d4d9e2', 1.2, [5, 5]); wash(L, 'rgba(217,100,12,.24)', 1 - z); wash(L, 'rgba(160,58,148,.26)', z); rope(g, L, d1, HEMP); if (!o.solo) { wash(Z, 'rgba(35,96,196,.2)', 1); rope(g, Z, d2, SLATE); knot(g, xj, y(xj), max(d1, d2) * .62 + (m.small ? 1 : 2)); }
+    return {p, q, rr, tt, y, back: xj - k * p * (s - FA), on: xj + k * q * (s - FA), H};
+  };
+  /* 되풀이하는 시각: 왼쪽에서 와서 지나간 뒤 s1 에서 머문다. [시각, 높이의 배] */
+  const pass = (m, K, s0, s1, rest) => { const T0 = (s0 + s1) * K + rest, u = m.t % T0; return still ? [s1, 1] : [min(-s0 + u / K, s1), min(1, u / .25, (T0 - u) / .35)]; };
+  const names = (g, m, B, xj, y, a, b) => { const px = PX(m), {small} = m; T(g, small ? `${num(a)} g/m` : `${a <= b ? '가는' : '굵은'} 줄 ${num(a)} g/m`, (B.x + xj) / 2, y, px, MC); T(g, small ? `${num(b)} g/m` : `${b < a ? '가는' : '굵은'} 줄 ${num(b)} g/m`, (B.x + B.w + xj) / 2, y, px, M2); };
+  const meet = (g, w, h, m) => {
+    const B = stage(m), {small, ui} = m, px = PX(m), on = ui.meet === 2, xj = B.x + B.w * .52, y0 = B.y + B.h * .52, k = B.w / 6.2, [s, q] = on ? pass(m, 25, .085, .062, 2.4) : pass(m, 25, .085, -.001, .9); let Z;
+    sheet(g, B, small); inside(g, B, small, () => { Z = joined(g, m, B, xj, y0, k, s, {a: 10, b: 40, H: B.h * .3, q}); }); names(g, m, B, xj, B.y + B.h - (small ? 34 : 62), 10, 40); note(g, m, B, 25);
+    if (!on) { if (s > -.03) T(g, '?', xj - k * 1.4, y0 + (small ? 34 : 66), small ? 30 : 52, '#9aa6b8'); }
+    else if (s > .045) { pen.chip(g, '뒤집혀 돌아와요', max(Z.back, B.x + (small ? 62 : 90)), y0 - (small ? 20 : 36), px, {c: RE, W: w}); pen.chip(g, '넘어가요', Z.on, y0 - Z.H * Z.tt - (small ? 18 : 30), px, {c: TR, W: w}); }
+  };
+  /* 이음매를 크게 본다: 돌아온 펄스가 없을 때와 있을 때의 기울기 */
+  const join = (g, w, h, m) => {
+    const B = stage(m), {small, t} = m, px = PX(m), K = 55, D = .088, TT = D * K, u = still ? TT + .037 * K : t % (2 * TT), mode = u >= TT ? 1 : 0, z = u % TT, s = z / K - .03, q = still ? 1 : min(1, z / .25, (TT - z) / .3), xj = B.x + B.w * .5, y0 = B.y + B.h * .68, k = B.w / 2.3, H = B.h * .34, o = mode ? {} : {rr: 0, tt: 1}; let Z;
+    sheet(g, B, small); inside(g, B, small, () => { g.fillStyle = 'rgba(80,100,130,.06)'; g.fillRect(xj, B.y, B.w / 2, B.h); Z = joined(g, m, B, xj, y0, k, s, {a: 10, b: 40, H, q, ...o}); });
+    const sl = M.joint(0, s, Z.p, Z.q, FA, FB, Z.rr, Z.tt).yx * Z.H / k, sr = M.joint(1e-9, s, Z.p, Z.q, FA, FB, Z.rr, Z.tt).yx * Z.H / k, yj = Z.y(xj), bad = abs(sl - sr) > .04, c = bad ? BAD : OK, l = small ? 42 : 84, live = s > .0015 && s < FA + FB - .001;
+    if (live) for (const [v, d] of [[sl, -1], [sr, 1]]) { const n = l / hypot(1, v); pen.line(g, [[xj, yj], [xj + d * n, yj - d * n * v]], '#fff', small ? 7 : 11); pen.line(g, [[xj, yj], [xj + d * n, yj - d * n * v]], c, small ? 3.6 : 6); } if (live) knot(g, xj, yj, small ? 5 : 8);
+    pen.chip(g, mode ? '돌아온 펄스가 있으면' : '돌아온 펄스가 없다면', B.x + (small ? 8 : 18), B.y + (small ? 17 : 32), px, {al: 'left', c: mode ? RE : C.ink}); pen.chip(g, live && bad ? '기울기가 꺾여요' : mode ? '매끈하게 이어져요' : '이음매를 봐요', B.x + B.w - (small ? 8 : 18), B.y + (small ? 17 : 32), px, {al: 'right', c: live && bad ? BAD : mode ? OK : C.soft});
+    names(g, m, B, xj, B.y + B.h - (small ? 30 : 50), 10, 40); note(g, m, B, K);
+  };
+  /* 두 조건을 함께 지키는 높이 찾기 */
+  const fit = (g, w, h, m) => {
+    const [B, Q] = cut(m, 1.12, 1), {small, t} = m, px = PX(m), r = still ? -1 / 3 : key(t, [[0, 0], [1, 0], [3, -.66], [4.6, -1 / 3], [9, -1 / 3], [10, 0]]), good = abs(r + 1 / 3) < .006, a = 1 + r, b = .5 * (1 - r);
+    sheet(g, B, small); const gx = B.x + (small ? 26 : 62), gw = B.w - (small ? 36 : 92), gy = B.y + B.h - (small ? 38 : 72), gh = B.h - (small ? 70 : 138), X = v => gx + (v + 1) / 2 * gw, Y = v => gy - v / 2 * gh;
+    pen.line(g, [[gx, gy], [gx + gw, gy]], '#98a3b2', 1.6); pen.line(g, [[X(0), gy], [X(0), gy - gh]], '#d4d9e2', 1.3); for (const v of [-1, 0, 1]) T(g, sg(v), X(v), gy + (small ? 11 : 17), 13, C.soft, {w: 500}); for (const v of [1, 2]) { pen.line(g, [[gx, Y(v)], [gx + gw, Y(v)]], '#eceff4', 1.2); T(g, String(v), gx - (small ? 9 : 14), Y(v), 13, C.soft, {w: 500}); }
+    T(g, small ? '돌아온 높이' : '돌아온 높이 (들어온 높이 = 1)', gx + gw / 2, B.y + B.h - (small ? 11 : 24), px, RE); T(g, '넘어간 높이', B.x + (small ? 8 : 18), B.y + (small ? 13 : 26), px, TR, {al: 'left'});
+    pen.line(g, [[X(-1), Y(0)], [X(1), Y(2)]], MC, small ? 2.6 : 4); pen.line(g, [[X(-1), Y(1)], [X(1), Y(0)]], M2, small ? 2.6 : 4);
+    pen.chip(g, small ? '높이' : '높이가 같다', X(small ? .36 : .42), Y(small ? 1.8 : 1.8), px, {al: small ? 'center' : 'right', c: MC}); pen.chip(g, small ? '기울기' : '기울기가 같다', X(small ? .5 : .52), Y(small ? .62 : .55), px, {c: M2});
+    if (!good) pen.line(g, [[X(r), Y(a)], [X(r), Y(b)]], BAD, small ? 3 : 5); for (const v of [a, b]) pen.dot(g, X(r), Y(v), small ? 5 : 8, good ? OK : BAD); if (good) pen.chip(g, small ? '−1/3, 2/3' : '−1/3과 2/3', X(-1 / 3) - (small ? 2 : 8), Y(small ? 1.22 : 1.1), px, {c: OK});
+    sheet(g, Q, small); const xj = Q.x + Q.w * .5, y0 = Q.y + Q.h * .66, k = Q.w / 1.15, H = Q.h * .5, s = FA * .5; let Z; inside(g, Q, small, () => { g.fillStyle = 'rgba(80,100,130,.06)'; g.fillRect(xj, Q.y, Q.w, Q.h); Z = joined(g, m, Q, xj, y0, k, s, {a: 10, b: 40, H, rr: r, tt: a}); });
+    const sl = M.joint(0, s, Z.p, Z.q, FA, FB, r, a).yx * H / k, sr = M.joint(1e-9, s, Z.p, Z.q, FA, FB, r, a).yx * H / k, yj = Z.y(xj), l = small ? 34 : 70; for (const [v, d] of [[sl, -1], [sr, 1]]) { const n = l / hypot(1, v); pen.line(g, [[xj, yj], [xj + d * n, yj - d * n * v]], '#fff', small ? 7 : 11); pen.line(g, [[xj, yj], [xj + d * n, yj - d * n * v]], good ? OK : BAD, small ? 3.6 : 6); } knot(g, xj, yj, small ? 5 : 8);
+    pen.chip(g, good ? '매끈해요' : r > -1 / 3 ? '꺾여요' : '반대로 꺾여요', Q.x + Q.w / 2, Q.y + (small ? 16 : 30), px, {c: good ? OK : BAD}); T(g, small ? '이음매의 한 순간' : '펄스가 이음매에 막 닿은 한 순간', Q.x + Q.w / 2, Q.y + Q.h - (small ? 11 : 24), small ? 13 : 15, C.soft, {w: 500});
+  };
+  /* 가는 줄에서 굵은 줄로, 굵은 줄에서 가는 줄로 */
+  const both = (g, w, h, m) => {
+    const B = stage(m), {small} = m, px = PX(m), gap = small ? 6 : 14, H = (B.h - gap) / 2, [s, q] = pass(m, 25, .08, .064, 2.8);
+    [[10, 40], [40, 10]].forEach(([a, b], i) => {
+      const Q = {x: B.x, y: B.y + i * (H + gap), w: B.w, h: H}, xj = Q.x + Q.w * .5, y0 = Q.y + H * (i ? .63 : .56), k = Q.w / 6; let Z; sheet(g, Q, small); inside(g, Q, small, () => { Z = joined(g, m, Q, xj, y0, k, s, {a, b, H: H * (i ? .36 : .38), q}); });
+      const yb = Q.y + H - (small ? 11 : 22); T(g, `${i ? '굵은' : '가는'} 줄`, Q.x + (small ? 8 : 18), yb, px, MC, {al: 'left'}); if (i) T(g, '가는 줄', xj + (small ? 10 : 24), yb, px, M2, {al: 'left'}); else T(g, '굵은 줄', Q.x + Q.w - (small ? 8 : 18), Q.y + (small ? 12 : 24), px, M2, {al: 'right'});
+      if (s > .05) { pen.chip(g, i ? '그대로 돌아와요' : '뒤집혀 돌아와요', Z.back, i ? y0 - Z.H * abs(Z.rr) - (small ? 15 : 26) : y0 - (small ? 15 : 28), px, {c: RE, W: w}); pen.chip(g, i ? '높이 4/3, 폭 2배' : '높이 2/3, 폭 절반', i ? Z.on - (small ? 20 : 30) : Z.on, y0 + (small ? 16 : 30), px, {c: TR, W: w}); }
+      if (!i) note(g, m, Q, 25);
+    });
+  };
+  /* 에너지를 나누어 센다. mode 0 설명, 1 닿기 전까지만, 2 펄스는 지나가지만 막대는 가림, 3 답 */
+  const share = (g, w, h, m, a, b, mode) => {
+    const B = stage(m), {small} = m, px = PX(m), stop = mode === 1, [s, q] = stop ? pass(m, 25, .085, -.001, .9) : pass(m, 25, .085, .07, 3), xj = B.x + B.w * .5, y0 = B.y + B.h * (small ? .38 : .36), k = B.w / 6.4; let Z;
+    sheet(g, B, small); inside(g, B, small, () => { Z = joined(g, m, B, xj, y0, k, s, {a, b, H: B.h * (a > b || small ? .2 : .25), q}); }); const yl = y0 + (small ? 41 : 78); names(g, m, B, xj, yl, a, b);
+    const f = M.passed(s, FA, FB), Re = M.R(Z.p, Z.q), x0 = B.x + B.w * .06, W = B.w * .88, y = B.y + B.h * (small ? .71 : .67), hh = small ? 24 : 46, S = [[1 - f, IN, '들어온'], [f * Re, RE, '돌아온'], [f * (1 - Re), TR, '넘어간']]; T(g, '펄스의 에너지', x0, y - (small ? 10 : 18), px, C.ink, {al: 'left'});
+    pen.box(g, x0 - 2, y - 2, W + 4, hh + 4, 5, '#dfe5ec'); if (mode === 2) { T(g, '?', x0 + W / 2, y + hh / 2, small ? 22 : 34, C.soft); note(g, m, B, 25); return; }
+    let x = x0; const done = f > .999; S.forEach(([v, c, n], i) => { const ww = W * v; if (ww < .5) return; g.fillStyle = c; g.fillRect(x, y, ww, hh); const z = `${n} ${num(v * 100)}%`, wd = pen.wide(g, z, px); if (ww > wd + 10) T(g, z, x + ww / 2, y + hh / 2, px, '#fff'); else if (done && i === 1) T(g, z, x0, y + hh + (small ? 13 : 24), px, RE, {al: 'left'}); x += ww; }); note(g, m, B, 25);
+  };
+  /* 벽에 묶은 끝과 막대를 타고 미끄러지는 고리 */
+  const ends = (g, w, h, m) => {
+    const B = stage(m), {small} = m, px = PX(m), gap = small ? 6 : 14, H = (B.h - gap) / 2, [s, q] = pass(m, 30, .085, .062, 2.4);
+    [-1, 1].forEach((r, i) => {
+      const Q = {x: B.x, y: B.y + i * (H + gap), w: B.w, h: H}, xj = Q.x + Q.w * .67, y0 = Q.y + H * (i ? .76 : .56), k = Q.w / 4.6, d = thick(m, 10); let Z; sheet(g, Q, small); inside(g, Q, small, () => {
+        if (!i) { g.fillStyle = '#c98a6b'; g.fillRect(xj, Q.y, small ? 20 : 38, H); g.beginPath(); const u = small ? 9 : 16; for (let j = 0; j * u < H; j++) { g.moveTo(xj, Q.y + j * u); g.lineTo(xj + (small ? 20 : 38), Q.y + j * u); g.moveTo(xj + (j % 2 ? .3 : .7) * (small ? 20 : 38), Q.y + j * u); g.lineTo(xj + (j % 2 ? .3 : .7) * (small ? 20 : 38), Q.y + (j + 1) * u); } g.strokeStyle = '#f0d9cc'; g.lineWidth = 1.3; g.stroke(); }
+        else { pen.line(g, [[xj, Q.y + 4], [xj, Q.y + H - 4]], '#8b98a6', small ? 4 : 7); pen.line(g, [[xj - 1, Q.y + 4], [xj - 1, Q.y + H - 4]], '#d5dce4', small ? 1.2 : 2); }
+        Z = joined(g, m, {x: Q.x, w: xj - Q.x - 4}, xj, y0, k, s, {a: 10, b: 10, rr: r, tt: 1 + r, H: H * .36, q, solo: 1}); const yj = Z.y(xj); if (i) { g.beginPath(); g.ellipse(xj, yj, small ? 7 : 12, small ? 4 : 6.5, 0, 0, 7); g.strokeStyle = '#b8862b'; g.lineWidth = small ? 2.6 : 4.4; g.stroke(); } else knot(g, xj, yj, d * .8);
+      });
+      const X = Q.x + Q.w - (small ? 8 : 18), yt = Q.y + H * .42; T(g, i ? '고리' : '벽', X, yt - px * .7, px, C.ink, {al: 'right'}); T(g, i ? (small ? '아주 가벼운 줄' : '아주 가벼운 줄과 같아요') : small ? '아주 무거운 줄' : '아주 무거운 줄과 같아요', X, yt + px * .7, px, C.soft, {al: 'right', w: 500});
+      if (s > .05) pen.chip(g, i ? '그대로 1배' : '뒤집혀 −1배', Z.back, i ? y0 - Z.H - (small ? 14 : 24) : y0 - (small ? 15 : 28), px, {c: RE, W: w}); if (i && s > .004 && s < FA + .012) T(g, '두 배까지', xj - (small ? 44 : 84), Q.y + (small ? 12 : 24), px, INT); if (i) note(g, m, Q, 30, 'left');
+    });
+  };
+  /* 바꿔 보기 */
+  const sgeo = m => { const B = stage(m), {small} = m, x0 = B.x + B.w * (small ? .07 : .09), x1 = B.x + B.w * (small ? .93 : .91); return {B, x0, x1, y: B.y + B.h * (small ? .8 : .8), d: small ? 15 : 24, X: v => mix(x0, x1, (v - 5) / 115), N: x => 5 + 115 * (x - x0) / (x1 - x0)}; };
+  const freeJ = (g, w, h, m) => {
+    const G = sgeo(m), {B} = G, {small, s: S, ui} = m, px = PX(m), a = S.m1, b = S.m2, xj = B.x + B.w * .5, y0 = B.y + B.h * .37, k = B.w / 6.2, [s, q] = ui.hide ? pass(m, 25, .085, -.001, .9) : pass(m, 25, .085, .064, 2.6); let Z;
+    sheet(g, B, small); inside(g, B, small, () => { Z = joined(g, m, B, xj, y0, k, s, {a, b, H: B.h * .2, q}); });
+    if (!ui.hide && s > .05) { if (abs(Z.rr) > .03) pen.chip(g, `돌아온 ${sg(Z.rr)}배`, clamp(Z.back, B.x + 60, xj - 60), Z.rr < 0 ? y0 - (small ? 17 : 30) : y0 + (small ? 18 : 30), px, {c: RE, W: w}); pen.chip(g, `넘어간 ${sg(Z.tt)}배`, clamp(Z.on, xj + 60, B.x + B.w - 60), y0 + (small ? 18 : 30), px, {c: TR, W: w}); }
+    pen.line(g, [[G.x0, G.y], [G.x1, G.y]], '#98a3b2', small ? 2 : 3); for (const v of [5, 40, 80, 120]) { pen.line(g, [[G.X(v), G.y - 4], [G.X(v), G.y + 4]], '#98a3b2', 1.6); }
+    for (const [v, c, d, n, id] of [[a, MC, -1, '왼쪽', 'm1'], [b, M2, 1, '오른쪽', 'm2']]) { const X = G.X(v), Y = G.y + d * G.d, hi = v > 62; pen.line(g, [[X, G.y], [X, Y]], c, 2); pen.knob(g, X, Y, c, 'x', m.hot === id || m.hold === id, small ? 10 : 13); T(g, `${n} ${num(v)} g/m`, X + (hi ? -1 : 1) * (small ? 16 : 24), Y, px, c, {al: hi ? 'right' : 'left'}); }
+    T(g, small ? `25배 느리게` : '높이는 크게, 움직임은 25배 느리게 그렸어요', B.x + B.w - (small ? 8 : 16), B.y + (small ? 11 : 18), 13, C.soft, {al: 'right', w: 500});
+  };
+  const V1 = s => vs(s.m1), V2 = s => vs(s.m2), rj = s => M.r(V1(s), V2(s)), tj = s => M.t(V1(s), V2(s)), Rj = s => rj(s) ** 2 * 100, vf = x => trim(x, 1);
+  const seam = {
+    k: '이음매', nick: '이음매',
+    s: {m1: 10, m2: 40}, b: {m1: 10, m2: 40}, act: 'm2', cols: '1fr .95fr 1.15fr 1fr',
+    n: {
+      m1: {i: 1, at: [0, 0], n: '왼쪽 줄 μ₁', u: 'g/m', min: 5, max: 120, step: 5, c: MC, tag: () => ''},
+      m2: {i: 1, at: [0, 1], n: '오른쪽 줄 μ₂', u: 'g/m', min: 5, max: 120, step: 5, c: M2, tag: () => ''},
+      v1: {at: [1, 0], n: '왼쪽 속력 v₁', u: 'm/s', d: 1, fmt: vf, c: INT, f: V1, lo: () => 0, hi: () => 75, tag: () => '', e: s => `√(16 ÷ ${tint(MC, trim(s.m1 / 1000, 3))})`},
+      v2: {at: [1, 1], n: '오른쪽 속력 v₂', u: 'm/s', d: 1, fmt: vf, c: OK, f: V2, lo: () => 0, hi: () => 75, tag: () => '', e: s => `√(16 ÷ ${tint(M2, trim(s.m2 / 1000, 3))})`},
+      r: {at: [2, 0], n: '돌아온 높이 r', un: () => '배', d: 2, fmt: x => sg(x), c: RE, f: rj, lo: () => -1, hi: () => 1, tag: () => '', e: s => `(${tint(OK, vf(V2(s)))} − ${tint(INT, vf(V1(s)))}) ÷ ${vf(V1(s) + V2(s))}`},
+      t: {at: [2, 1], n: '넘어간 높이 t', un: () => '배', d: 2, fmt: x => sg(x), c: TR, f: tj, lo: () => 0, hi: () => 2, tag: () => '', e: s => `2 × ${tint(OK, vf(V2(s)))} ÷ ${vf(V1(s) + V2(s))}`},
+      R: {at: [3, .5], n: '돌아온 에너지', u: '%', d: 1, fmt: vf, c: C.red, f: Rj, lo: () => 0, hi: () => 50, tag: () => '', e: s => { const r = rj(s); return r < -.004 ? `(${tint(RE, sg(r))})²` : `${tint(RE, sg(abs(r)))}²`; }},
+    },
+    l: [['m1', 'v1', '무거우면 느려요'], ['m2', 'v2'], ['v1', 'r', '속력의 차'], ['v2', 'r'], ['v1', 't'], ['v2', 't'], ['r', 'R', '제곱해요']],
+    steps: [
+      {
+        k: '예상', h: '굵은 줄을 이어 붙이면<br>펄스는 어떻게 될까요?', p: '가는 줄에 4배 무거운 줄을 이었어요. 둘 다 16 N으로 당겨져 있어요. 위로 볼록한 펄스가 이음매로 가요. 가는 줄에는 무엇이 돌아올까요?',
+        show: [], fix: 1, ui: {meet: 1}, ask: ['아무것도 안 온다', '위로 볼록한 펄스', '뒤집힌 펄스'],
+        a: {h: '일부는 넘어가고<br>일부는 뒤집혀 돌아와요', show: [], ui: {meet: 2}, p: ['모두 넘어가지는 않아요. 줄의 무게가 바뀌면 일부가 꼭 돌아와요. 얼마나 돌아오는지 셈해 볼까요?', '돌아오기는 하지만 아래로 뒤집혀요. 왜 그런지, 얼마나 돌아오는지 셈해 볼까요?', '맞아요. 아래로 뒤집혀 돌아와요. 이번에는 얼마나 돌아오는지까지 셈해 볼까요?']},
+        go: '이음매를 봐요',
+      },
+      {
+        k: '이어짐', h: '돌아온 펄스가 있어야<br>기울기까지 이어져요', p: '이음매에서 줄은 끊기지도 꺾이지도 않아요. 꺾이면 무게가 거의 없는 이음매가 끝없이 세게 튕겨 나가요. 굵은 줄에서는 펄스가 좁고 가팔라져서, 넘어간 펄스만으로는 기울기가 어긋나요.',
+        show: ['m1', 'm2', 'v1', 'v2'], lit: ['v1', 'v2'], fix: 1, ui: {join: 1},
+      },
+      {
+        k: '맞추기', h: '돌아온 높이가 −1/3일 때<br>딱 맞아떨어져요', p: '높이는 1 + r = t, 기울기는 (1 − r)/v₁ = t/v₂여야 해요. 두 조건을 그린 직선은 한 점에서만 만나요. 그래서 얼마나 돌아올지가 하나로 정해져요.',
+        show: ['m1', 'm2', 'v1', 'v2', 'r', 't'], lit: ['r', 't'], fix: 1, ui: {fit: 1},
+      },
+      {
+        k: '모양', h: '느려지는 쪽으로 가면<br>뒤집혀서 돌아와요', p: '빨라지는 쪽으로 가면 그대로 돌아와요. 어느 쪽이든 가파른 앞이 돌아갈 때도 앞장서니 <b>좌우가 바뀌어</b> 보여요. 넘어간 펄스는 이음매를 지나는 시간이 같아서 느린 줄에서 좁고 빠른 줄에서 넓어요.',
+        show: ['m1', 'm2', 'v1', 'v2', 'r', 't'], lit: ['r', 't'], fix: 1, ui: {both: 1},
+      },
+      {
+        k: '에너지', h: '11%가 돌아오고<br>89%가 넘어가요', p: '같은 줄에서 에너지는 높이의 제곱에 비례해요. 돌아온 몫은 (1/3)² = 1/9이에요. 넘어간 펄스는 높이가 2/3이지만 굵은 줄이라 2배로 세어 (2/3)² × 2 = 8/9예요. 더하면 꼭 1이에요.',
+        show: ['m1', 'm2', 'v1', 'v2', 'r', 't', 'R'], lit: ['r', 't', 'R'], fix: 1, ui: {share: 1},
+      },
+      {
+        k: '두 끝', h: '벽에서는 모두 뒤집히고<br>고리에서는 그대로 돌아와요', p: '벽은 끝없이 무거운 줄과 같아서 v₂ = 0이고 r = −1이에요. 가볍고 매끄러운 고리는 끝없이 가벼운 줄과 같아서 r = +1이에요. 고리는 들어온 펄스의 두 배까지 올라가요.',
+        show: ['m1', 'm2', 'v1', 'v2', 'r', 't', 'R'], lit: ['r'], fix: 1, ui: {ends: 1},
+      },
+      {
+        k: '바꿔 보기', free: 1, h: ({s}) => (s.m1 === s.m2 ? '두 줄이 같으면<br>아무것도 돌아오지 않아요' : `에너지의 ${vf(Rj(s))}%가<br>${s.m2 > s.m1 ? '뒤집혀' : '그대로'} 돌아와요`), p: '아래의 두 손잡이로 줄의 굵기를 바꿔 보세요. 유리에서 되돌아온 빛을 셈한 식과 똑같은 꼴이에요. <b>r = (v₂ − v₁)/(v₂ + v₁)</b>',
+        s: {m1: 10, m2: 80}, b: {m1: 10, m2: 40}, ui: {free: 1},
+      },
+      {
+        k: '문제', tasks: [
+          {
+            h: '절반 높이로 뒤집혀 돌아올<br>오른쪽 줄을 찾아보세요', p: '왼쪽 줄은 10 g/m예요. 돌아온 높이가 들어온 높이의 −0.5배가 되게 하세요.',
+            s: {m1: 10, m2: 30}, b: {m1: 10, m2: 30}, act: 'm2', show: ['m1', 'm2'], fix: ['m1'], ui: {free: 1, hide: 1}, btn: '이 줄이에요', after: {hide: 0}, then: m => { m.t = 0; }, ok: ({s}) => s.m2 === 90,
+            yes: '맞았어요. 90 g/m예요', yp: '(v₂ − v₁)/(v₂ + v₁) = −1/2을 풀면 v₂ = v₁/3이에요. 속력이 1/3이 되려면 1 m의 질량은 3² = 9배예요.',
+            no: ({s}) => (s.m2 <= 10 ? '이 줄이면 뒤집히지 않아요. 왼쪽보다 무거워야 해요.' : `이 줄이면 ${sg(rj(s))}배로 돌아와요. ${s.m2 < 90 ? '더 무거워야' : '더 가벼워야'} 해요.`),
+          },
+          {
+            h: '16배 무거운 줄을 이으면<br>에너지는 몇 % 넘어갈까요?', p: '10 g/m인 줄에 160 g/m인 줄을 이었어요. 당기는 힘은 같아요.',
+            show: [], lit: [], keep: 1, fix: 1, s: {m1: 10, m2: 40}, b: {m1: 10, m2: 40}, ui: {calc: 1}, after: {calc: 3}, then: m => { m.t = 0; }, ask: ['16%', '40%', '64%'], ok: 2,
+            yes: '맞았어요. 64%예요', yp: '속력이 1/4이니 r = (1 − 4)/(1 + 4) = −0.6이에요. 돌아온 몫이 0.6² = 36%라서 넘어간 몫은 64%예요.',
+            why: ['넘어간 높이 0.4를 제곱하기만 했어요. 굵은 줄은 같은 높이에도 에너지가 더 많아요.', '넘어간 높이를 에너지로 읽었어요. 먼저 돌아온 몫을 구해 보세요.', ''],
+          },
+          {
+            h: '넘어간 펄스가 더 높아졌어요.<br>에너지도 늘었을까요?', p: '굵은 줄에서 가는 줄로 갔더니 높이가 4/3배가 되었어요. 처음 들어온 에너지와 견주어 보세요.',
+            show: [], lit: [], keep: 1, fix: 1, s: {m1: 10, m2: 40}, b: {m1: 10, m2: 40}, ui: {more: 2}, after: {more: 3}, then: m => { m.t = 0; }, ask: ['처음보다 많다', '처음과 같다', '처음보다 적다'], ok: 2,
+            yes: '맞았어요. 89%로 줄었어요', yp: '가는 줄은 가벼워서 같은 높이라면 에너지가 절반이에요. (4/3)² × 1/2 = 8/9이고 나머지 1/9은 굵은 줄로 돌아갔어요.',
+            why: ['높이만 보면 그래요. 가는 줄은 1 m가 얼마나 가벼운지도 세어 보세요.', '돌아온 펄스도 에너지를 가져갔어요.', ''],
+          },
+        ],
+      },
+    ],
+    knobs(m) { if (!m.ui.free) return []; const G = sgeo(m), r = m.small ? 20 : 28; return [...(m.ui.hide ? [] : [{id: 'm1', x: G.X(m.s.m1), y: G.y - G.d, r}]), {id: 'm2', x: G.X(m.s.m2), y: G.y + G.d, r}]; },
+    pull(m, id, x) { const G = sgeo(m); m.mem.own = 1; m.set({[id]: clamp(round(G.N(x) / 5) * 5, 5, 120)}, id); },
+    draw(g, w, h, m) { room(g, w, h); const {ui} = m; if (ui.meet) meet(g, w, h, m); else if (ui.join) join(g, w, h, m); else if (ui.fit) fit(g, w, h, m); else if (ui.both) both(g, w, h, m); else if (ui.share) share(g, w, h, m, 10, 40, 0); else if (ui.ends) ends(g, w, h, m); else if (ui.calc) share(g, w, h, m, 10, 160, ui.calc); else if (ui.more) share(g, w, h, m, 40, 10, ui.more); else freeJ(g, w, h, m); },
+  };
+
+  Flow.add('X41-01', {parts: [speed, seam]});
 })();

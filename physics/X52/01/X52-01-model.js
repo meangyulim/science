@@ -17,7 +17,7 @@
   const rho = (a, b, p, x, d) => (1 - p) * phi(a, x) ** 2 + p * phi(b, x) ** 2 + 2 * sqrt(p * (1 - p)) * phi(a, x) * phi(b, x) * cos(d);
   const mean = (a, b, p, d) => .5 + 2 * sqrt(p * (1 - p)) * xab(a, b) * cos(d);
   const swing = (a, b, p) => 4 * sqrt(p * (1 - p)) * abs(xab(a, b)) * L;   // 평균 위치가 오가는 폭(nm)
-  /* 처음 모양: 0 두 상태 반반, 1 왼쪽 절반(가운데 벽을 막 치운 때), 2 가운데 절반, 3 포물선 */
+  /* 처음 모양: 0 두 상태 반반, 1 왼쪽 절반(가운데 벽을 막 치운 때), 2 중간 절반, 3 포물선 */
   const shape = (q, x) => {
     if (x <= 0 || x >= 1) return 0;
     if (q === 0) return (phi(1, x) + phi(2, x)) / Math.SQRT2;
@@ -45,7 +45,7 @@
     return (runs[q] = out);
   };
   const count = (q, N, n) => { const r = results(q); let c = 0; for (let i = 0; i < N; i++) if (r[i] === n) c++; return c; };
-  const TIMES = [10, 100, 1000], times = i => TIMES[Math.max(0, Math.min(2, round(i)))];
+  const TIMES = [10, 30, 100, 300, 1000], times = i => TIMES[Math.max(0, Math.min(4, round(i)))];
   const api = {H, L, E1, PAIR, MAX, En, phi, gap, beat, turn, xab, rho, mean, swing, shape, over, coef, prob, partial, avg, evolve, results, count, times};
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.X52_01 = api;
 })(typeof window !== 'undefined' ? window : globalThis);

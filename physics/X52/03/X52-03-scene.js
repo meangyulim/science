@@ -32,7 +32,7 @@
   const G1 = (m, wide) => {
     const {w, h, A, small, s, b, ui} = m, x0 = A.x0 + (small ? 4 : 10), x1 = w - (small ? 6 : 24), y0 = A.y0 + (small ? 0 : 12), y1 = h - (small ? 22 : 40), pl = small ? 9 : 15, yT = y0 + pl, yB = y1 - pl;
     const L = [s]; if (ui.gh) L.push(b); if (ui.two) L.push({...s, F: 0});
-    const lo = min(0, ...L.map(XE)) - 12, hi = max(0, ...L.map(high)) + 12, k = (yB - yT) / (hi - lo), W = x1 - x0, lw = W * (wide || (small ? .46 : .44)), tick = small ? 32 : 44, lx = x0 + tick;
+    const lo = min(0, ...L.map(XE)) - 12, hi = max(0, ...L.map(high)) + (small ? 20 : 17), k = (yB - yT) / (hi - lo), W = x1 - x0, lw = W * (wide || (small ? .46 : .44)), tick = small ? 32 : 44, lx = x0 + tick;
     return {x0, x1, y0, y1, pl, yT, yB, lo, hi, k, lw, lx, lr: x0 + lw, cx: x0 + lw + (small ? 12 : 30), cr: x1 - (small ? 2 : 6), Y: v => yB - (v - lo) * k, step: (hi - lo) > 78 ? 20 : 10};
   };
   /* 위판(−)과 아래판(+) 사이. 전자는 아래로 힘을 받는다 */
@@ -110,7 +110,7 @@
     const {s, b, ui, small, fs} = m, G = G1(m), {lx, lr, Y, yT, yB} = G, L = ui.ask ? {u: still ? 0 : key(m.t, [[0, 0], [.6, 0], [2.2, 14], [2.8, 14], [3.8, 0], [4.2, 0]])} : ui.play === 0 ? {u: 0} : lap(m, T1, 5, 2.4, ui.once), u = ui.meas ? T1 : L.u;
     const now = M.xMean(s.p, s.F, u), sd = M.width(s.w, u), pn = M.pMean(s.p, s.F, u), rB = small ? 6 : 11, bx0 = lx + (small ? 14 : 30);
     plates(g, m, G, s.F > 1e-4);
-    const two = ui.two || ui.wid, bx = two ? lx + 4 : lx + (small ? 34 : 66), ww = (two ? (lr - lx) / 2 - 8 : lr - bx - 8), kx = ww * .92 / .266, hy = yT + (small ? 11 : 18), px = small ? 13 : 15;
+    const two = ui.two || ui.wid, bx = two ? lx + 4 : lx + (small ? 34 : 66), ww = (two ? (lr - lx) / 2 - 8 : lr - bx - 8 - (ui.kn ? (small ? 26 : 60) : 0)), kx = ww * .92 / .266, hy = yT + (small ? 11 : 18), px = small ? 13 : 15;
     if (two) {
       const q = ui.two ? [{...s, F: 0}, s] : [b, s], X = frame(g, m, G, T1, 50), cs = [INK, EL];
       q.forEach((e, i) => {
@@ -124,7 +124,7 @@
       });
       const t = ui.two ? ['힘 없음', '힘 있음'] : [`처음 ${trim(b.w)} nm`, `처음 ${trim(s.w)} nm`];
       q.forEach((e, i) => pen.text(g, small && !ui.two ? `${trim(e.w)} nm` : t[i], bx + (i + .5) * (lr - lx) / 2 - 4, hy, px, {c: cs[i], w: 600, halo: 4}));
-      const lab = i => `${small ? '' : t[i] + ' '}폭 ${num(M.width(q[i].w, u))} nm`;
+      const lab = i => `${small ? '' : t[i] + ' '}폭 ${num(M.width(q[i].w, u), 1)} nm`;
       pen.chip(g, lab(0), G.cx + (small ? 4 : 14), G.y0 + (small ? 14 : 24), small ? 13 : 16, {al: 'left', c: cs[0]});
       pen.chip(g, lab(1), G.cx + (small ? 4 : 14), ui.two ? G.y1 - (small ? 14 : 24) : G.y0 + (small ? 39 : 60), small ? 13 : 16, {al: 'left', c: cs[1]});
       if (!small || ui.wid) slow(g, m, L, G.cr - (small ? 4 : 14), ui.two ? G.y0 + 24 : G.y1 - (small ? 14 : 22));
@@ -156,8 +156,9 @@
     pen.line(g, [[bx, Y(q)], [bx + M.bell(0, 0, ui.ask ? s.w : sd) * kx, Y(q)]], EL, small ? 2 : 3);
     const ax = bx + M.bell(0, 0, ui.ask ? s.w : sd) * kx;
     if (!ui.noball) ballAt(g, bx0, Y(now), rB);
-    if (ui.pa && abs(pn) > .12) pen.arrow(g, ax + (small ? 7 : 16), Y(now), ax + (small ? 7 : 16), Y(now) - pn * (small ? 9 : 20), MO, small ? 3.6 : 6);
+    if (ui.pa && abs(pn) * (small ? 9 : 20) > 7) pen.arrow(g, ax + (small ? 7 : 16), Y(now), ax + (small ? 7 : 16), Y(now) - pn * (small ? 9 : 20), MO, small ? 3.6 : 6);
     if (ui.fa) { const y = Y(now), l = s.F * (small ? 420 : 760); pen.arrow(g, bx0, y + rB - 1, bx0, y + rB + l, FO, small ? 3 : 5); pen.arrow(g, bx + (small ? 7 : 14), y, bx + (small ? 7 : 14), y + l + rB, FO, small ? 3 : 5); }
+    if (ui.kn) { const k = grip(m), c = '#6d4ba8', v = s.p * k.k; if (v > 3) pen.arrow(g, k.x, k.y, k.x, k.y - v, c, small ? 3.6 : 6); pen.dot(g, k.x, k.y, small ? 3 : 5, c); pen.knob(g, k.x, k.y - v - (small ? 8 : 12), c, 'y', m.hot === 'p' || m.hold === 'p', small ? 10 : 13); if (!small) pen.text(g, '처음 운동량', k.x + 24, k.y + 20, 14, {c, w: 600, al: 'right', halo: 4}); }
     if (!ui.noball) pen.text(g, '공', bx0, hy, px, {c: BT, w: 600, halo: 4});
     pen.text(g, small ? '묶음' : '파동 묶음', bx + (small ? 6 : 12), hy, px, {c: EL, w: 600, halo: 4, al: 'left'});
     if (ui.mom) { momentum(g, m, G, s, u); return; }
@@ -170,7 +171,7 @@
       return;
     }
     trail(g, m, G, X, s, u, EL);
-    if (ui.goal) { const y = Y(0), x = X(T1); pen.line(g, [[x - (small ? 12 : 22), y], [x + (small ? 6 : 12), y]], WD, small ? 4 : 7); pen.chip(g, '여기로', x - (small ? 14 : 26), y - (small ? 17 : 28), small ? 13 : 16, {al: 'right', c: WD}); }
+    if (ui.goal) { const y = Y(0), x = X(T1); pen.line(g, [[x - (small ? 12 : 22), y], [x + (small ? 6 : 12), y]], WD, small ? 4 : 7); if (ui.play === 0) pen.chip(g, '여기로', x - (small ? 14 : 26), y - (small ? 17 : 28), small ? 13 : 16, {al: 'right', c: WD}); }
     if (ui.slope) {
       for (let t = 20; t <= u + .01; t += 20) { const a = Y(M.xMean(s.p, s.F, t - 20)), c = Y(M.xMean(s.p, s.F, t)); pen.line(g, [[X(t - 20), a], [X(t), a], [X(t), c]], MO, small ? 1.6 : 2.4, [5, 4]); pen.dot(g, X(t), c, small ? 3.5 : 6, EL); }
       pen.chip(g, small ? '20 fs에 7.0 nm' : '20 fs마다 7.0 nm씩', G.cr - (small ? 6 : 16), G.y1 - (small ? 17 : 32), small ? 13 : fs, {al: 'right', c: MO});
@@ -181,8 +182,8 @@
     pen.chip(g, `${num(u)} fs 뒤 ${sg(now)} nm`, G.cx + (small ? 4 : 14), tt, small ? 13 : 16, {al: 'left', c: EL});
     if (!(small && XE(s) < -8)) slow(g, m, L, G.cr - (small ? 5 : 14), G.y1 - (small ? 13 : 20));
   };
-  /* 바꿔 보기의 손잡이: 처음 운동량 화살표의 끝 */
-  const grip = m => { const G = G1(m), y = G.Y(0); return {x: G.lr - (m.small ? 16 : 34), y, k: m.small ? 17 : 34, G}; };
+  /* 바꿔 보기의 손잡이: 처음 운동량 화살표의 끝. 자리 축은 값에 따라 늘고 줄어서 화살표는 화면의 정해진 곳에 둔다 */
+  const grip = m => { const G = G1(m), y = G.y1 - (m.small ? 34 : 74); return {x: G.lr - (m.small ? 16 : 34), y, k: m.small ? 17 : 34, G}; };
 
   const one = {
     k: '고른 힘', nick: '고른 힘을 받는 묶음', s: {F: .06, p: 3, w: 2}, b: {F: .06, p: 3, w: 2}, act: 'F', cols: '1fr 1.1fr 1.15fr',
@@ -201,7 +202,7 @@
     pull(m, id, x, y) { const q = grip(m); m.mem.own = 1; m.set({p: clamp(round((q.y - y - (m.small ? 8 : 12)) / q.k * 2) / 2, 0, 3)}, 'p'); m.t = -1.6; },
     steps: [
       {
-        k: '예상', h: '퍼져 가는 파동 묶음도<br>던진 공처럼 떨어질까요?', p: '위아래 금속판이 전자를 아래로 고르게 당겨요. 주황 공은 전자와 질량도, 처음 운동량도, 받는 힘도 같은 점이에요. 파란 넓이는 전자를 찾을 확률이고, 시간이 지나면 퍼져요. 100 fs 뒤 이 묶음의 가운데는 어디일까요?',
+        k: '예상', h: '퍼져 가는 파동 묶음도<br>던진 공처럼 떨어질까요?', p: '위아래 금속판이 전자를 아래로 고르게 당겨요(위아래 움직임만 봐요). 주황 공은 전자와 질량도, 처음 운동량도, 받는 힘도 같은 점이에요. 파란 넓이는 전자를 찾을 확률이고, 시간이 지나면 퍼져요. 100 fs 뒤 이 묶음의 가운데는 어디일까요?',
         s: {F: .06, p: 3, w: 2}, show: [], fix: 1, ui: {ask: 1}, ask: ['공보다 덜 떨어져 위에', '공과 똑같은 자리', '공보다 더 떨어져 아래'],
         a: {h: '퍼지면서도 가운데는<br>공과 똑같이 가요', show: ['X', 'W'], ui: {}, p: ['퍼지는 몫이 위로도 아래로도 똑같아서 가운데를 밀어 올리지 못해요.', '맞아요. 폭은 2 nm에서 3.5 nm로 퍼졌는데 가운데는 공을 놓치지 않아요. 왜 그런지 한 고리씩 볼까요?', '퍼지는 몫이 아래로만 가지는 않아요. 위로도 똑같이 퍼져서 가운데는 그대로예요.']},
         go: '왜 똑같을까요?',
@@ -253,8 +254,190 @@
         ],
       },
     ],
-    draw: draw1,
+    draw(g, w, h, m) { room(g, w, h, m); draw1(g, w, h, m); },
   };
 
-  Flow.add('X52-03', {parts: [one]});
+  /* ── 2. 골짜기 속의 묶음 ── */
+  const T2 = 180, FM = s => abs(M.meanForce0(round(s.q), M.X0, s.w)), GAP = s => M.gap(round(s.q), s.w), HALF = 88, half = w => clamp(round(w * 2) / 2, 1, 2.5);
+  const SOIL = '#e6d8ba', RIM = '#a98a4e', WIDE = '#7a5bb5';
+  const shot = (r, t) => { const u = clamp(t / M.TM * M.NF, 0, M.NF), i = min(M.NF - 1, floor(u)), k = u - i, a = r.D[i], b = r.D[i + 1]; return j => a[j] + (b[j] - a[j]) * k; };
+  const stat = (r, t, n) => { const u = clamp(t / M.TM * M.NF, 0, M.NF), i = min(M.NF - 1, floor(u)); return mix(r.A[i][n], r.A[i + 1][n], u - i); };
+  const G2 = m => {
+    const {w, h, A, small} = m, x0 = A.x0 + (small ? 4 : 10), x1 = w - (small ? 6 : 24), y0 = A.y0 + (small ? 0 : 12), y1 = h - (small ? 22 : 40), W = x1 - x0, vr = x0 + W * (small ? .52 : .55), R = 10.6;
+    const X = v => (x0 + vr) / 2 + v / R * (vr - x0) / 2, yb = y0 + (y1 - y0) * .55, bot = y1 - (small ? 4 : 10), vk = (bot - yb - (small ? 6 : 12)) / M.pot(1, 9.4);
+    const cx = vr + (small ? 10 : 26), cr = x1 - (small ? 2 : 6), lo = -8.6, hi = 8.6, k = (y1 - y0 - (small ? 26 : 46)) / (hi - lo), ym = (y0 + y1) / 2 + (small ? 9 : 16);
+    return {x0, x1, y0, y1, vr, X, yb, bot, vk, cx, cr, Y: v => ym - v * k, yV: (q, v) => max(y0 + (small ? 30 : 50), bot - M.pot(q, v) * vk)};
+  };
+  /* 누운 자리 축 위에 선 |ψ|² */
+  const pile = (g, X, base, r, t, kh, col) => { const f = shot(r, t), P = []; for (let j = 0; j < M.NX; j++) if (abs(M.xs[j]) <= 10.5) P.push([X(M.xs[j]), base - f(j) * kh]); pen.area(g, [[P[0][0], base], ...P, [P[P.length - 1][0], base]], col + '55'); pen.line(g, P, col, 2); };
+  const mark = (g, x, y, r, c) => pen.area(g, [[x, y], [x - r, y + r * 1.5], [x + r, y + r * 1.5]], c);
+  const valley = (g, m, G, q, r, t, o = {}) => {
+    const {small, fs} = m, {x0, vr, y0, y1, X, yb, bot} = G, px = small ? 13 : 15;
+    card(g, x0, y0, vr - x0, y1 - y0, small ? 8 : 12);
+    const P = []; for (let i = 0; i <= 120; i++) { const v = -10.6 + 21.2 * i / 120; P.push([X(v), G.yV(q, v)]); }
+    g.save(); g.beginPath(); g.roundRect(x0, y0, vr - x0, y1 - y0, small ? 8 : 12); g.clip();
+    pen.area(g, [[x0, y1], ...P, [vr, y1]], SOIL); pen.line(g, P, RIM, small ? 2.4 : 4);
+    g.restore();
+    pen.line(g, [[X(q ? -9.35 : -10.1), yb], [X(q ? 9.35 : 10.1), yb]], '#9aa6b3', 1.5);
+    const c = M.at(r.C.X, t), xm = stat(r, t, 'x'), R = small ? 6 : 11, by = G.yV(q, c) - R, kh = (yb - y0 - (small ? 42 : 74)) / r.peak;
+    pile(g, X, yb, r, t, kh, EL);
+    pen.line(g, [[X(c), by - R], [X(c), yb]], 'rgba(179,79,5,.6)', 1.6, [4, 4]);
+    pen.line(g, [[X(xm), yb], [X(xm), yb - (small ? 22 : 40)]], EL, small ? 2.4 : 4);
+    ballAt(g, X(c), by, R); pen.dot(g, X(c), yb, small ? 3.5 : 6, BALL); pen.dot(g, X(xm), yb - (small ? 22 : 40), small ? 3.5 : 6, EL);
+    pen.text(g, small ? '묶음의 가운데' : '파란 막대: 묶음의 가운데', x0 + (small ? 7 : 16), y0 + (small ? 13 : 22), px, {al: 'left', c: EL, halo: 0, w: 600});
+    if (!small) pen.text(g, '주황 공: 같은 힘을 받는 점', vr - 16, y0 + 22, px, {al: 'right', c: BT, halo: 0, w: 600});
+    if (o.gap !== 0 && abs(c - xm) > .5) pen.span(g, X(xm), yb + (small ? 0 : 0), X(c), yb, FO, small ? 2.4 : 4, small ? 4 : 7);
+    return {c, xm};
+  };
+  const axes2 = (g, m, G, T, by, name) => {
+    const {small} = m, {cx, cr, y0, y1, Y} = G, px = small ? 13 : 14, l = small ? 26 : 50;
+    card(g, cx, y0, cr - cx, y1 - y0, small ? 8 : 12);
+    const X = t => cx + l + (cr - cx - l - (small ? 9 : 24)) * t / T;
+    for (const v of [-6, 0, 6]) { pen.line(g, [[X(0), Y(v)], [X(T), Y(v)]], v ? '#e4e9ef' : '#bcc7d3', v ? 1.2 : 1.5); pen.text(g, v ? num(v) : '0', X(0) - (small ? 7 : 14), Y(v), px, {al: 'right', halo: 0, c: C.soft}); }
+    for (let t = 0; t <= T; t += by) pen.text(g, t + by > T ? `${t} fs` : `${t}`, X(t) + (t + by > T ? (small ? 6 : 12) : 0), y1 + (small ? 11 : 16), px, {halo: 0, c: C.soft, al: t + by > T ? 'right' : 'center'});
+    pen.text(g, name || (small ? '자리 (nm)' : '자리와 시간 (nm)'), cx + (small ? 7 : 16), y0 + (small ? 13 : 22), px, {al: 'left', halo: 0, c: C.soft, w: 600});
+    return X;
+  };
+  const curve = (g, X, Y, f, u, c, w, dash) => { const P = [], n = max(2, Math.ceil(u / 1.5)); for (let i = 0; i <= n; i++) P.push([X(u * i / n), Y(f(u * i / n))]); if (u > 0) pen.line(g, P, c, w, dash); };
+  const both = (g, m, G, r, u, o = {}) => {
+    const {small} = m, X = axes2(g, m, G, T2, small ? 90 : 60), {Y} = G;
+    if (o.gh) curve(g, X, Y, t => stat(o.gh, t, 'x'), T2, GREY, small ? 2 : 3, [7, 6]);
+    curve(g, X, Y, t => stat(r, t, 'x'), u, EL, small ? 4 : 7);
+    curve(g, X, Y, t => M.at(r.C.X, t), u, BALL, small ? 2 : 3);
+    pen.dot(g, X(u), Y(stat(r, u, 'x')), small ? 4 : 7, EL); ballAt(g, X(u), Y(M.at(r.C.X, u)), small ? 4 : 7);
+  };
+  /* 되돌리는 힘의 크기와 자리. 가운데에서 d 만큼 가까운 쪽과 먼 쪽을 짝지어 평균 낸다 */
+  const pairs = (g, m, q, s) => {
+    const {w, h, A, small, fs} = m, x0 = A.x0 + (small ? 4 : 10), x1 = w - (small ? 6 : 24), y0 = A.y0 + (small ? 0 : 12), y1 = h - (small ? 22 : 40), px = small ? 13 : 15, mx = q ? .25 : .125;
+    card(g, x0, y0, x1 - x0, y1 - y0, small ? 8 : 12);
+    const l = small ? 40 : 66, X = v => x0 + l + (x1 - x0 - l - (small ? 12 : 30)) * v / 10.4, base = y1 - (small ? 4 : 8), k = (base - y0 - (small ? 26 : 44)) / mx, Y = f => base - f * k, F = v => abs(M.force(q, v)), c = M.X0;
+    const t = still ? 5.4 : m.t, d = q ? key(t, [[0, .3], [.5, .3], [3.6, 3.4], [7.4, 3.4], [8.4, .3]]) : key(t, [[0, .3], [.5, .3], [3.2, 3.8], [4.4, 3.8], [7, .3], [7.4, .3]]), on = q ? key(t, [[0, 0], [3.7, 0], [4.4, 1], [7.2, 1], [7.6, 0], [8.4, 0]]) : 0;
+    for (const f of q ? [.1, .2] : [.05, .1]) { pen.line(g, [[X(0), Y(f)], [X(10.4), Y(f)]], '#e9edf3', 1.2); pen.text(g, trim(f, 2), X(0) - (small ? 4 : 9), Y(f), px, {al: 'right', halo: 0, c: C.soft}); }
+    for (const v of [0, 2, 4, 6, 8, 10]) pen.text(g, v === 10 ? '10 nm' : `${v}`, X(v), y1 + (small ? 11 : 16), px, {halo: 0, c: C.soft, al: v === 10 ? 'center' : 'center'});
+    /* 밑에 깐 확률 */
+    const D = [], kh = (base - y0) * .3 / M.bell(0, 0, s.w); for (let i = 0; i <= 80; i++) { const v = 10.4 * i / 80; D.push([X(v), base - M.bell(v, c, s.w) * kh]); }
+    pen.area(g, [[X(0), base], ...D, [X(10.4), base]], 'rgba(35,96,196,.18)'); pen.line(g, D, 'rgba(35,96,196,.55)', 1.6);
+    for (const v of [c - d, c + d]) pen.line(g, [[X(v), base], [X(v), base - M.bell(v, c, s.w) * kh]], EL, small ? 4 : 8);
+    pen.line(g, [[X(0), base], [X(10.4), base]], '#9aa6b3', 1.6); pen.line(g, [[X(0), base], [X(0), y0 + (small ? 24 : 40)]], '#9aa6b3', 1.6);
+    const P = []; for (let i = 0; i <= 100; i++) { const v = 10.4 * i / 100; if (F(v) <= mx) P.push([X(v), Y(F(v))]); } pen.line(g, P, FO, small ? 3 : 5);
+    const a = [X(c - d), Y(F(c - d))], b = [X(c + d), Y(F(c + d))], M2 = [X(c), mix((a[1] + b[1]) / 2, Y(FM(s)), on)];
+    g.save(); g.globalAlpha = 1 - .85 * on;
+    pen.line(g, [a, b], MO, small ? 2 : 3, [6, 5]); pen.dot(g, a[0], a[1], small ? 4 : 7, MO); pen.dot(g, b[0], b[1], small ? 4 : 7, MO);
+    g.restore();
+    if (q && d > .8) pen.line(g, [[X(c), Y(F(c))], M2], MO, small ? 2 : 3.4);
+    pen.dot(g, X(c), Y(F(c)), small ? 5 : 8, BALL); pen.dot(g, M2[0], M2[1], small ? 4 : 6.5, MO);
+    pen.text(g, '되돌리는 힘 (eV/nm)', x0 + (small ? 7 : 16), y0 + (small ? 13 : 22), px, {al: 'left', halo: 0, c: FO, w: 600});
+    if (q) {
+      const fm = FM(s); g.save(); g.globalAlpha = on;
+      if (on > .01) { pen.line(g, [[X(0), Y(fm)], [X(c), Y(fm)]], MO, small ? 2.4 : 4); pen.line(g, [[X(0), Y(.06)], [X(c), Y(.06)]], BALL, small ? 2.4 : 4);
+        pen.chip(g, `평균 힘 ${num(fm, 3)}`, X(small ? .25 : .4), Y(fm) - (small ? 16 : 24), small ? 13 : fs, {al: 'left', c: MO}); pen.chip(g, small ? `가운데 힘 0.060` : `가운데에서의 힘 0.060`, X(small ? .25 : .4), Y(.06) + (small ? 15 : 24), small ? 13 : fs, {al: 'left', c: BT}); }
+      g.restore();
+    } else { pen.line(g, [[X(0), Y(.06)], [X(c) - (small ? 6 : 10), Y(.06)]], MO, small ? 2 : 3, [6, 5]); pen.chip(g, small ? '두 힘의 평균 0.060' : '양쪽 힘의 평균은 늘 0.060', X(small ? .4 : .8), Y(.06) - (small ? 17 : 30), small ? 13 : fs, {al: 'left', c: MO}); }
+  };
+  /* 좁은 묶음과 넓은 묶음을 위아래로 */
+  const lanes = (g, m, G, q) => {
+    const {small} = m, L = lap(m, HALF, 4.2, 3), u = L.u, rs = [M.run(q, 1), M.run(q, 2.5)], cs = [EL, WIDE], {x0, vr, y0, y1, X} = G, H = (y1 - y0) / 2, pk = max(rs[0].peak, rs[1].peak), px = small ? 13 : 15;
+    card(g, x0, y0, vr - x0, y1 - y0, small ? 8 : 12);
+    rs.forEach((r, i) => {
+      const base = y0 + H * (i + 1) - (small ? 8 : 18), c = M.at(r.C.X, u), xm = stat(r, u, 'x');
+      pile(g, X, base, r, u, (H - (small ? 34 : 62)) / pk, cs[i]);
+      pen.line(g, [[x0 + 5, base], [vr - 5, base]], '#9aa6b3', 1.5);
+      pen.line(g, [[X(xm), base], [X(xm), base - (small ? 18 : 34)]], cs[i], small ? 2.4 : 4);
+      if (abs(c - xm) > .4) pen.line(g, [[X(xm), base], [X(c), base]], FO, small ? 3 : 5);
+      ballAt(g, X(c), base, small ? 5 : 9); pen.dot(g, X(xm), base - (small ? 18 : 34), small ? 3.5 : 6, cs[i]);
+      pen.text(g, `처음 폭 ${i ? '2.5' : '1'} nm`, x0 + (small ? 7 : 16), y0 + H * i + (small ? 13 : 24), px, {al: 'left', halo: 0, c: cs[i], w: 600});
+    });
+    const XX = axes2(g, m, G, 90, 30), {Y} = G;
+    rs.forEach((r, i) => curve(g, XX, Y, t => stat(r, t, 'x'), u, cs[i], small ? 3 : 5));
+    curve(g, XX, Y, t => M.at(rs[0].C.X, t), u, BALL, small ? 2 : 3, [6, 5]);
+    rs.forEach((r, i) => pen.dot(g, XX(u), Y(stat(r, u, 'x')), small ? 4 : 7, cs[i])); ballAt(g, XX(u), Y(M.at(rs[0].C.X, u)), small ? 4 : 7);
+    if (L.end) { pen.chip(g, `${num(M.gap(1, 1), 1)} nm`, XX(small ? 50 : 62), Y(-6), small ? 13 : 16, {al: 'right', c: EL}); pen.chip(g, `${num(M.gap(1, 2.5), 1)} nm`, XX(88), Y(small ? .8 : 0), small ? 13 : 16, {al: 'right', c: WIDE}); }
+  };
+  const draw2 = (g, w, h, m) => {
+    const {s, b, ui, small} = m;
+    room(g, w, h, m);
+    if (ui.fall) {
+      const o = Object.create(m, {s: {value: {F: .06, p: 3, w: 2}}, b: {value: {F: .06, p: 3, w: 2}}}), G = G1(o), e = o.s;
+      draw1(g, w, h, o);
+      if (ui.fall === 2) { const L = lap(m, T1, 5, 2.4), k0 = M.pWidth(2) ** 2 / (2 * M.ME); g.clearRect(G.cx - 2, G.y0 - 4, w - G.cx + 2, h - G.y0 + 4); pen.fade(g, G.cx - 14, 0, w - G.cx + 14, h, '#eef2f8', '#fbfcfe'); energy(g, m, G, T1, L.u, t => M.pMean(e.p, e.F, t) ** 2 / (2 * M.ME) + k0, t => e.F * M.xMean(e.p, e.F, t), e.p ** 2 / (2 * M.ME) + k0, 50); }
+      return;
+    }
+    const q = round(s.q), G = G2(m);
+    if (ui.pair) return pairs(g, m, q, s);
+    if (ui.lanes) return lanes(g, m, G, q);
+    const r = M.run(q, half(s.w)), L = ui.wait ? {u: still ? 0 : key(m.t, [[0, 0], [.5, 0], [1.9, 9], [2.4, 9], [3.6, 0], [4, 0]])} : lap(m, T2, 5.5, 2.2), u = L.u;
+    valley(g, m, G, q, r, u, {gap: ui.en ? 0 : 1});
+    if (!small || !ui.wait) slow(g, m, L, (G.x0 + G.vr) / 2, G.y1 + (small ? 11 : 17), 'center', 30);
+    if (ui.en) energy(g, m, G, T2, u, t => stat(r, t, 'T'), t => stat(r, t, 'V'), r.E, small ? 90 : 60);
+    else both(g, m, G, r, u, {gh: ui.gh && (b.q !== q || b.w !== half(s.w)) ? M.run(b.q, half(b.w)) : 0});
+  };
+  const two = {
+    k: '휜 골짜기', nick: '골짜기에 놓은 묶음', s: {q: 1, w: 2}, b: {q: 1, w: 2}, act: 'w', cols: '1fr 1.2fr 1.1fr',
+    n: {
+      q: {i: 1, at: [0, 0], n: '골짜기 모양', opts: ['용수철', 'x⁴ 꼴'], short: ['x²', 'x⁴'], c: '#8a6a2c'},
+      w: {i: 1, at: [0, 1], n: '처음 폭', u: 'nm', min: 1, max: 2.5, step: .5, d: 1, c: '#2b7f86'},
+      M: {at: [1, .5], n: '놓은 순간 평균 힘', u: 'eV/nm', d: 3, c: MO, f: FM, lo: () => .05, hi: () => .1, tag: () => '', e: s => (round(s.q) ? `0.060 × (1 + 3 × ${tint('#2b7f86', num(s.w, 1))}² ÷ 6²)` : '0.01 × 6, 폭과 상관없음')},
+      D: {at: [2, .5], n: '어긋난 거리', u: 'nm', d: 1, c: FO, f: GAP, lo: () => 0, hi: () => 4, tag: () => '', e: s => (round(s.q) ? '공이 반대쪽 끝에 닿을 때' : '언제나 0')},
+    },
+    l: [['q', 'M', '힘이 휜 정도'], ['w', 'M', '양쪽 힘의 차이'], ['M', 'D', '가운데에서의 힘과 다른 만큼']],
+    touch(m) { m.mem.own = 1; m.t = .1; },
+    enter(m) { m.mem.own = 0; },
+    steps: [
+      {
+        k: '예상', h: '골짜기 모양이 바뀌어도<br>가운데는 공과 함께 갈까요?', p: '힘이 거리에 비례하는 용수철 골짜기에서는 묶음의 가운데와 공이 내내 함께 가요. 바닥이 더 평평하고 벽이 더 가파른 x⁴ 골짜기라면 어떨까요?',
+        s: {q: 0, w: 2}, show: [], fix: 1, ui: {}, ask: ['이번에도 꼭 함께 간다', '점점 어긋난다', '묶음만 그 자리에 멈춘다'],
+        a: {h: 'x⁴ 골짜기에서는<br>점점 어긋나요', s: {q: 1, w: 2}, show: ['D'], ui: {}, p: ['용수철에서는 맞았지요. 그런데 이 골짜기에서는 공이 반대쪽 끝에 닿을 때 벌써 2.5 nm 떨어져요.', '맞아요. 공이 반대쪽 끝에 닿을 때 벌써 2.5 nm 떨어져요. 무엇이 달라진 걸까요?', '멈추지는 않아요. 다만 공과 다른 길로 가서, 공이 반대쪽 끝에 닿을 때 2.5 nm 떨어져요.']},
+        go: '무엇이 달라졌을까요?',
+      },
+      {
+        k: '곧은 힘', h: '용수철에서는 먼 쪽이 센 만큼<br>가까운 쪽이 약해요', p: '묶음에서 가운데로부터 똑같이 떨어진 두 곳을 짝지어 봤어요. 힘 그래프가 곧아서 두 힘의 평균은 언제나 가운데에서의 힘이에요. 아무리 넓게 퍼져도 그래요.',
+        s: {q: 0, w: 2}, show: ['M'], lit: ['q', 'M'], fix: 1, ui: {pair: 1},
+      },
+      {
+        k: '휜 힘', h: '힘 그래프가 휘면<br>평균 힘이 더 세져요', p: '먼 쪽은 훨씬 세지는데 가까운 쪽은 조금만 약해져요. 그래서 평균이 곡선 위로 떠요. 가운데에서의 힘은 0.060인데 종 모양 묶음 전체의 평균 힘은 0.080이에요.',
+        s: {q: 1, w: 2}, show: ['M'], lit: ['q', 'w', 'M'], fix: 1, ui: {pair: 1},
+      },
+      {
+        k: '어긋남', h: '공은 한 점의 힘을,<br>묶음은 평균 힘을 받아요', p: '평균 힘이 더 세서 묶음의 가운데가 먼저 출발해요. 조금 뒤에는 힘이 저마다 달라 묶음이 흩어지고, 가운데는 공처럼 끝까지 오가지 못해요. 빨간 자가 어긋난 거리예요.',
+        s: {q: 1, w: 2}, lit: ['M', 'D'], fix: 1, ui: {},
+      },
+      {
+        k: '좁게', h: '처음 폭이 좁으면<br>공과 더 비슷하게 가요', p: '공이 반대쪽 끝에 닿는 88 fs에 견줬어요. 좁은 묶음은 어디서나 힘이 비슷해서 덜 어긋나요. 퍼진 폭이 골짜기에 견주어 아주 작으면 공의 운동이 돼요.',
+        s: {q: 1, w: 1}, b: {q: 1, w: 2.5}, show: ['M', 'D'], lit: ['w', 'D'], fix: 1, ui: {lanes: 1},
+      },
+      {
+        k: '안 변함', h: '자리와 운동량은 변해도<br>평균 에너지는 그대로예요', p: '운동 에너지와 위치 에너지가 주고받을 뿐 합은 0.16 eV예요. Ĥ와 차례를 바꿔 곱해도 같은 양은 모두 평균이 변하지 않아요. <b>[Â, Ĥ] = 0</b>이면 d⟨A⟩/dt = 0이에요.',
+        s: {q: 1, w: 2}, show: [], fix: 1, ui: {en: 1},
+      },
+      {
+        k: '바꿔 보기', free: 1, h: ({s}) => (round(s.q) ? `폭 ${num(s.w, 1)} nm로 놓으면<br>${num(GAP(s), 1)} nm 어긋나요` : `용수철에서는 폭이 ${num(s.w, 1)} nm여도<br>공과 꼭 함께 가요`), p: '골짜기와 처음 폭을 바꿔 보세요. 두 골짜기는 놓은 자리 6 nm에서 힘이 0.060으로 같게 맞췄어요. 늘 맞는 식은 <b>d⟨p⟩/dt = ⟨F(x)⟩</b>이고, 이것이 F(⟨x⟩)와 같을 때만 공처럼 가요.',
+        s: {q: 1, w: 1.5}, b: {q: 1, w: 2}, ui: {gh: 1},
+      },
+      {
+        k: '문제', tasks: [
+          {
+            h: '처음 폭이 절반이면<br>평균 힘은 몇 % 더 셀까요?', p: 'x⁴ 골짜기에서 폭 2 nm인 묶음의 평균 힘은 가운데에서의 힘보다 33% 더 세요. 힘은 x³에 비례하고, ⟨x³⟩ = ⟨x⟩³ + 3⟨x⟩ × 폭²이에요.',
+            s: {q: 1, w: 1}, b: {q: 1, w: 1}, show: [], fix: 1, ui: {wait: 1}, after: {wait: 0, pair: 1}, then: m => { m.t = 0; }, ask: ['33% 그대로', '약 17%', '약 8%'], ok: 2,
+            yes: '맞았어요. 약 8%예요', yp: '더 센 몫은 3 × 폭² ÷ ⟨x⟩²이에요. 폭 2 nm면 3 × 4 ÷ 36 = 0.33, 폭 1 nm면 3 × 1 ÷ 36 = 0.08이에요. 폭이 절반이면 4분의 1이 돼요.',
+            why: ['폭이 좁으면 양쪽 힘의 차이가 작아져요. 식에서 폭이 들어간 곳을 보세요.', '폭에 비례한다고 본 값이에요. 식에는 폭의 제곱이 들어 있어요.', ''],
+          },
+          {
+            h: '용수철 골짜기에 아주 넓은<br>묶음을 놓으면 어떻게 될까요?', p: '처음 폭은 2.5 nm예요. 놓은 자리에서 바닥까지가 6 nm이니 묶음이 꽤 넓게 걸쳐 있어요.',
+            s: {q: 0, w: 2.5}, b: {q: 0, w: 2.5}, show: [], fix: 1, ui: {wait: 1}, after: {wait: 0}, then: m => { m.t = 0; }, ask: ['넓은 만큼 공과 어긋난다', '가운데는 공과 꼭 함께 간다', '곧 흩어져 가운데가 멈춘다'], ok: 1,
+            yes: '맞았어요. 꼭 함께 가요', yp: '폭은 넓어졌다 좁아졌다 하지만 힘이 자리에 비례하니 ⟨F(x)⟩ = F(⟨x⟩)예요. 힘이 고르거나 자리에 비례하면 폭은 상관없어요.',
+            why: ['어긋나는 것은 힘 그래프가 휘었을 때예요. 용수철의 힘 그래프는 어떤 모양이었나요?', '', '용수철에서는 모든 부분이 같은 시간에 한 번 오가서 흩어지지 않아요.'],
+          },
+          {
+            h: '고른 힘을 받는 묶음에서<br>평균이 변하지 않는 양은?', p: '앞에서 본, 금속판 사이로 던진 전자예요. 위로 올라갔다가 내려와요.',
+            s: {q: 1, w: 2}, b: {q: 1, w: 2}, show: [], lit: [], keep: 1, fix: 1, ui: {fall: 1}, after: {fall: 2}, then: m => { m.t = 0; }, ask: ['평균 운동량', '평균 자리', '평균 에너지'], ok: 2,
+            yes: '맞았어요. 평균 에너지예요', yp: '위치 에너지가 자리에 따라 달라지면 [p̂, Ĥ]가 0이 아니어서 운동량의 평균이 변해요. Ĥ에 시간이 직접 들어 있지 않으니 에너지의 평균은 그대로예요.',
+            why: ['힘이 있으면 1 fs마다 운동량이 변해요. 힘이 없을 때만 그대로예요.', '가운데는 평균 운동량이 있는 동안 계속 움직여요.', ''],
+          },
+        ],
+      },
+    ],
+    draw: draw2,
+  };
+
+  Flow.add('X52-03', {parts: [one, two]});
 })();

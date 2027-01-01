@@ -17,9 +17,9 @@
   const V1 = 6, R = s => M.rescue(s.x, V1, s.v2), ONE = {x: 36, v2: 2};
   /* 해변과 오른쪽 계기판의 자리. wide 이면 계기판 없이 */
   const beach = (m, pw = m.small ? 118 : 262) => {
-    const {A, w, h, small} = m, x0 = A.x0 + (small ? 6 : 10), x1 = w - (small ? 6 : 24), top = A.y0 + (small ? 0 : 8), bot = h - (small ? 7 : 24), gap = small ? 7 : 16, W = x1 - x0 - (pw ? pw + gap : 0), H = bot - top, k = min((W - (small ? 26 : 70)) / M.DX, (H - (small ? 42 : 84)) / (M.A + M.B));
-    const ox = x0 + (W - M.DX * k) / 2, oy = top + (H - (M.A + M.B) * k) / 2 + M.A * k + (small ? 5 : 6);
-    return {k, x0, top, W, H, bot, X: v => ox + v * k, Y: v => oy + v * k, b: {x: x0, y: top, w: W, h: H}, q: {x: x1 - pw, y: top, w: pw, h: H}, z: small ? .62 : 1, r: small ? 12 : 16, px: small ? 13 : 16};
+    const {A, w, h, small} = m, x0 = A.x0 + (small ? 6 : 10), x1 = w - (small ? 6 : 24), top = A.y0 + (small ? 0 : 8), bot = h - (small ? 7 : 24), gap = small ? 7 : 16, W = x1 - x0 - (pw ? pw + gap : 0), H = bot - top, k = min((W - (small ? 26 : 70)) / M.DX, (H - (small ? 48 : 104)) / (M.A + M.B));
+    const ox = x0 + (W - M.DX * k) / 2, oy = top + (H - (M.A + M.B) * k) / 2 + M.A * k + (small ? 7 : 7);
+    return {k, x0, top, W, H, bot, X: v => ox + v * k, Y: v => oy + v * k, b: {x: x0, y: top, w: W, h: H}, q: {x: x1 - pw, y: top, w: pw, h: H}, z: small ? .66 : 1.2, r: small ? 12 : 16, px: small ? 13 : 16};
   };
   const kept = {};
   const shore = (g, m, V, glass = 0) => {
@@ -71,8 +71,9 @@
   const spot = (x, t, v2 = 2, v1 = V1) => { const r = M.rescue(x, v1, v2); if (t <= r.t1) { const f = t / r.t1; return {x: x * f, y: -M.A * (1 - f), sea: 0}; } const f = min(1, (t - r.t1) / r.t2); return {x: mix(x, M.DX, f), y: M.B * f, sea: 1, end: f >= 1}; };
   const hero = (g, V, p, t, c, z = 1) => { const x = V.X(p.x), y = V.Y(p.y); if (p.sea) swim(g, x, y, V.z * z, still ? .9 : t * 5, c); else runner(g, x, y, V.z * z, still ? 1 : t * 11, c, p.x > .01); };
   const names = (g, m, V, a = '모래: 1초에 6 m', b = `물: 1초에 ${trim(m.s.v2)} m`) => {
-    const {small, fs} = m, d = small ? 9 : 16; pen.text(g, small ? a.replace('1초에 ', '') : a, V.b.x + V.b.w - d, V.b.y + d + 6, fs, {al: 'right', c: SANDT, w: 600}); pen.text(g, small ? b.replace('1초에 ', '') : b, V.b.x + d, V.b.y + V.b.h - d - 5, fs, {al: 'left', c: SEA, w: 600});
+    const {small, fs} = m, d = small ? 9 : 16; const f = v => (small ? v.replace(': 1초에', '').replace(/ m$/, ' m/s') : v); pen.text(g, f(a), V.b.x + V.b.w - d, V.b.y + d + 6, fs, {al: 'right', c: SANDT, w: 600, halo: 3}); pen.text(g, f(b), V.b.x + d, V.b.y + V.b.h - d - 5, fs, {al: 'left', c: '#163f86', w: 600, halo: 3});
   };
+  const quick = (g, m, V, n) => pen.text(g, `${n}배 빠르게`, V.b.x + (m.small ? 9 : 16), V.b.y + V.b.h - (m.small ? 32 : 46), m.small ? 13 : 15, {al: 'left', c: '#3d5a78', halo: 3});
   const gate = (g, V, x, c = WAY) => { pen.dot(g, V.X(x), V.Y(0), 7 * (V.z < 1 ? .75 : 1), '#fff'); pen.dot(g, V.X(x), V.Y(0), 4.8 * (V.z < 1 ? .75 : 1), c); };
   /* 걸린 시간의 곡선. o.parts 이면 두 몫도, o.seen 이면 가 본 곳만 */
   const dial = (g, m, V, s, o = {}) => {
@@ -107,7 +108,7 @@
       },
       {
         k: '찾기', h: '들어가는 자리를 끌어<br>가장 빠른 길을 찾아보세요', p: '물가의 초록 손잡이를 좌우로 끌어 보세요. 가 본 자리마다 걸린 시간이 오른쪽에 그려져요. 19.5초가 되면 성공이에요.',
-        s: {x: 12, v2: 2}, b: {...ONE}, show: [], lit: ['x'], fix: ['v2'], ui: {hunt: 1}, need: m => m.mem.own && R(m.s).t < 19.56,
+        s: {x: 12, v2: 2}, jump: 1, b: {x: 12, v2: 2}, show: [], lit: ['x'], fix: ['v2'], ui: {hunt: 1}, need: m => m.mem.own && R(m.s).t < 19.56,
         a: {h: '19.5초보다 빠른 자리는<br>없어요', p: '물에 들어가는 자리만 바꿨는데 시간은 골짜기 모양으로 달라져요. 바닥은 36 m 근처예요.', show: ['t'], ui: {hunt: 2}},
       },
       {
@@ -155,7 +156,7 @@
     ],
     enter(m) { m.mem = {c: 0, own: 0, seen: []}; },
     touch(m) { m.mem.own = 1; },
-    tick(m, e) { m.mem.c = (m.mem.c || 0) + e; if (m.ui.hunt && m.mem.seen) m.mem.seen[round(m.s.x * 2)] = 1; },
+    tick(m, e) { m.mem.c = (m.mem.c || 0) + e; if (m.ui.hunt && m.mem.own && m.mem.seen) m.mem.seen[round(m.s.x * 2)] = 1; },
     knobs(m) { if (!(m.ui.hunt === 1 || m.ui.free || m.ui.aim === 1)) return []; const V = beach(m); return [{id: 'x', x: V.X(m.s.x), y: V.Y(0), r: 40}]; },
     pull(m, id, x) { const V = beach(m), a = m.s.x, v = clamp(round((x - V.X(0)) / V.k * 2) / 2, 0, 44); if (m.mem.seen) for (let i = min(a, v) * 2; i <= max(a, v) * 2; i++) m.mem.seen[round(i)] = 1; m.set({x: v}, 'x'); m.mem.own = 1; },
 
@@ -163,7 +164,7 @@
     angles(g, m, V, x, v2, o = {}) {
       const {small} = m, r = M.rescue(x, V1, v2), X = V.X(x), Y = V.Y(0), L = small ? 34 : 64, q = small ? 22 : 40, a1 = Math.asin(r.s1), a2 = Math.asin(r.s2); pen.line(g, [[X, Y - L], [X, Y + L]], 'rgba(60,72,84,.75)', 1.6, [5, 4]);
       const arc = (a, b, c) => { g.beginPath(); g.arc(X, Y, q, a, b); g.strokeStyle = c; g.lineWidth = small ? 2 : 3; g.setLineDash([]); g.stroke(); }; if (a1 > .05) arc(-PI / 2 - a1, -PI / 2, SANDT); if (a2 > .05) arc(PI / 2 - a2, PI / 2, SEA);
-      if (o.t !== 0) { const z = q + (small ? 11 : 17); pen.text(g, 'θ₁', X - z * sin(min(a1 / 2, .6)) - 2, Y - z * cos(a1 / 2), small ? 14 : 18, {c: SANDT, w: 700}); pen.text(g, 'θ₂', X + z * sin(a2 / 2) + (small ? 3 : 4), Y + z * cos(a2 / 2), small ? 14 : 18, {c: SEA, w: 700}); }
+      if (o.t !== 0) { const z = q + (small ? 11 : 17); pen.text(g, 'θ₁', X - z * sin(min(a1 / 2, .6)) - 2, Y - z * cos(a1 / 2), small ? 14 : 18, {c: SANDT, w: 700}); pen.text(g, 'θ₂', X - (small ? 11 : 16), Y + q - (small ? 1 : 4), small ? 14 : 18, {c: SEA, w: 700}); }
     },
     /* 두 값을 견주는 기둥 */
     pair(g, m, V, a, b, hi, o = {}) {
@@ -189,7 +190,7 @@
         return;
       }
       if (ui.hunt) {
-        const own = mem.own || ui.hunt === 2; shore(g, m, V); names(g, m, V); two(g, V, s.x); lost(g, V, t); const T = r.t / 5 + 1, p = spot(s.x, still ? r.t1 * .55 : (t % T) * 5); if (!p.end) hero(g, V, p, t, '#d8392b');
+        const own = mem.own || ui.hunt === 2; shore(g, m, V); names(g, m, V); two(g, V, s.x); lost(g, V, t); const T = r.t / 5 + 1, p = spot(s.x, still ? r.t1 * .55 : (t % T) * 5); if (!p.end) hero(g, V, p, t, '#d8392b'); if (!still) quick(g, m, V, 5);
         const D = dial(g, m, V, s, {curve: ui.hunt === 2 ? 1 : 0, seen: ui.hunt === 2 ? null : mem.seen || [], d: 2}); pin(g, D, s.x, r.t, WAY, small); for (const k of this.knobs(m)) pen.knob(g, k.x, k.y, WAY, 'x', m.hot === 'x' || m.hold === 'x', small ? 11 : 14); if (ui.hunt === 2) gate(g, V, s.x);
         if (!own && !small) pen.chip(g, '좌우로 끌기', V.X(s.x), V.Y(0) - 34, fs, {c: WAY}); return;
       }
@@ -200,7 +201,7 @@
       }
       if (ui.nudge) {
         /* 들어가는 곳을 크게 본 그림 */
-        shore(g, m, V); two(g, V, 36); hero(g, V, spot(36, 0), 0, '#d8392b'); lost(g, V, t); const q = V.q, d = still ? 1 : key(t, [[0, 0], [1, 0], [3, 1], [7, 1], [7.8, 0]]), U = small ? 58 : 128, ox = q.x + q.w * (small ? .36 : .34), oy = q.y + q.h * .5, e = [ox + U * d, oy], u1 = [r.s1, sqrt(1 - r.s1 ** 2)], u2 = [r.s2, sqrt(1 - r.s2 ** 2)], lw = small ? 3 : 4.6, hot = ease((d - .15) / .5);
+        shore(g, m, V); two(g, V, 36); hero(g, V, spot(36, 0), 0, '#d8392b'); lost(g, V, t); const q = V.q, d = still ? 1 : key(t, [[0, 0], [1, 0], [3, 1], [7, 1], [7.8, 0]]), U = small ? 52 : 112, ox = q.x + q.w * .5, oy = q.y + q.h * .5, e = [ox + U * d, oy], u1 = [r.s1, sqrt(1 - r.s1 ** 2)], u2 = [r.s2, sqrt(1 - r.s2 ** 2)], lw = small ? 3 : 4.6, hot = ease((d - .15) / .5);
         const cx = V.X(36), cy = V.Y(0), cr = small ? 13 : 22; pen.line(g, [[cx, cy - cr], [q.x + 6, q.y + 14]], 'rgba(90,104,118,.5)', 1.3); pen.line(g, [[cx, cy + cr], [q.x + 6, q.y + q.h - 14]], 'rgba(90,104,118,.5)', 1.3); g.beginPath(); g.arc(cx, cy, cr, 0, 7); g.strokeStyle = '#5b6875'; g.lineWidth = 2; g.stroke();
         card(g, q.x, q.y, q.w, q.h, V.r); clip(g, q.x, q.y, q.w, q.h, V.r, () => {
           pen.fade(g, q.x, q.y, q.w, oy - q.y, '#f8eed6', '#f2e0b8'); pen.fade(g, q.x, oy, q.w, q.y + q.h - oy, '#c3dff3', '#8fbfe2'); pen.line(g, [[q.x, oy], [q.x + q.w, oy]], '#fff', 3); const F = 900;
@@ -209,11 +210,11 @@
           pen.dot(g, ox, oy, small ? 4.5 : 7, '#fff'); pen.dot(g, ox, oy, small ? 3 : 4.8, GREY); pen.dot(g, ...e, small ? 6 : 9, '#fff'); pen.dot(g, ...e, small ? 4.4 : 6.6, WAY);
         });
         const X = q.x + (small ? 9 : 18), px = small ? 13 : 17; pen.text(g, small ? '모래 길 +0.92 m' : '모래 길이 0.92 m 길어져요', X, q.y + (small ? 15 : 28), px, {al: 'left', c: SANDT, w: 600}); pen.text(g, small ? '÷ 6 = +0.15초' : '0.92 ÷ 6 = 0.15초 더 걸려요', X, q.y + (small ? 32 : 53), px, {al: 'left', c: SANDT, w: 600});
-        pen.text(g, small ? '물길 −0.31 m' : '물길이 0.31 m 짧아져요', X, q.y + q.h - (small ? 32 : 53), px, {al: 'left', c: SEA, w: 600}); pen.text(g, small ? '÷ 2 = −0.15초' : '0.31 ÷ 2 = 0.15초 덜 걸려요', X, q.y + q.h - (small ? 15 : 28), px, {al: 'left', c: SEA, w: 600}); if (d > .6) pen.text(g, '1 m', (ox + e[0]) / 2, oy + (small ? 13 : 21), small ? 13 : 16, {c: WAY, w: 700}); return;
+        pen.text(g, small ? '물길 −0.31 m' : '물길이 0.31 m 짧아져요', X, q.y + q.h - (small ? 32 : 53), px, {al: 'left', c: SEA, w: 600}); pen.text(g, small ? '÷ 2 = −0.15초' : '0.31 ÷ 2 = 0.15초 덜 걸려요', X, q.y + q.h - (small ? 15 : 28), px, {al: 'left', c: SEA, w: 600}); if (d > .6) pen.text(g, '1 m', (ox + e[0]) / 2, oy + (small ? 25 : 48), small ? 13 : 16, {c: WAY, w: 700}); return;
       }
       if (ui.glass) {
         const B = M.best(V1, 4), x = still ? B : key(t, [[0, B], [.6, B], [2, 8], [2.4, 8], [4, B], [10.6, B]]), q = still ? 1 : key(t, [[0, 1], [.01, 0], [4.4, 0], [5.8, 1], [10.1, 1], [10.6, 0]]) * (t % 10.6 < .01 ? 0 : 1), k = M.rescue(x, V1, 4); shore(g, m, V, q);
-        g.save(); g.globalAlpha = 1 - q; names(g, m, V, undefined, '물: 1초에 4 m'); g.restore(); g.save(); g.globalAlpha = q; pen.text(g, '공기', V.b.x + V.b.w - 16, V.b.y + (small ? 15 : 24), fs, {al: 'right', c: SANDT, w: 600}); pen.text(g, small ? '유리' : '유리: 빛이 1.5배 느려요', V.b.x + 16, V.b.y + V.b.h - (small ? 15 : 24), fs, {al: 'left', c: SEA, w: 600}); g.restore();
+        g.save(); g.globalAlpha = max(0, 1 - 2 * q); names(g, m, V, undefined, '물: 1초에 4 m'); g.restore(); g.save(); g.globalAlpha = max(0, 2 * q - 1); pen.text(g, '공기', V.b.x + V.b.w - 16, V.b.y + (small ? 15 : 24), fs, {al: 'right', c: SANDT, w: 600}); pen.text(g, small ? '유리' : '유리: 빛이 1.5배 느려요', V.b.x + 16, V.b.y + V.b.h - (small ? 15 : 24), fs, {al: 'left', c: SEA, w: 600}); g.restore();
         two(g, V, x, {a: 1 - q}); if (q > 0) { two(g, V, x, {c: LIT, w: 5, a: q}); const T = 3; if (!still) for (let i = 0; i < 6; i++) { const p = spot(x, ((t / T + i / 6) % 1) * k.t, 4); g.save(); g.globalAlpha = q; pen.dot(g, V.X(p.x), V.Y(p.y), 5.5 * V.z, '#fff6cf'); g.restore(); } }
         g.save(); g.globalAlpha = 1 - q; hero(g, V, spot(x, 0), 0, '#d8392b'); lost(g, V, t); g.restore(); if (q > 0) { g.save(); g.globalAlpha = q; for (const [X, Y] of [road(V, x)[0], road(V, x)[2]]) { pen.dot(g, X, Y, 8 * V.z, '#fff'); pen.dot(g, X, Y, 5.6 * V.z, LIT); } g.restore(); }
         this.angles(g, m, V, x, 4); gate(g, V, x); this.pair(g, m, V, k.k1, k.k2, .25, {name: small ? 'sin θ ÷ v' : 'sin θ를 빠르기로 나눈 값', a: small ? 'θ₁' : 'sin θ₁/v₁', b: small ? 'θ₂' : 'sin θ₂/v₂', same: 1, d: 3}); return;
@@ -223,11 +224,11 @@
         for (const d of L) two(g, V, x0 + d, {c: grp ? GREY : TIME, w: 2.6, a: .8}); lost(g, V, t); hero(g, V, spot(36, 0), 0, '#d8392b', 1); if (!still) for (let i = 0; i < 5; i++) { const p = spot(x0 + L[i], tm); if (!p.end) { pen.dot(g, V.X(p.x), V.Y(p.y), 8 * V.z, '#fff'); pen.dot(g, V.X(p.x), V.Y(p.y), 5.8 * V.z, cols[i]); } }
         const D = dial(g, m, V, {x: x0, v2: 2}, {big: 0, name: small ? '도착한 때' : '이웃한 다섯 길의 도착'}); const a = M.rescue(x0 - 4).t, b = M.rescue(x0 + 4).t, lo = min(a, b, M.rescue(x0).t), hi = max(a, b), yl = D.b.x + (small ? 8 : 14); pen.box(g, yl, D.Y(hi) - 2, D.b.w - (small ? 16 : 28), D.Y(lo) - D.Y(hi) + 4, 2, 'rgba(160,58,148,.14)');
         pen.line(g, Array.from({length: 33}, (_, i) => { const x = x0 - 4 + i / 4; return [D.X(x), D.Y(M.rescue(x).t)]; }), grp ? '#56626d' : TIME, small ? 5 : 8); for (let i = 0; i < 5; i++) { const x = x0 + L[i], q = M.rescue(x).t, on = tm >= q; pen.dot(g, D.X(x), D.Y(q), small ? 4.4 : 7, '#fff'); pen.dot(g, D.X(x), D.Y(q), small ? 3 : 5, on ? cols[i] : '#c5ced6'); }
-        pen.text(g, grp ? '2초에 걸쳐' : small ? '0.15초 안에' : '0.15초 안에 함께', D.b.x + D.b.w / 2, D.b.y + (small ? 32 : 56), small ? 15 : 22, {halo: 0, c: grp ? '#56626d' : TIME, w: 700}); if (!small) pen.text(g, '8배쯤 빠르게 본 모습', V.b.x + 16, V.b.y + 23, 15, {al: 'left', c: C.soft}); return;
+        pen.text(g, grp ? '2초에 걸쳐' : small ? '0.15초 안에' : '0.15초 안에 함께', D.b.x + D.b.w / 2, D.b.y + (small ? 32 : 56), small ? 15 : 22, {halo: 0, c: grp ? '#56626d' : TIME, w: 700}); if (!still) quick(g, m, V, 8); return;
       }
       if (ui.free || ui.aim) {
-        const ask = ui.aim === 1, run = ui.aim === 2, z = ui.aim ? r.t / 2.8 : 5, T = r.t / z + 1, u = run ? min(c, 2.8) : still ? r.t1 * .55 / z : t % T, B = M.best(V1, s.v2); shore(g, m, V); names(g, m, V); two(g, V, s.x); if (ui.aim === 3) two(g, V, B, {c: WAY, w: 2.6, dash: [7, 6]}); this.angles(g, m, V, s.x, s.v2); lost(g, V, t);
-        const p = spot(s.x, ask ? 0 : u * z, s.v2); if (!p.end) hero(g, V, p, t, '#d8392b'); if (ui.free || ask) for (const k of this.knobs(m)) pen.knob(g, k.x, k.y, WAY, 'x', m.hot === 'x' || m.hold === 'x', small ? 11 : 14); else gate(g, V, s.x);
+        const ask = ui.aim === 1, run = ui.aim === 2, z = run ? r.t / 2.8 : 5, T = r.t / z + 1, u = run ? min(c, 2.8) : still ? r.t1 * .55 / z : t % T, B = M.best(V1, s.v2); shore(g, m, V); names(g, m, V); two(g, V, s.x); this.angles(g, m, V, s.x, s.v2); lost(g, V, t);
+        const p = spot(s.x, ask ? 0 : u * z, s.v2); if (!p.end) hero(g, V, p, t, '#d8392b'); if (!still && !ask) quick(g, m, V, 5); if (ui.free || ask) for (const k of this.knobs(m)) pen.knob(g, k.x, k.y, WAY, 'x', m.hot === 'x' || m.hold === 'x', small ? 11 : 14); else gate(g, V, s.x);
         if (ui.free || ui.aim === 3) { const D = dial(g, m, V, s, {d: 1}); pen.line(g, [[D.X(B), D.Y(D.lo)], [D.X(B), D.bot]], 'rgba(31,127,76,.5)', 1.5, [3, 3]); pin(g, D, s.x, r.t, WAY, small); } else this.pair(g, m, V, r.s1, r.s2, 1.15, {name: small ? '두 sin 값' : '지금 자리의 두 sin 값', a: small ? 'θ₁' : 'sin θ₁', b: small ? 'θ₂' : 'sin θ₂'}); return;
       }
       if (ui.step) {
@@ -240,5 +241,197 @@
       }
     },
   };
-  Flow.add('X43-01', {parts: [guard]});
+
+  /* ══ 2. 같은 시간의 렌즈 ══ */
+  const AIR = C.orange, AIRT = C.orangeT, GL = C.blue, WARM = '#c9662a', YS = [6, 4, 2, 0, -2, -4, -6], LENS = {D: 4.8, n: 1.5}, NEED = {D: 3.2, n: 1.75};
+  /* low: 아래에 막대를 놓을 높이 */
+  const bench = (m, low = 0) => {
+    const {A, w, h, small} = m, x0 = A.x0 + (small ? 6 : 10), x1 = w - (small ? 6 : 24), top = A.y0 + (small ? 0 : 8), bot = h - (small ? 7 : 24), W = x1 - x0, H = bot - top, k = min((W - (small ? 26 : 70)) / 31.4, (H - low - (small ? 26 : 56)) / 12.6), ox = x0 + (W - 31.4 * k) / 2 + (low ? 0 : 1.3 * k), oy = top + (H - low) / 2 + (small ? 2 : 6);
+    return {k, x0, x1, top, bot, W, H, low, X: v => ox + v * k, Y: v => oy - v * k, r: small ? 12 : 16, z: small ? .62 : 1};
+  };
+  const glassOf = (V, D, n) => { const q = M.lens(D, n), P = []; for (let y = -6; y <= 6; y += .4) P.push([V.X(q.x(y)), V.Y(y)]); for (let y = 6; y >= -6; y -= .4) P.push([V.X(2 * M.HALF - q.x(y)), V.Y(y)]); return P; };
+  const glass = (g, V, D, n) => { if (D < .05) return; const P = glassOf(V, D, n), s = g.createLinearGradient(V.X(M.HALF - D / 2), 0, V.X(M.HALF + D / 2), 0); s.addColorStop(0, 'rgba(120,176,226,.5)'); s.addColorStop(.35, 'rgba(206,228,246,.55)'); s.addColorStop(1, 'rgba(94,152,210,.55)'); pen.area(g, P, s); pen.line(g, [...P, P[0]], '#4f8ac4', V.z < 1 ? 1.6 : 2.6); };
+  const table = (g, V) => { card(g, V.x0, V.top, V.W, V.H, V.r, '#f6f9fc'); };
+  const lamp = (g, V, t) => { const x = V.X(0), y = V.Y(0), r = 9 * V.z, s = g.createRadialGradient(x, y, 1, x, y, r * 2.8); s.addColorStop(0, 'rgba(255,214,110,.95)'); s.addColorStop(1, 'rgba(255,214,110,0)'); pen.dot(g, x, y, r * 2.8, s); pen.dot(g, x, y, r * .8, '#fff'); pen.dot(g, x, y, r * .55, LIT); };
+  const goal = (g, V, hot = 0) => { const x = V.X(2 * M.HALF), y = V.Y(0), r = 9 * V.z; if (hot > 0) { const s = g.createRadialGradient(x, y, 1, x, y, r * 3.4); s.addColorStop(0, `rgba(255,190,60,${.9 * hot})`); s.addColorStop(1, 'rgba(255,190,60,0)'); pen.dot(g, x, y, r * 3.4, s); } pen.dot(g, x, y, r * .8, '#fff'); g.beginPath(); g.arc(x, y, r * .8, 0, 7); g.strokeStyle = TIME; g.lineWidth = 3 * (V.z < 1 ? .7 : 1); g.stroke(); };
+  /* 광학 거리 o 만큼 왔을 때의 자리 */
+  const far = (y, o, D, n) => { const q = M.path(y, D, n), P = q.pts, a = q.air / 2, L = [a, q.glass * n, a]; let i = 0; while (i < 2 && o > L[i]) { o -= L[i]; i++; } const f = L[i] > 1e-6 ? min(1, o / L[i]) : 1; return [mix(P[i][0], P[i + 1][0], f), mix(P[i][1], P[i + 1][1], f)]; };
+  const ways = (g, V, D, n, c, w, dash) => { for (const y of YS) pen.line(g, M.path(y, D, n).pts.map(p => [V.X(p[0]), V.Y(p[1])]), c, w, dash); };
+  const bullet = (g, V, p, c = LIT, k = 1) => { const r = 7.5 * (V.z < 1 ? .68 : 1) * k; pen.dot(g, V.X(p[0]), V.Y(p[1]), r, '#fff'); pen.dot(g, V.X(p[0]), V.Y(p[1]), r * .72, c); };
+  const flock = (g, V, o, D, n, ys = YS) => { for (const y of ys) bullet(g, V, far(y, o, D, n)); };
+  /* 길마다 공기로 바꾼 길이. o 까지만 채운다 */
+  const bars = (g, m, V, D, n, o = 99, title = 1) => {
+    const {small} = m, px = small ? 13 : 15, x0 = V.X(0), y0 = V.bot - V.low + (small ? 17 : 30), rh = (V.low - (small ? 23 : 44)) / 7, bh = rh * .66;
+    if (title) { const t1 = small ? '공기 길 + ' : '공기로 바꾼 길이 = 공기 속 길 + ', t2 = `${trim(n, 2)} × 유리 속 길`, w1 = pen.wide(g, t1, px); pen.text(g, t1, x0, y0 - (small ? 9 : 15), px, {al: 'left', halo: 0, c: AIRT, w: 600}); pen.text(g, t2, x0 + w1, y0 - (small ? 9 : 15), px, {al: 'left', halo: 0, c: GL, w: 600}); }
+    YS.forEach((y, i) => { const q = M.path(y, D, n), a = q.air / 2, L = [a, q.glass * n, a], Y = y0 + rh * (i + .5); let x = 0, left = o; pen.box(g, x0, Y - bh / 2, q.o * V.k, bh, 2, '#e6ebef'); L.forEach((l, j) => { const v = min(l, max(0, left)); if (v > 0) { g.fillStyle = j === 1 ? GL : AIR; g.fillRect(x0 + x * V.k, Y - bh / 2, v * V.k, bh); } x += l; left -= l; }); });
+    const X = x0 + M.EDGE * V.k; pen.line(g, [[X, y0 - 2], [X, y0 + rh * 7 + 2]], TIME, small ? 1.6 : 2.2, [5, 4]); return {y0, rh, X};
+  };
+  /* 진짜 빛과 P 를 지나는 스크린 */
+  const real = (g, m, V, D, n) => {
+    const x = V.X(2 * M.HALF), H = []; g.save(); g.beginPath(); g.rect(V.x0 + 2, V.top + 2, V.W - 4, V.H - V.low - 4); g.clip(); for (const y of [6, 5, 4, 3, 2, 1, 0, -1, -2, -3, -4, -5, -6]) { const q = M.trace(y * .985, D, n); pen.line(g, q.pts.map(p => [V.X(p[0]), V.Y(p[1])]), 'rgba(224,154,18,.85)', m.small ? 1.3 : 2); if (q.hit != null) H.push(q.hit); }
+    pen.box(g, x - 1, V.Y(6.2), m.small ? 4 : 7, 12.4 * V.k, 2, '#8693a0'); for (const v of H) if (abs(v) < 6.2) pen.dot(g, x, V.Y(v), m.small ? 2.6 : 4.5, '#ffb81f'); g.restore(); return max(...H.map(abs));
+  };
+  const caliper = (g, m, V, D, hot, grab) => { const a = V.X(M.HALF - D / 2), b = V.X(M.HALF + D / 2), y = V.Y(-6) + (m.small ? 11 : 20); pen.span(g, a, y, b, y, GL, m.small ? 2 : 3, m.small ? 4 : 6); pen.text(g, `${num(D, 1)} cm`, a - (m.small ? 7 : 12), y, m.small ? 14 : 18, {al: 'right', c: GL, w: 700}); if (grab) pen.knob(g, b + (m.small ? 12 : 17), y, GL, 'x', hot, m.small ? 10 : 13); };
+  const slow = (g, m, V) => pen.text(g, m.small ? '50억 배 느리게' : '실제보다 50억 배 느리게 본 모습', V.x0 + (m.small ? 9 : 16), V.top + (m.small ? 13 : 22), m.small ? 13 : 15, {al: 'left', c: C.soft, halo: 0});
+
+  /* 뜨거운 땅(dir 1)과 찬 바다(dir −1) 위의 두 점 */
+  const field = (g, m, dir) => {
+    const {A, w, h, small, t} = m, x0 = A.x0 + (small ? 6 : 10), x1 = w - (small ? 6 : 24), top = A.y0 + (small ? 0 : 8), W = x1 - x0, H = h - (small ? 7 : 24) - top, L = min(W - (small ? 84 : 190), H * 1.42), xa = x0 + (W - L) / 2, y0 = top + H * (dir > 0 ? .27 : .5), yg = y0 + L * (dir > 0 ? .28 : .15) + (small ? 13 : 28), z = small ? .6 : 1, r = small ? 12 : 16;
+    card(g, x0, top, W, H, r); clip(g, x0, top, W, H, r, () => {
+      if (dir > 0) pen.fade(g, x0, top, W, yg - top, '#cfe4f5', '#e6eff5', '#fbe3cd', '#f8c7a0'); else pen.fade(g, x0, top, W, yg - top, '#fbe9d6', '#eef2f4', '#c3dcf1', '#a3c8e8');
+      if (dir > 0) { pen.fade(g, x0, yg, W, top + H - yg, '#6b727a', '#565d66'); for (let i = -1; i < 9; i++) pen.area(g, [[x0 + W * (i / 8) + 10 * z, yg + (top + H - yg) * .5], [x0 + W * (i / 8) + 62 * z, yg + (top + H - yg) * .5], [x0 + W * (i / 8) + 54 * z, yg + (top + H - yg) * .5 + 5 * z], [x0 + W * (i / 8), yg + (top + H - yg) * .5 + 5 * z]], '#f3ead2'); }
+      else { pen.fade(g, x0, yg, W, top + H - yg, '#5c93c4', '#2f6699'); for (let i = 0; i < 14; i++) { const x = x0 + ((i * 83 + (still ? 0 : t * 6)) % (W + 30)) - 15, y = yg + 14 * z + (i * 37) % max(10, top + H - yg - 24 * z); pen.line(g, [[x - 10 * z, y], [x, y - 3 * z], [x + 10 * z, y]], 'rgba(255,255,255,.4)', 1.6); } }
+      /* 아지랑이 */
+      if (dir > 0) for (let i = 0; i < 9; i++) { const x = x0 + W * (i + .5) / 9; pen.line(g, Array.from({length: 9}, (_, j) => [x + sin(j * .9 + (still ? 0 : t * 2.2) + i) * 3.5 * z, yg - 3 - j * 4.4 * z]), 'rgba(255,255,255,.55)', 2 * z); }
+    });
+    const X = v => xa + v * L, Y = v => y0 - v * L * dir; return {X, Y, L, yg, z, x0, x1, top, W, H, bot: top + H, xa, y0};
+  };
+  const eye = (g, x, y, z) => { g.save(); g.beginPath(); g.ellipse(x + 15 * z, y, 17 * z, 11 * z, 0, 0, 7); g.fillStyle = '#fff'; g.fill(); g.strokeStyle = '#3b4854'; g.lineWidth = 2.4 * z; g.stroke(); g.restore(); pen.dot(g, x + 7 * z, y, 7 * z, '#5a7fa8'); pen.dot(g, x + 5 * z, y, 3.6 * z, '#1d2730'); };
+  /* 불빛이 (x, y) 에 오는 가로등과 등대 */
+  const post = (g, x, y, yg, z) => { pen.line(g, [[x - 26 * z, yg], [x - 26 * z, y - 12 * z]], '#4b5864', 5 * z); pen.line(g, [[x - 26 * z, y - 12 * z], [x + 3 * z, y - 12 * z]], '#4b5864', 4 * z); pen.box(g, x - 33 * z, yg - 9 * z, 14 * z, 9 * z, 2, '#3b4650'); pen.area(g, [[x - 11 * z, y - 2 * z], [x - 6 * z, y - 12 * z], [x + 6 * z, y - 12 * z], [x + 11 * z, y - 2 * z]], '#3b4650'); glow(g, x, y, z); };
+  const glow = (g, x, y, z) => { const s = g.createRadialGradient(x, y, 1, x, y, 20 * z); s.addColorStop(0, 'rgba(255,205,90,.95)'); s.addColorStop(1, 'rgba(255,205,90,0)'); pen.dot(g, x, y, 20 * z, s); pen.dot(g, x, y, 6 * z, '#fff3c4'); };
+  const tower = (g, x, y, yg, z, a = 1) => { const c = x - 16 * z, b = yg + 3 * z, W = v => 11 * z + 7 * z * (v - y) / max(1, b - y); g.save(); g.globalAlpha *= a; if (a === 1) { g.beginPath(); g.ellipse(c, b + 2 * z, 36 * z, 9 * z, 0, 0, 7); g.fillStyle = '#7b7266'; g.fill(); } const n = 5, y1 = y + 10 * z; for (let i = 0; i < n; i++) { const p = mix(y1, b, i / n), q = mix(y1, b, (i + 1) / n); pen.area(g, [[c - W(p), p], [c + W(p), p], [c + W(q), q], [c - W(q), q]], i % 2 ? '#fbfbf9' : '#cf4b3f'); } pen.box(g, c - 14 * z, y + 7 * z, 28 * z, 4 * z, 1, '#3b4650'); pen.box(g, c - 9 * z, y - 8 * z, 18 * z, 15 * z, 2, '#ffe9a8'); pen.area(g, [[c - 12 * z, y - 8 * z], [c, y - 19 * z], [c + 12 * z, y - 8 * z]], '#3b4650'); g.restore(); if (a === 1) glow(g, x, y, z * .8); };
+  const TB = {}, tb = s => TB[s] || (TB[s] = M.run(s)), onway = (s, T) => { const P = tb(s); let i = 0; while (i < P.length - 1 && P[i + 1][2] < T) i++; const a = P[i], b = P[min(P.length - 1, i + 1)], f = b[2] > a[2] ? clamp((T - a[2]) / (b[2] - a[2]), 0, 1) : 1; return [mix(a[0], b[0], f), mix(a[1], b[1], f), T >= P[P.length - 1][2]]; };
+  const bow = (F, s) => Array.from({length: 61}, (_, i) => [F.X(i / 60), F.Y(-4 * s * i / 60 * (1 - i / 60))]);
+
+  /* 거울과 두 점 */
+  const hall = (g, m, kind, x, o = {}) => {
+    const {A, w, h, small} = m, pw = small ? 128 : 280, x0 = A.x0 + (small ? 6 : 10), x1 = w - (small ? 6 : 24), top = A.y0 + (small ? 0 : 8), H = h - (small ? 7 : 24) - top, gap = small ? 7 : 16, W = x1 - x0 - pw - gap, k = min(W / 21, (H - (small ? 44 : 90)) / 6.6), cx = x0 + W / 2, oy = top + H / 2 + 3.1 * k + (small ? 6 : 10), X = v => cx + v * k, Y = v => oy - v * k, z = small ? .62 : 1;
+    card(g, x0, top, W, H, small ? 12 : 16, '#f6f9fc'); const P = []; for (let i = -84; i <= 84; i++) { const a = i / 10; if (M.mirror(a, kind) > -.2) P.push([X(a), Y(M.mirror(a, kind))]); }
+    clip(g, x0, top, W, H, small ? 12 : 16, () => { const q = (small ? 5 : 9); pen.line(g, P.map(p => [p[0], p[1] - q * .5]), '#a9b7c4', q * 1.3); pen.line(g, P.map(p => [p[0], p[1] + 1]), '#5f7f9f', small ? 2 : 3.2); });
+    const at = [X(x), Y(M.mirror(x, kind)) + (small ? 2 : 3)], on = abs(x) < .04; for (const q of o.many || [x]) { const a = [X(q), Y(M.mirror(q, kind)) + (small ? 2 : 3)]; pen.line(g, [[X(-M.C), Y(0)], a, [X(M.C), Y(0)]], on || o.many ? LIT : '#8b97a2', small ? 2.4 : 3.8, on || o.many ? undefined : [8, 6]); }
+    for (const [v, c] of [[-M.C, LIT], [M.C, TIME]]) { pen.dot(g, X(v), Y(0), 10 * z, '#fff'); pen.dot(g, X(v), Y(0), 7 * z, c); }
+    return {X, Y, z, at, b: {x: x0, y: top, w: W, h: H}, q: {x: x1 - pw, y: top, w: pw, h: H}, on};
+  };
+  const hill = (g, m, V, kind, x, o = {}) => {
+    const {small} = m, b = V.q, L = small ? 12 : 24, top = b.y + (small ? 42 : 76), bot = b.y + b.h - (small ? 30 : 50), Xx = v => b.x + b.w / 2 + v * (b.w / 2 - L) / 7, Y = v => bot - (bot - top) * (v - 16.6) / 7; card(g, b.x, b.y, b.w, b.h); pen.text(g, '길의 길이', b.x + b.w / 2, b.y + (small ? 13 : 24), small ? 13 : 16, {halo: 0, c: TIME, w: 600}); pen.line(g, [[b.x + L, bot], [b.x + b.w - L, bot]], '#8b97a2', 1.8); pen.text(g, small ? '반사하는 자리' : '거울에서 반사하는 자리', b.x + b.w / 2, b.y + b.h - (small ? 11 : 20), small ? 13 : 15, {halo: 0, c: WAY, w: 600});
+    if (o.ask) { pen.text(g, '?', b.x + b.w / 2, (top + bot) / 2, small ? 34 : 60, {halo: 0, c: C.mute, w: 700}); return; }
+    pen.line(g, Array.from({length: 57}, (_, i) => { const v = -7 + i / 4; return [Xx(v), Y(M.bounce(v, kind))]; }), TIME, small ? 3 : 4.6); const y = Y(M.bounce(0, kind)); pen.line(g, [[Xx(-2.6), y], [Xx(2.6), y]], '#3b4854', small ? 1.4 : 2); const q = Y(M.bounce(x, kind)); pen.dot(g, Xx(x), q, small ? 6 : 9, '#fff'); pen.dot(g, Xx(x), q, small ? 4.4 : 6.8, WAY);
+    pen.text(g, kind === 0 ? (small ? '가운데가 짧다' : '가운데가 가장 짧아요') : kind === 1 ? (small ? '모두 같다' : '어디든 똑같아요') : small ? '가운데가 길다' : '가운데가 가장 길어요', b.x + b.w / 2, b.y + (small ? 31 : 52), small ? 14 : 19, {halo: 0, c: TIME, w: 700});
+  };
+
+  const lensy = {
+    k: '렌즈', nick: '같은 시간의 렌즈', s: {...LENS}, b: {...LENS}, act: 'D', cols: '1.1fr 1fr 1.15fr',
+    n: {
+      D: {i: 1, at: [0, 0], n: '렌즈의 가운데 두께', u: 'cm', d: 1, min: 0, max: 6, step: .1, c: GL},
+      n: {i: 1, at: [0, 1], n: '유리의 굴절률 n', d: 2, min: 1.4, max: 2, step: .05, x0: 1.4, c: VEL},
+      e: {at: [1, .5], n: '유리 때문에 늦는 길이', u: 'cm', d: 1, c: C.green, f: s => M.delay(s.D, s.n), lo: () => 0, hi: () => 4, e: s => `(${tint(VEL, trim(s.n, 2))} − 1) × ${tint(GL, num(s.D, 1))}`},
+      gap: {at: [2, .5], n: s => (M.gap(s.D, s.n) < -.5 ? '가운데 빛이 늦는 시간' : '가운데 빛이 이른 시간'), u: '피코초', c: TIME, f: s => M.gap(s.D, s.n), fmt: v => num(abs(v)), tag: () => '', e: s => `(2.4 cm − ${tint(C.green, num(M.delay(s.D, s.n), 1) + ' cm')}) ÷ 빛의 빠르기`},
+    },
+    l: [['D', 'e', '두꺼울수록 늦어요'], ['n', 'e', '굴절률이 클수록 늦어요'], ['e', 'gap', '2.4 cm면 딱 맞아요']],
+    steps: [
+      {
+        k: '예상', h: '가장자리로 돌아간 빛은<br>늦게 도착할까요?', p: '한 점을 떠난 빛이 렌즈를 지나 한 점에 모여요. 가장자리로 가는 길은 31.2 cm, 가운데로 곧게 가는 길은 28.8 cm예요.',
+        s: {...LENS}, show: [], lit: [], fix: 1, ui: {cone: 1}, ask: ['가장자리가 늦다', '모두 함께 도착한다', '가운데가 늦다'],
+        a: {h: '어느 길로 가든<br>똑같이 도착해요', show: [], ui: {cone: 2}, p: ['가장자리 길이 2.4 cm 더 길어요. 하지만 가운데로 간 빛은 두꺼운 유리를 지나느라 느려져요. 둘이 딱 맞아떨어져요.', '맞아요. 가장자리 길은 더 길지만, 가운데로 간 빛은 두꺼운 유리를 지나느라 느려져요. 둘이 딱 맞아떨어져요.', '가운데로 간 빛이 유리에서 느려지는 것은 맞아요. 그런데 가장자리 길은 2.4 cm 더 길어요. 둘이 딱 맞아떨어져요.']},
+      },
+      {
+        k: '없으면', h: '렌즈가 없으면 가운데 빛이<br>80피코초 먼저 도착해요', p: '길마다 빛을 하나씩 보냈다고 생각해 보세요. 가장자리 길은 2.4 cm 더 길어서 늦어요. 이 차이를 메우려면 가운데 빛을 늦춰야 해요. 1피코초는 1조분의 1초예요.',
+        s: {D: 0, n: 1.5}, b: {...LENS}, show: ['gap'], lit: ['gap'], fix: 1, ui: {none: 1},
+      },
+      {
+        k: '유리', h: '유리 4.8 cm는<br>공기 7.2 cm와 같아요', p: '유리에서는 빛이 1.5배 느려요. 유리 4.8 cm를 지나는 동안 옆의 빛은 공기에서 7.2 cm를 가요. 이렇게 공기로 바꾼 길이 <b>n × 길이</b>를 광학 거리라고 해요.',
+        s: {...LENS}, show: ['e'], lit: ['D', 'n', 'e'], fix: 1, ui: {slab: 1},
+      },
+      {
+        k: '합치기', h: '길고 얇은 길과 짧고 두꺼운<br>길의 시간이 같아요', p: '막대 일곱 개는 일곱 길을 공기로 바꾼 길이예요. 주황은 공기, 파랑은 유리에서 온 몫이에요. 모두 31.2 cm라서 빛이 함께 도착해요. 렌즈의 둥근 모양은 이 시간을 맞추는 모양이에요.',
+        s: {...LENS}, fix: 1, ui: {sum: 1},
+      },
+      {
+        k: '맞추기', h: '두께를 바꿔 모든 막대의<br>끝을 맞춰 보세요', p: '렌즈 아래의 손잡이를 끌면 두께가 바뀌어요. 노란 선은 스넬 법칙대로 꺾이는 진짜 빛이에요. 막대의 끝이 나란해질 때 빛이 어떻게 되는지 보세요.',
+        s: {D: 1.5, n: 1.5}, jump: 1, b: {...LENS}, show: ['e'], fix: ['n'], ui: {fit: 1}, need: m => m.mem.own && abs(m.s.D - 4.8) < .06,
+        a: {h: '시간이 모두 같아지자<br>빛이 한 점에 모였어요', p: '굴절 법칙을 하나하나 쓰지 않아도 시간만 맞추면 빛이 모여요. 모든 길의 시간이 같으니 어느 길도 더 빠르지 않고, 빛은 그 모든 길로 가요.', show: ['e', 'gap'], ui: {fit: 2}},
+      },
+      {
+        k: '신기루', h: '뜨거운 길 위에서는<br>휜 길이 더 빨라요', p: '먼 가로등의 불빛이에요. 뜨거운 공기에서는 빛이 아주 조금 빨라서, 땅 쪽으로 휘어 가면 길어도 먼저 도착해요. 눈에는 보라 점선 쪽에서 온 것처럼 보여서, 불빛이 길바닥에 비친 듯해요. 이것이 신기루예요.',
+        s: {...LENS}, show: [], lit: [], fix: 1, ui: {heat: 1},
+      },
+      {
+        k: '거울', h: '가장 짧지 않아도 돼요.<br>평평한 곳이면 빛이 가요', p: '평평한 거울에서는 가운데 길이 가장 짧아요. 많이 휜 거울에서는 가운데 길이 오히려 가장 길어요. 그래도 빛은 가운데에서 반사해요. 두 곡선 모두 가운데의 기울기가 0이에요. <b>δ∫n ds = 0</b>',
+        s: {...LENS}, show: [], lit: [], fix: 1, ui: {bend: 1},
+      },
+      {
+        k: '바꿔 보기', free: 1, h: ({s}) => { const q = M.gap(s.D, s.n); return abs(q) < 1.7 ? '모든 길의 시간이 같아서<br>한 점에 모여요' : q > 0 ? '가운데 빛이 일러요.<br>더 뒤에서 모여요' : '가운데 빛이 늦어요.<br>더 앞에서 모여요'; }, p: '두께와 굴절률을 바꿔 보세요. (n − 1) × 두께가 2.4 cm일 때 막대의 끝이 나란해져요. 굴절률이 크면 얇은 렌즈로도 충분해요. <b>∫n ds = 일정</b>',
+        s: {D: 3, n: 1.5}, b: {...LENS}, ui: {free: 1},
+      },
+      {
+        k: '문제', tasks: [
+          {
+            h: '굴절률 1.75인 유리라면<br>두께가 몇 cm여야 할까요?', p: '가장자리 길은 31.2 cm, 두 점 사이의 곧은 거리는 28.8 cm예요. 가운데 빛과 가장자리 빛이 함께 도착하도록 두께를 정하고 빛을 보내 보세요.',
+            s: {D: 5.5, n: 1.75}, b: {D: 5.5, n: 1.75}, act: 'D', show: [], fix: ['n'], ui: {swap: 1}, btn: '빛 보내기', throw: m => { m.ui.swap = 2; m.mem.c = 0; return 3.6; }, after: {swap: 3},
+            ok: m => abs(m.s.D - 3.2) < .06, yes: '맞았어요. 3.2 cm예요', yp: '유리가 늦추는 길이는 (1.75 − 1) × D예요. 이것이 31.2 − 28.8 = 2.4 cm와 같아야 하니 D = 2.4 ÷ 0.75 = 3.2 cm예요.',
+            no: m => { m.ui.swap = 1; const v = M.delay(m.s.D, 1.75); return `유리 때문에 늦은 길이가 ${num(v, 2)} cm예요. 가장자리 길이 더 긴 만큼과 견주어 보세요.`; },
+          },
+          {
+            h: '타원 거울의 한 초점에서<br>나온 빛은 어떻게 될까요?', p: '두 점은 타원의 두 초점이에요. 거울의 여러 곳에서 반사해 다른 초점으로 가는 길들의 길이를 견주어 보세요.',
+            s: {...LENS}, b: {...LENS}, show: [], lit: [], keep: 1, fix: 1, ui: {oval: 1}, after: {oval: 2}, then: m => { m.t = 0; }, ask: ['가운데 길만 빛이 간다', '모든 길이 같아 다 모인다', '가장자리 길이 가장 짧다'], ok: 1,
+            yes: '맞았어요. 모두 모여요', yp: '타원은 두 초점까지 거리의 합이 같은 점들이에요. 곡선이 어디서나 평평하니 빛은 모든 길로 가서 다른 초점에 함께 도착해요.',
+            why: ['가운데만 특별하다고 본 것이에요. 타원 위의 점에서 두 초점까지 거리의 합은 어떤가요?', '', '타원은 두 점에서 잰 거리의 합으로 그려요. 줄에 연필을 걸어 타원을 그리는 모습을 떠올려 보세요.'],
+          },
+          {
+            h: '찬 바다 위에서는<br>빛이 어떤 길로 올까요?', p: '이번에는 바다 쪽 공기가 차갑고 위쪽 공기가 따뜻해요. 먼 등대의 불빛은 어떤 길로 눈에 들어올까요?',
+            s: {...LENS}, b: {...LENS}, show: [], lit: [], keep: 1, fix: 1, ui: {sea: 1}, after: {sea: 2}, then: m => { m.t = 0; }, ask: ['위로 볼록한 길', '곧은 길', '아래로 처진 길'], ok: 0,
+            yes: '맞았어요. 위로 볼록해요', yp: '이번에는 위쪽이 빨라서 위로 돌아가요. 눈에는 등대가 실제보다 높이 떠 보여요. 휜 정도는 크게 과장했어요.',
+            why: ['', '곧은 길은 가장 짧을 뿐이에요. 어느 쪽 공기에서 빛이 더 빠른가요?', '뜨거운 길 위의 신기루와 같다고 본 것이에요. 이번에는 빠른 공기가 어느 쪽에 있나요?'],
+          },
+        ],
+      },
+    ],
+    enter(m) { m.mem = {c: 0, own: 0}; },
+    touch(m) { m.mem.own = 1; },
+    tick(m, e) { m.mem.c = (m.mem.c || 0) + e; },
+    low: m => (m.small ? 92 : 168),
+    knobs(m) { if (!(m.ui.fit === 1 || m.ui.free || m.ui.swap === 1)) return []; const V = bench(m, m.ui.swap ? 0 : this.low(m)); return [{id: 'D', x: V.X(M.HALF + m.s.D / 2) + (m.small ? 12 : 17), y: V.Y(-6) + (m.small ? 11 : 20), r: 40}]; },
+    pull(m, id, x) { const V = bench(m, m.ui.swap ? 0 : this.low(m)); m.set({D: clamp(round(((x - (m.small ? 12 : 17) - V.X(M.HALF)) / V.k) * 20) / 10, 0, 6)}, 'D'); m.mem.own = 1; },
+
+    draw(g, w, h, m) {
+      const {ui, s, small, fs, mem} = m, t = m.t, c = mem.c || 0, {D, n} = s, E = M.EDGE;
+      if (ui.cone) {
+        const V = bench(m), done = ui.cone === 2, u = still ? 4.2 : done ? t % 7.4 : t % 2.9, o = u * 6; table(g, V); if (done) ways(g, V, D, n, 'rgba(224,154,18,.45)', small ? 1.6 : 2.6); else for (const y of YS) pen.line(g, M.path(y, D, n).pts.slice(0, 2).map(p => [V.X(p[0]), V.Y(p[1])]), 'rgba(224,154,18,.35)', small ? 1.5 : 2.4); glass(g, V, D, n); goal(g, V, done && !still ? ease((o - E) / 1.5) * (1 - ease((u - 6.9) / .5)) : 0); lamp(g, V, t);
+        g.save(); if (!done && !still) g.globalAlpha = 1 - ease((u - 2.2) / .5); if (o < E) flock(g, V, done ? o : min(o, 11.9), D, n); g.restore(); if (!still) slow(g, m, V);
+        if (done) { pen.text(g, `${num(min(o, E) / 30, 2)}나노초`, V.X(M.HALF), V.bot - (small ? 13 : 24), small ? 15 : 20, {halo: 0, c: TIME, w: 700}); } return;
+      }
+      if (ui.none || ui.sum) {
+        const V = bench(m, this.low(m)), d = ui.none ? 0 : D, T = 8.4, u = still ? 9 : t % T, o = u * 6; table(g, V); ways(g, V, d, n, 'rgba(224,154,18,.45)', small ? 1.4 : 2.2, ui.none ? [6, 5] : undefined); glass(g, V, d, n); goal(g, V, still ? .5 : ease((o - E) / 1.5) * (1 - ease((u - T + .5) / .5))); lamp(g, V, t); if (o < E) for (const y of YS) { const a = M.path(y, d, n).o; if (o < a) bullet(g, V, far(y, o, d, n)); } if (!still) slow(g, m, V);
+        const B = bars(g, m, V, d, n, still ? 99 : o * 1); if (ui.none) { const x = V.X(0) + 28.8 * V.k, y = B.y0 + B.rh * 3.5; pen.text(g, '2.4 cm', B.X + (small ? 4 : 12), y, small ? 13 : 17, {al: 'left', halo: 0, c: TIME, w: 700}); pen.line(g, [[x, y], [B.X, y]], TIME, small ? 2 : 3); } else if (!small) pen.text(g, '31.2 cm', B.X + 10, B.y0 + B.rh * 3.5, 17, {al: 'left', halo: 0, c: TIME, w: 700}); return;
+      }
+      if (ui.slab) {
+        /* 유리 막대와 나란한 공기 길. 1초에 3 cm */
+        const {A} = m, x0 = A.x0 + (small ? 6 : 10), x1 = w - (small ? 6 : 24), top = A.y0 + (small ? 0 : 8), H = h - (small ? 7 : 24) - top, W = x1 - x0, k = (W - (small ? 50 : 150)) / 8.4, a = x0 + (W - 8.4 * k) / 2 + .6 * k, X = v => a + v * k, y1 = top + H * .3, y2 = top + H * .68, z = small ? .7 : 1.15, T = 5.2, u = still ? 2.4 : min(2.4, t % T), o = u * 3, hh = H * .13, B = {z, X, Y: v => v}; card(g, x0, top, W, H, small ? 12 : 16, '#f6f9fc');
+        pen.line(g, [[X(-.6), y1], [X(7.8), y1]], 'rgba(224,154,18,.4)', small ? 2 : 3); pen.line(g, [[X(-.6), y2], [X(7.8), y2]], 'rgba(224,154,18,.4)', small ? 2 : 3); const s1 = g.createLinearGradient(0, y1 - hh, 0, y1 + hh); s1.addColorStop(0, 'rgba(206,228,246,.8)'); s1.addColorStop(1, 'rgba(110,166,220,.6)'); pen.box(g, X(0), y1 - hh, 4.8 * k, hh * 2, 5, s1); pen.line(g, [[X(0), y1 - hh], [X(4.8), y1 - hh], [X(4.8), y1 + hh], [X(0), y1 + hh], [X(0), y1 - hh]], '#4f8ac4', small ? 1.5 : 2.4);
+        /* 1초(0.1나노초)마다 남는 자국 */
+        for (let i = 0; i <= 4; i++) if (o >= i * 1.8 - .01) { pen.dot(g, X(i * 1.2), y1, small ? 3 : 5, GL); pen.dot(g, X(i * 1.8), y2, small ? 3 : 5, AIR); }
+        bullet(g, B, [o / 1.5, y1]); bullet(g, B, [o, y2]); pen.line(g, [[X(0), y1 - hh], [X(0), y2 + (small ? 10 : 18)]], 'rgba(90,104,118,.45)', 1.4, [4, 4]);
+        pen.span(g, X(0), y1 - hh - (small ? 11 : 20), X(4.8), y1 - hh - (small ? 11 : 20), GL, small ? 2 : 3, small ? 4 : 6); pen.chip(g, '유리 4.8 cm', X(2.4), y1 - hh - (small ? 11 : 20), small ? 14 : 18, {c: GL}); pen.span(g, X(0), y2 + (small ? 17 : 34), X(7.2), y2 + (small ? 17 : 34), AIR, small ? 2 : 3, small ? 4 : 6); pen.chip(g, '공기 7.2 cm', X(3.6), y2 + (small ? 17 : 34), small ? 14 : 18, {c: AIRT});
+        if (!still) pen.text(g, small ? '100억 배 느리게' : '실제보다 100억 배 느리게 본 모습', X(7.8), top + (small ? 13 : 24), small ? 13 : 15, {al: 'right', halo: 0, c: C.soft}); pen.text(g, small ? '점 사이의 시간은 모두 같아요' : '점과 점 사이의 시간은 위아래 모두 똑같아요', X(3.6), top + H - (small ? 12 : 26), small ? 13 : 16, {halo: 0, c: C.soft}); return;
+      }
+      if (ui.fit || ui.free) {
+        const V = bench(m, this.low(m)), ok = abs(M.gap(D, n)) < 1.7; table(g, V); real(g, m, V, D, n); glass(g, V, D, n); if (!ok) goal(g, V, 0); if (ok) { const u = still ? 9 : t % 7, o = u * 6; if (o < E) flock(g, V, o, D, n); goal(g, V, still ? .6 : .35 + .65 * ease((o - E) / 1.5) * (1 - ease((u - 6.4) / .5))); } else if (!still) { const u = t % 7, o = u * 6; for (const y of [5, 3, 1, -1, -3, -5]) { const P = M.trace(y * .985, D, n).pts, L = P.slice(1).map((p, i) => hypot(p[0] - P[i][0], p[1] - P[i][1]) * (i === 1 && P.length > 3 ? n : 1)); let q = o, i = 0; while (i < L.length && q > L[i]) { q -= L[i]; i++; } if (i < L.length) { const f = q / L[i], e = [mix(P[i][0], P[i + 1][0], f), mix(P[i][1], P[i + 1][1], f)]; if (abs(e[1]) < 6.4) bullet(g, V, e); } } }
+        lamp(g, V, t); const k = this.knobs(m).length, H0 = m.hot === 'D' || m.hold === 'D'; caliper(g, m, V, D, H0, k); if (!still) slow(g, m, V); bars(g, m, V, D, n, 99, !small); return;
+      }
+      if (ui.swap) {
+        const V = bench(m), run = ui.swap === 2, done = ui.swap === 3, u = run ? min(c, 3.5) : still ? 2.2 : done ? t % 5 : t % 1.8, o = u * 10; table(g, V); if (!still) pen.text(g, small ? '30억 배 느리게' : '실제보다 30억 배 느리게 본 모습', V.x0 + (small ? 9 : 16), V.bot - (small ? 13 : 24), small ? 13 : 15, {al: 'left', halo: 0, c: C.soft}); if (done) real(g, m, V, D, n); else for (const [y, cc] of [[6, AIR], [0, GL]]) { const P = M.path(y, D, n).pts; pen.line(g, P.map(p => [V.X(p[0]), V.Y(p[1])]), cc, small ? 2 : 3, [8, 6]); } glass(g, V, D, n); goal(g, V, done ? .6 : 0); lamp(g, V, t); const q = done ? YS : [6, 0];
+        for (const y of q) { const a = M.path(y, D, n).o; if (run || done) { if (o < a || run) bullet(g, V, far(y, min(o, a), D, n), y ? LIT : GL, y ? 1 : 1.1); } else if (!still) { g.save(); g.globalAlpha = 1 - ease((u - 1.2) / .45); bullet(g, V, far(y, min(o, 11), D, n), y ? LIT : GL); g.restore(); } }
+        caliper(g, m, V, D, m.hot === 'D' || m.hold === 'D', ui.swap === 1); pen.chip(g, small ? '31.2 cm' : '가장자리 길 31.2 cm', V.X(24), V.Y(4.9), small ? 13 : 16, {c: AIRT, W: w}); pen.chip(g, small ? 'n = 1.75' : '유리의 굴절률 1.75', V.x0 + (small ? 8 : 16), V.top + (small ? 17 : 28), small ? 13 : 16, {c: VEL, al: 'left'}); return;
+      }
+      if (ui.heat || ui.sea) {
+        const dir = ui.sea ? -1 : 1, F = field(g, m, dir), ask = ui.sea === 1, {z, L} = F, W3 = [[0, '곧은 길', '#4d5965'], [.15, '휜 길', '#c9460e'], [.28, small ? '더 휜 길' : '더 많이 휜 길', '#4d5965']], T = 7.6, u = still ? 9 : t % T, tm = u / 4.4, lw = small ? 2.2 : 3.6, px = small ? 13 : 16;
+        if (dir > 0) post(g, F.X(0), F.Y(0), F.yg, z); else tower(g, F.X(0), F.Y(0), F.yg, z); eye(g, F.X(1), F.Y(0), z * 1.05);
+        const note = () => pen.text(g, small ? '빠르기의 차이는 수천 배 크게 그렸어요' : `위로 갈수록 공기가 고르게 ${dir > 0 ? '차가워진다고' : '따뜻해진다고'} 보았고, 빠르기의 차이는 수천 배 크게 그렸어요`, F.x0 + (small ? 9 : 16), F.bot - (small ? 11 : 18), small ? 13 : 15, {al: 'left', c: '#fff', halo: 0});
+        if (ask) { const f = still ? .5 : (t % 2.4) / 2.4; for (const q of [-.15, 0, .15]) pen.line(g, bow(F, q), 'rgba(77,89,101,.55)', lw, [8, 7]); for (const q of [-.15, 0, .15]) { const e = [f, -4 * q * f * (1 - f)]; if (f < .22) { pen.dot(g, F.X(e[0]), F.Y(e[1]), 7 * z + 1, '#fff'); pen.dot(g, F.X(e[0]), F.Y(e[1]), 5 * z + 1, LIT); } } pen.chip(g, '따뜻한 공기', F.X(.5), F.top + (small ? 16 : 30), px, {c: '#b4491c'}); pen.chip(g, '차가운 공기', F.X(.5), F.yg + (small ? 15 : 30), px, {c: SEA}); note(); return; }
+        const list = dir > 0 ? W3 : W3.slice(0, 2); for (const [q, , cc] of list) { const P = bow(F, q); if (q === .15) { pen.line(g, P, 'rgba(255,255,255,.9)', lw + 4); pen.line(g, P, '#ee8a1c', lw + 1); } else pen.line(g, P, cc, lw * .7, [8, 6]); }
+        /* 눈에 들어오는 방향을 거꾸로 이은 선 */
+        const a = ease((tm - .96) / .12) * (still ? 1 : 1 - ease((u - T + .6) / .5)); if (a > 0) { g.save(); g.globalAlpha = a; const v = dir > 0 ? .33 : .45; pen.line(g, [[F.X(1), F.Y(0)], [F.X(1 - v), F.Y(-.6 * v)]], TIME, small ? 1.6 : 2.4, [5, 5]); if (dir < 0) tower(g, F.X(1 - v), F.Y(-.6 * v), F.Y(-.6 * v) + 62 * z, z, .5); g.restore(); }
+        list.forEach(([q, nm, cc], i) => { const e = onway(q, tm), Tq = tb(q)[200][2], got = tm >= Tq; if (!got) { pen.dot(g, F.X(e[0]), F.Y(e[1]), 8.5 * z + 1, '#fff'); pen.dot(g, F.X(e[0]), F.Y(e[1]), 6 * z + 1, q === .15 ? '#ee8a1c' : cc); } const cx = F.X(dir > 0 ? .5 : .36), cy = F.Y(-q * (dir > 0 ? 1 : .92)) + (i === 0 ? -(small ? 15 : 26) * dir : -(small ? 17 : 29)); pen.chip(g, got ? `${nm} ${num(Tq, 2)}` : nm, cx, cy, px, {c: q === .15 ? '#b4491c' : cc}); });
+        pen.text(g, small ? '곧은 길의 시간을 1로' : '걸린 시간은 곧은 길을 1로 둔 값', F.x1 - (small ? 9 : 16), F.top + (small ? 13 : 22), small ? 13 : 15, {al: 'right', c: C.soft, halo: 0}); note(); return;
+      }
+      if (ui.bend || ui.oval) {
+        const T = 12, u = still ? 5 : t % T, kind = ui.oval ? 1 : u < 6 ? 0 : 2, v = u % 6, seq = [[0, 0], [.5, 0], [1.5, -5.5], [3.3, 5.5], [4.2, 0], [6, 0]], x = ui.oval ? (still ? 0 : 6.5 * sin(t * .9)) : still ? 0 : key(v, seq), ans = ui.oval === 2, V = hall(g, m, kind, x, ans ? {many: [-8, -5, -2.5, 0, 2.5, 5, 8]} : {});
+        if (ans) { if (!still) { const o = (t % 4) * 7; if (o < 20) for (const q of [-8, -5, -2.5, 0, 2.5, 5, 8]) { const y = M.mirror(q, 1), a = hypot(q + M.C, y), e = o < a ? [mix(-M.C, q, o / a), y * o / a] : [mix(q, M.C, (o - a) / (20 - a)), y * (1 - (o - a) / (20 - a))]; pen.dot(g, V.X(e[0]), V.Y(e[1]), 8 * V.z, '#fff'); pen.dot(g, V.X(e[0]), V.Y(e[1]), 5.8 * V.z, LIT); } } }
+        else { pen.dot(g, ...V.at, 8 * V.z, '#fff'); pen.dot(g, ...V.at, 5.8 * V.z, WAY); }
+        pen.text(g, ui.oval ? '타원 거울' : kind ? '많이 휜 거울' : '평평한 거울', V.b.x + V.b.w / 2, V.b.y + V.b.h - (small ? 14 : 26), small ? 14 : 18, {halo: 0, c: '#4b6a88', w: 600}); hill(g, m, V, kind, x, {ask: ui.oval === 1});
+      }
+    },
+  };
+  Flow.add('X43-01', {parts: [guard, lensy]});
 })();

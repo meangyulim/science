@@ -87,7 +87,7 @@
   /* ══ 1. 모드 세기 ══ */
   /* 위에서 본 상자 속의 정상파. q 는 지금의 세기(−1~1) */
   const field = (g, x, y, s, a, b, q, m) => {
-    const n = m.small ? 26 : 40, d = s / n; pen.box(g, x, y, s, s, 2, '#fffefb'); for (let i = 0; i < n; i++) { const u = sin(a * PI * (i + .5) / n) * q; if (abs(u) < .03) continue; for (let j = 0; j < n; j++) { const v = u * sin(b * PI * (j + .5) / n); if (abs(v) < .06) continue; g.fillStyle = v > 0 ? `rgba(217,100,12,${v * .85})` : `rgba(35,96,196,${-v * .85})`; g.fillRect(x + d * i, y + d * j, d + .4, d + .4); } }
+    const n = m.small ? 26 : 40, d = s / n; pen.box(g, x, y, s, s, 2, '#fffefb'); /* 마디의 선: 물결이 0을 지나는 순간에도 어떤 물결인지 보이게 */ for (let i = 1; i < a; i++) pen.line(g, [[x + s * i / a, y], [x + s * i / a, y + s]], 'rgba(95,113,131,.3)', 1, [3, 4]); for (let i = 1; i < b; i++) pen.line(g, [[x, y + s * i / b], [x + s, y + s * i / b]], 'rgba(95,113,131,.3)', 1, [3, 4]); for (let i = 0; i < n; i++) { const X0 = round(x + d * i), X1 = round(x + d * (i + 1)); const u = sin(a * PI * (i + .5) / n) * q; if (abs(u) < .03) continue; for (let j = 0; j < n; j++) { const v = u * sin(b * PI * (j + .5) / n); if (abs(v) < .06) continue; g.fillStyle = v > 0 ? `rgba(217,100,12,${v * .85})` : `rgba(35,96,196,${-v * .85})`; const Y0 = round(y + d * j); g.fillRect(X0, Y0, X1 - X0, round(y + d * (j + 1)) - Y0); } }
     const w = m.small ? 4 : 8; g.strokeStyle = '#6d7886'; g.lineWidth = w; g.strokeRect(x - w / 2, y - w / 2, s + w, s + w);
   };
   /* 점들의 8분의 1 공: 원점은 뒤쪽 모서리 */
@@ -114,11 +114,11 @@
     const {small} = m, [L, Q] = split(room(m), m, .47), t = still ? 7 : m.t, c = 9, q = t % c, r = still ? 8.5 : clamp(.6 + q * 1.7, 1, 11.999), i = min(11, floor(r)), end = q > 6.8, sh = end && !still ? 8 : still ? 8 : i, k = min(L.w / 20.8, L.h / 23.5); eighth(g, m, L.x + L.w / 2, L.y + L.h * .53, k, sh, sh + 1, {was: 1}); pill(g, m, `이 껍질에 ${CNT[sh]}가지`, L.x + L.w / 2, L.y + L.h - (small ? 10 : 18), FC);
     const ax = axes(g, m, Q, {x: [0, 12], y: [0, 430], xt: [[4, '4'], [8, '8'], [12, '12']], yt: [[200, '200'], [400, '400']], ls: 34, l: 54, yn: small ? '방법의 수' : '껍질마다 방법의 수', yc: GC, xn: '진동수', xc: FC}), n = end || still ? 12 : i + 1; for (let j = 1; j < n; j++) { const on = j === sh || (end && j === 4) || (still && j === 4); pen.box(g, ax.X(j) + 1, ax.Y(CNT[j]), ax.X(1) - ax.X(0) - 2, ax.y0 - ax.Y(CNT[j]), 1.5, on ? FC : '#b9b3dc'); } pen.line(g, ax.path(v => SM(v), .5, end || still ? 11.6 : max(.6, r), 120), UC, small ? 2.4 : 4); if (end || still) { pill(g, m, '4배', ax.X(6.5), ax.Y(SM(8.5)) - (small ? 14 : 26), GC); pill(g, m, small ? 'f²' : 'f²을 따르는 곡선', ax.X(small ? 9.4 : 6.2), ax.Y(small ? 385 : 370), UT); }
   };
-  /* 1-4. 떨림 하나하나가 가진 덩어리 */
+  /* 1-4. 떨림 하나하나가 가진 덩어리. 412 는 처음 14초의 그림이 긴 시간의 평균과 가장 가까운 시작 번호 */
   const roll = (i, k, T, f) => { const q = Math.exp(-M.hf(f) / M.kT(T)), u = rn(i * 7 + k * 3.7, k % 97); let n = 0, p = 1 - q, s = p; while (u > s && n < 9) { n++; p *= q; s += p; } return n; };
   const chunks = (g, m) => {
     const {small} = m, R = room(m), T = 5800, t = still ? 3.3 : m.t, nf = 6, sub = small ? 5 : 7, ax = axes(g, m, R, {x: [.35, 6.65], y: [0, 2.9], xt: [1, 2, 3, 4, 5, 6].map(v => [v, `${v}`]), yt: [[1, '1'], [2, '2']], ls: 22, l: 46, yn: small ? '떨림 하나의 에너지 (eV)' : '떨림 하나하나가 가진 에너지 (eV)', yc: EC, xn: '진동수 (10^{14} Hz)', xc: FC}), w = (ax.X(1) - ax.X(0)) * .86 / sub;
-    for (let f = 1; f <= nf; f++) for (let j = 0; j < sub; j++) { const id = f * 20 + j, P = 1.3 + .9 * rn(id, 2), z = t / P + rn(id, 5), k = floor(z), u = ease((z - k - .8) / .2), n0 = roll(id, k, T, f), n1 = roll(id, k + 1, T, f), x = ax.X(f) + w * (j - sub / 2), e = M.hf(f); pen.line(g, [[x + w * .12, ax.y0], [x + w * .88, ax.y0]], '#8b97a2', small ? 2 : 3); for (let n = 0; n < max(n0, n1); n++) { const a = n < n0 ? (n < n1 ? 1 : 1 - u) : u, y = ax.Y(e * (n + 1)), h = ax.Y(0) - ax.Y(e); if (y < ax.y1 - 4) break; faint(g, a, () => { pen.box(g, x + w * .1, y + 1, w * .8, h - 2, min(3, w * .2), seen(LF(f)) ? css(hueL(LF(f)), .85) : LF(f) > 750 ? '#b5533f' : '#8a6bd0'); }); } }
+    for (let f = 1; f <= nf; f++) for (let j = 0; j < sub; j++) { const id = f * 20 + j, P = 1.3 + .9 * rn(id, 2), z = t / P + rn(id, 5), k = floor(z), u = ease((z - k - .8) / .2), n0 = roll(id, k + 412, T, f), n1 = roll(id, k + 413, T, f), x = ax.X(f) + w * (j - sub / 2), e = M.hf(f); pen.line(g, [[x + w * .12, ax.y0], [x + w * .88, ax.y0]], '#8b97a2', small ? 2 : 3); for (let n = 0; n < max(n0, n1); n++) { const a = n < n0 ? (n < n1 ? 1 : 1 - u) : u, y = ax.Y(e * (n + 1)), h = ax.Y(0) - ax.Y(e); if (y < ax.y1 - 4) break; faint(g, a, () => { pen.box(g, x + w * .1, y + 1, w * .8, h - 2, min(3, w * .2), seen(LF(f)) ? css(hueL(LF(f)), .85) : LF(f) > 750 ? '#b5533f' : '#8a6bd0'); }); } }
     const kt = M.kT(T); pen.line(g, [[ax.x0, ax.Y(kt)], [ax.x1, ax.Y(kt)]], TC, small ? 1.6 : 2.4, [7, 5]); pen.line(g, ax.path(f => M.each(f, T), .36, 6.6), EC, small ? 2.6 : 4.6); pen.text(g, 'kT = 0.5 eV', ax.x1 - (small ? 2 : 6), ax.Y(kt) - (small ? 10 : 15), px(m), {al: 'right', c: TC, w: 600, halo: 5}); const hy = R.y + (small ? 13 : 24), tw = pen.wide(g, '긴 시간의 평균', px(m), 600); pen.text(g, '긴 시간의 평균', ax.x1, hy, px(m), {al: 'right', c: EC, w: 600, halo: 0}); pen.line(g, [[ax.x1 - tw - (small ? 24 : 42), hy], [ax.x1 - tw - (small ? 6 : 10), hy]], EC, small ? 2.6 : 4.6);
   };
   /* 1-5. 늘어나는 것 × 줄어드는 것. f 까지 그린다 */
@@ -255,7 +255,7 @@
   };
 
   /* ══ 2. 별과 지구 ══ */
-  const DC = C.green, LC = C.plum, SC = C.orange, AC = '#4f6b86', RC2 = C.red, COLD = C.blue, CEL = T => num(T - 273.15);
+  const DC = C.green, LC = C.plum, SC = C.orange, AC = '#4f6b86', RC2 = C.red, COLD = C.blue, CEL = T => num(round(T) - 273);
   const Te = s => M.even(s.T, s.d, s.a), IR = '#c2412f';
   const within = (g, Q, f) => { g.save(); g.beginPath(); g.roundRect(Q.x, Q.y, Q.w, Q.h, 12); g.clip(); f(); g.restore(); };
   /* 아래쪽 눈금 글자에 별이 겹치지 않는 하늘 */

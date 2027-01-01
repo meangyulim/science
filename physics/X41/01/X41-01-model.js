@@ -32,8 +32,13 @@
     }
     return [A, B];
   }
+  /* 시각 s 까지 이음매에 닿은 에너지의 몫. 에너지는 세로 속도의 제곱을 시간으로 더한 것에 비례한다 */
+  function passed(s, a, b) {
+    const f = (x, w) => (x / 2 - w / (4 * PI) * sin(2 * PI * x / w)) / (w * w), all = 1 / (2 * a) + 1 / (2 * b), x = Math.max(0, Math.min(a + b, s));
+    return (f(Math.min(x, a), a) + (x > a ? f(x - a, b) : 0)) / all;
+  }
   /* 천장에 매달린 밧줄: 아래 끝에서 y 만큼 위의 속력, 거기까지 걸린 시간, s 초 뒤의 높이 */
   const hang = {v: y => sqrt(G * y), time: y => 2 * sqrt(y / G), at: s => G * s * s / 4};
-  const api = {G, v, acc, need, bump, rate, go, r, t, R, T, joint, energy, hang};
+  const api = {G, v, acc, need, bump, rate, go, r, t, R, T, joint, energy, passed, hang};
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.X41_01 = api;
 })(typeof window !== 'undefined' ? window : globalThis);
