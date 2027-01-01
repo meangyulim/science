@@ -1,0 +1,9 @@
+const {chromium} = require('playwright'), L = require('/tmp/claude-0/s/326878375690/scratchpad/wt1/physics/data/labs.json');
+(async () => { const b = await chromium.launch(), ids = (Array.isArray(L) ? L : L.labs).map(x => x.id), out = []; let n = 0, min = 1e9;
+  const job = async (w, h, q) => { const p = await b.newPage({viewport: {width: w, height: h}, reducedMotion: 'reduce'}); for (const id of q) { const [a, c] = id.split('-'); await p.goto(`http://127.0.0.1:8132/physics/${a}/${c}/`); await p.waitForTimeout(120); n++;
+    const r = await p.evaluate(() => { const bar = document.querySelector('.bar'), t = bar.querySelector('strong'), bad = [];
+      const tx = [...bar.querySelectorAll('strong,.bk span,.pt button,.sp button')].filter(e => e.offsetWidth && getComputedStyle(e).fontSize !== '0px').map(e => { const g = document.createRange(); g.selectNodeContents(e); const q = g.getBoundingClientRect(); return {s: e.textContent.trim(), l: q.left, r: q.right, h: q.height, x: e.getBoundingClientRect()}; }).sort((a, b) => a.l - b.l);
+      let gap = 1e9; for (let i = 0; i < tx.length; i++) { const e = tx[i]; if (e.r > e.x.right + .5 || e.l < e.x.left - .5) bad.push('밖 ' + e.s); if (e.r > innerWidth - 14) bad.push('끝 ' + e.s); if (e.h > 30) bad.push('줄 ' + e.s); if (i) { const d = e.l - tx[i - 1].r; gap = Math.min(gap, d); if (d < 7) bad.push(`붙음 ${tx[i - 1].s}/${e.s} ${d.toFixed(1)}`); } }
+      return {bad, gap}; }); min = Math.min(min, r.gap); if (r.bad.length) out.push(`${w} ${id} ${r.bad.join(', ')}`); } await p.close(); };
+  const J = []; for (const w of process.argv.slice(2)) for (let i = 0; i < 2; i++) J.push(job(+w, 1180, ids.filter((_, k) => k % 2 === i))); await Promise.all(J);
+  console.log(`${n}쪽, 가장 좁은 글자 사이 ${min.toFixed(1)}`); console.log(out.join('\n') || '문제 없음'); await b.close(); })();

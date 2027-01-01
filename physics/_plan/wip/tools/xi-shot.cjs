@@ -1,0 +1,9 @@
+/* node X/xe-shot.cjs <ID> <폭> <높이> <이름> <부분-단계[.문제][a]:초[:코드]> … → now/film/xis-<이름>.png (가로로 이어 붙임). a 는 답한 뒤 */
+const {chromium}=require('playwright');const [,,id,w,h,nm,...L]=process.argv;const fs=require('fs');
+(async()=>{const b=await chromium.launch();const c=await b.newContext({viewport:{width:+w,height:+h},hasTouch:+w<900,isMobile:+w<900,reducedMotion:process.env.STILL?'reduce':'no-preference'});const p=await c.newPage();p.on('pageerror',e=>console.log('오류',e.message));
+await p.goto(`http://localhost:8131/physics/${id.replace('-','/')}/`);await p.waitForFunction(()=>window.Flow&&Flow.now);await p.evaluate(()=>document.fonts.ready);const F=[];
+for(const x of L){const [q,sec='1',...cc]=x.split(':'),code=cc.join(':'),a=q.endsWith('a'),[k,r]=q.replace('a','').split('-'),[i,j=1]=r.split('.');
+await p.evaluate(([k,i,j])=>{if(Flow.now.part!==k)Flow.now.open(k);Flow.now.go(i,j)},[k-1,i-1,j-1]);await p.waitForTimeout(150);if(code)await p.evaluate(code);
+if(a)await p.evaluate(()=>{const s=Flow.now.step,o=document.querySelectorAll('#op button');if(o.length&&s.ask)o[s.ok||0].click();else if(o.length)o[0].click()});await p.waitForTimeout(sec*1000);F.push((await p.screenshot({fullPage:+w<900})).toString('base64'))}
+const url=await p.evaluate(async([F,W])=>{const I=await Promise.all(F.map(f=>new Promise(r=>{const i=new Image();i.onload=()=>r(i);i.src='data:image/png;base64,'+f})));const n=W>900?2:F.length,rows=[];for(let i=0;i<I.length;i+=n)rows.push(I.slice(i,i+n));const c=document.createElement('canvas');c.width=n*(I[0].width+8);c.height=rows.reduce((a,r)=>a+Math.max(...r.map(i=>i.height))+8,0);const g=c.getContext('2d');g.fillStyle='#444';g.fillRect(0,0,c.width,c.height);let y=0;for(const r of rows){r.forEach((i,k)=>g.drawImage(i,k*(I[0].width+8),y));y+=Math.max(...r.map(i=>i.height))+8}return c.toDataURL()},[F,+w]);
+fs.writeFileSync(`now/film/xis-${nm}.png`,Buffer.from(url.split(',')[1],'base64'));await b.close()})()
