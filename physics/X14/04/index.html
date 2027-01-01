@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>연성 진동 · 물리 실험실</title>
+<meta name="description" content="한쪽만 흔든 진자가 왜 멈추고 옆 진자가 흔들릴까?">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;600;700&display=swap">
+<link rel="stylesheet" href="../../kit/flow.css">
+</head>
+<body>
+<!-- physics/tools/build_index.py 가 만든 파일. 이름과 차례는 data/labs.json, 내용은 X14-04-scene.js 에서 고친다 -->
+<main id="lab"><h1>연성 진동</h1><p>한쪽만 흔든 진자가 왜 멈추고 옆 진자가 흔들릴까?</p></main>
+<script src="../../kit/flow.js"></script>
+<script src="X14-04-model.js"></script>
+<script src="X14-04-scene.js"></script>
+<script>
+Flow.page({
+  id: "X14-04",
+  name: "연성 진동",
+  next: {"href": "../../X15/01/", "name": "최소 작용의 원리"},
+  more: [
+    {"href": "../../formulas/#f=X14.coupled", "name": "연성 진동과 정규 모드"}
+  ]
+});
+</script>
+</body>
+</html>
