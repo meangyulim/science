@@ -273,7 +273,7 @@
   /* 점과 이름 */
   const spot = (g, m, p, t, c, dx, dy = 0) => { const {small} = m; pen.dot(g, p[0], p[1], small ? 5.4 : 9, '#fff'); pen.dot(g, p[0], p[1], small ? 4 : 6.8, c); pen.text(g, t, p[0] + dx * (small ? 11 : 19), p[1] + dy * (small ? 11 : 19), small ? 14 : 19, {w: 700, c, halo: small ? 4 : 5}); };
   const push = (g, m, G, S, o = {}) => { const {small} = m, z = G.z, L = (o.L || 1.5) * z, w = small ? 4.6 : 8; pen.arrow(g, S.G[0], S.G[1], S.G[0], S.G[1] + L, HGT, w); pen.arrow(g, S.B[0], S.B[1], S.B[0], S.B[1] - L, CEN, w); };
-  const note = (g, m, t) => { if (!m.small && t) pen.text(g, t, m.w - 20, 78, 14, {al: 'right', c: '#4c5965', halo: 0}); };
+  const note = (g, m, t) => { if (!m.small && t) pen.text(g, t, m.w - 20, m.A.y0 > 20 ? 78 : 18, 14, {al: 'right', c: '#4c5965', halo: 0}); };
   const rock = (m, b, y, a) => (still ? 0 : a * sin(m.t * min(1.6, sqrt(max(.2, 10 * M.gm(b, y) / M.gyr(b, y))))));
   const LOOK = m => geoS(m, 4.7, 3, 12.5);
 
@@ -378,7 +378,7 @@
         go: '무엇이 되돌릴까요?',
       },
       {
-        k: '부력의 중심', h: '기울면 부력의 중심이<br>더 잠긴 쪽으로 옮겨 가요', p: '부력의 중심 B는 물에 잠긴 부분의 한가운데예요. 배가 기울면 잠긴 모양이 달라져서 B도 따라 움직여요. G는 배에 그대로 붙어 있어요.',
+        k: '부력의 중심', h: '기울면 부력의 중심이<br>더 잠긴 쪽으로 옮겨 가요', p: '부력의 중심 B는 물에 잠긴 부분의 한가운데예요. 배가 기울면 잠긴 모양이 달라져서 B도 따라 움직여요. G는 그대로예요. 여기서는 배를 네모 상자로 셈했어요.',
         s: {y: 3, b: 8, th: 18}, b: {y: 3, b: 8, th: 18}, show: [], lit: ['th'], fix: 1, ui: {shift: 1},
       },
       {
@@ -390,7 +390,7 @@
         s: {y: 3, b: 8, th: 13}, b: {y: 3, b: 8, th: 13}, act: 'b', show: ['d', 'q'], lit: ['b', 'd'], fix: 1, ui: {meta: 1},
       },
       {
-        k: '높은 짐', h: '짐을 높이 실으면<br>두 힘이 배를 뒤집어요', p: '짐이 올라가면 G도 올라가요. G가 M보다 높아지면 조금만 기울어도 두 힘이 반대쪽으로 어긋나서 배를 더 기울여요.',
+        k: '높은 짐', h: '짐을 높이 실으면<br>두 힘이 배를 뒤집어요', p: '배에 꽉 묶은 짐이 올라가면 G도 올라가요. G가 M보다 높아지면 조금만 기울어도 두 힘이 반대쪽으로 어긋나서 배를 더 기울여요.',
         s: {y: 7, b: 6, th: 10}, b: {y: 3, b: 6, th: 10}, act: 'y', show: ['d', 'q'], fix: 1, ui: {high: 1},
       },
       {
