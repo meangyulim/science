@@ -52,7 +52,7 @@
     {n: '네모 그릇', f: (x, y) => QUAD * (x ** 4 + y ** 4), g: (x, y) => [4 * QUAD * x ** 3, 4 * QUAD * y ** 3], h: (x, y) => [12 * QUAD * x * x, 0, 12 * QUAD * y * y], from: [0, -.4], in: () => true, W: 4},
   ];
   /* 흔드는 바닥은 A(1 − cos Ωt) 만큼 오르내린다. 바닥이 미는 힘 λ 를 매 순간 셈해 바닥 위에 머물게 한다 */
-  const SHAKE = .04, OM = 2 * sqrt(G), bob = (q, t) => (q ? SHAKE * (1 - cos(OM * t)) : 0), bobV = (q, t) => (q ? SHAKE * OM * sin(OM * t) : 0), bobA = (q, t) => (q ? SHAKE * OM * OM * cos(OM * t) : 0);
+  const SHAKE = .05, OM = 4.6, bob = (q, t) => (q ? SHAKE * (1 - cos(OM * t)) : 0), bobV = (q, t) => (q ? SHAKE * OM * sin(OM * t) : 0), bobA = (q, t) => (q ? SHAKE * OM * OM * cos(OM * t) : 0);
   const push = (F, q, x, y, u, v, t) => { const [a, b] = F.g(x, y), [xx, xy, yy] = F.h(x, y), l = (G + bobA(q, t) + xx * u * u + 2 * xy * u * v + yy * v * v) / (1 + a * a + b * b); return [-l * a, -l * b]; };
   const keepR = store(700);
   const run = (n, d, q = 0) => keepR([n, round(d * 100), q].join(), () => {
@@ -69,6 +69,6 @@
   /* 용수철로 이은 두 수레(1 kg 씩): 왼쪽만 v 로 떠난다. L 은 x₂ − x₁ 에만 달려 있다 */
   const pair = (v, w, t) => ({x1: v * t / 2 + v / 2 * sin(w * t) / w, x2: v * t / 2 - v / 2 * sin(w * t) / w, v1: v / 2 * (1 + cos(w * t)), v2: v / 2 * (1 - cos(w * t))});
 
-  const api = {G, H0, MB, SPEED, TILT, FLOOR, angmom, turn, spin, level, swirl, total, lag, cone, tilted, run, wobble, bob, pair};
+  const api = {G, H0, MB, SPEED, TILT, FLOOR, angmom, turn, spin, level, swirl, total, lag, cone, tilted, run, wobble, bob, pair, OM};
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.X15_03 = api;
 })(typeof window !== 'undefined' ? window : globalThis);

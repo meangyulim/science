@@ -64,7 +64,7 @@ test('바닥을 위아래로 흔들면 에너지만 새로 변한다', () => {
   for (const [n, k] of [[0, ['px', 'py', 'L']], [1, ['px']], [2, ['L']]]) {
     const S = M.run(n, 35, 1).span; assert.ok(S.E[1] - S.E[0] > .3, `${n} E`); for (const i of k) assert.ok(S[i][1] - S[i][0] < 1e-5, `${n} ${i}`);
   }
-  for (const d of [0, 40, 80]) { const X = M.run(2, d, 1).X; assert.ok(Math.max(...X.map(r => Math.hypot(r.x, r.y))) < .97); }
+  for (const d of [0, 40, 80]) { const X = M.run(2, d, 1).X; assert.ok(Math.max(...X.map(r => Math.hypot(r.x, r.y))) < .85); }
 });
 
 test('홈통에서 60°로 보내면 3초 뒤 3 m 앞을 지난다', () => {
