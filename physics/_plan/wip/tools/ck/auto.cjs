@@ -1,9 +1,0 @@
-/* 「해 보기」(need) 단계로 다른 모든 단계에서 건너와 보고, 손대지 않았는데 풀리는지 본다: node auto.cjs <포트> <몫> <나눔> */
-const {chromium}=require('playwright'),fs=require('fs');const [,,port,part,of]=process.argv;const R=port==='8131'?'/home/user/science/physics':'/tmp/claude-0/s/326878375690/scratchpad/wt1/physics';
-const L=JSON.parse(fs.readFileSync(R+'/data/labs.json','utf8')).labs.map(x=>x.id).filter(i=>{const f=`${R}/${i.replace('-','/')}/${i}-scene.js`;return fs.existsSync(f)&&/\bneed:/.test(fs.readFileSync(f,'utf8'))}).filter((_,i)=>i%of==part);
-(async()=>{const b=await chromium.launch();let n=0,bad=0;const q=[...L];await Promise.all([0,1].map(async()=>{while(q.length){const id=q.shift(),p=await b.newPage({viewport:{width:1280,height:800}});
-await p.addInitScript(()=>{let F;Object.defineProperty(window,'Flow',{configurable:true,get:()=>F,set:v=>{F=v;const a=v.add;let own=a;Object.defineProperty(v,'add',{configurable:true,get:()=>(i,S)=>{window.__S=S;return own(i,S)},set:x=>{own=x}})}})});
-await p.goto(`http://localhost:${port}/physics/${id.replace('-','/')}/`);await p.waitForTimeout(500);
-const info=await p.evaluate(()=>window.__S?window.__S.parts.map(P=>P.steps.map(s=>!!s.need)):null);if(!info){console.log(id,'장면을 못 읽음');await p.close();continue}
-for(let a=0;a<info.length;a++)for(let k=0;k<info[a].length;k++)if(info[a][k])for(let j=0;j<info[a].length;j++)if(j!==k){await p.evaluate(h=>location.hash=h,`#${a+1}-${j+1}`);await p.waitForTimeout(260);await p.evaluate(h=>location.hash=h,`#${a+1}-${k+1}`);const T=()=>p.evaluate(()=>(document.querySelector('#say h1,#say h2')||document.getElementById('say')).textContent);const t0=await T();await p.waitForTimeout(900);const t1=await T();n++;if(t0!==t1){bad++;console.log(id,`${a+1}-${j+1} → ${a+1}-${k+1}`,t0.slice(0,24),'→',t1.slice(0,24))}}
-await p.close()}}));console.log('실험',L.length,'건너오기',n,'저절로 풀림',bad);await b.close()})()

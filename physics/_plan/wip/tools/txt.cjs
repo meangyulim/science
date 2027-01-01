@@ -1,7 +1,0 @@
-/* node txt.cjs <ID…>: 단계마다 화면에 나오는 글(제목 | 설명 | 답)을 뽑는다 */
-const {chromium}=require('playwright');const ids=process.argv.slice(2);
-(async()=>{const b=await chromium.launch(),p=await b.newPage({viewport:{width:1280,height:800},reducedMotion:'reduce'});
-for(const id of ids){await p.goto(`http://127.0.0.1:8131/physics/${id.replace('-','/')}/`);await p.waitForFunction(()=>window.Flow&&Flow.now);
-const o=await p.evaluate(async id=>{const out=[];const w=ms=>new Promise(r=>setTimeout(r,ms));const V=(v,m)=>{try{v=typeof v==='function'?v(m):v}catch(e){return '(!'+e.message+')'}return Array.isArray(v)?v.map(x=>typeof x==='function'?x(m):x).join(' / '):v==null?'':String(v)};const c=s=>s.replace(/<br>/g,' ').replace(/<[^>]+>/g,'');
-const P=Flow.lab[id].parts;for(let k=0;k<P.length;k++){Flow.now.open(k);await w(60);out.push('## '+(P[k].k||'')+' · 정거장: '+Object.values(P[k].n).map(n=>n.n+(n.u?'('+n.u+')':'')).join(', '));const S=P[k].steps;for(let i=0;i<S.length;i++){Flow.now.go(i,0);await w(60);const s=S[i],m=Flow.now.m;const L=(s.tasks||[s]).map((t,j)=>{if(j){Flow.now.go(i,j)}const mm=Flow.now.m;return `[${i+1}${s.tasks?'.'+(j+1):''} ${j?'':s.k}] ${c(V(t.h,mm))} | ${c(V(t.p,mm))}`+(t.ask?`\n    고르기: ${c(V(t.ask,mm))}${t.ok!=null?' → '+(t.ok+1):''}`:'')+(t.btn?`\n    맞추기: ${t.btn} 틀리면: ${c(V(t.no,mm))}`:'')+(t.why?`\n    까닭: ${c(V(t.why,mm))}`:'')+(t.a?`\n    답: ${c(V(t.a.h,mm))} | ${c(V(t.a.p,mm))}`:'')+(t.yes?`\n    맞음: ${c(V(t.yes,mm))} | ${c(V(t.yp,mm))}`:'')});out.push(...L)}}return out},id);
-console.log('# '+id+'\n'+o.join('\n'))}await b.close()})()

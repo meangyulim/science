@@ -1,6 +1,0 @@
-/* node ft.cjs <ID…>: 단계마다 한 장면 그리는 시간(가운데값, 가장 긴 것) */
-const {chromium}=require('playwright');const ids=process.argv.slice(2);(async()=>{const b=await chromium.launch();for(const id of ids){const p=await b.newPage({viewport:{width:1280,height:800}});
-await p.addInitScript(()=>{const r=window.requestAnimationFrame.bind(window);window.__t=[];window.requestAnimationFrame=f=>r(t=>{const a=performance.now();f(t);window.__t.push(performance.now()-a)})});
-await p.goto(`http://localhost:8131/physics/${id.replace('-','/')}/`);await p.waitForFunction(()=>window.Flow&&Flow.now);
-const R=await p.evaluate(async id=>{const out=[];for(let k=0;k<Flow.lab[id].parts.length;k++){Flow.now.open(k);const n=Flow.lab[id].parts[k].steps.length;for(let i=0;i<n;i++){Flow.now.go(i,0);await new Promise(r=>setTimeout(r,250));__t.length=0;await new Promise(r=>setTimeout(r,700));const s=[...__t].sort((a,b)=>a-b);out.push([`${k+1}-${i+1}`,s[s.length>>1]||0,s[Math.floor(s.length*.95)]||0,s.length])}}return out},id);
-const m=R.reduce((a,b)=>b[1]>a[1]?b:a);console.log(id,'가운데값 최대',m[0],m[1].toFixed(1)+'ms','95% 최대',Math.max(...R.map(x=>x[2])).toFixed(1)+'ms','장면 수 최소',Math.min(...R.map(x=>x[3])));await p.close()}await b.close()})();

@@ -1,4 +1,0 @@
-/* node one2.cjs <ID> <부분-단계[.문제]> <w> <h> <초> <이름> [x,y,w,h] [답]: 화면 한 장을 그대로 찍는다 */
-const {chromium}=require('playwright');const [,,id,st,w,h,t,name,clip,ans]=process.argv;(async()=>{const b=await chromium.launch(),p=await b.newPage({viewport:{width:+w,height:+h},hasTouch:+w<900,isMobile:+w<900});
-await p.goto(`http://127.0.0.1:8131/physics/${id.replace('-','/')}/`);await p.waitForFunction(()=>window.Flow&&Flow.now);const [k,r]=st.split('-'),[i,j=1]=r.split('.');await p.evaluate(([k,i,j])=>{Flow.now.open(k);Flow.now.go(i,j)},[k-1,i-1,j-1]);
-if(ans)await p.evaluate(n=>document.querySelectorAll('#op button')[n].click(),+ans);await p.waitForTimeout(t*1000);const c=clip&&clip.split(',').map(Number);await p.screenshot({path:`now/${name}.png`,...(c&&c.length===4?{clip:{x:c[0],y:c[1],width:c[2],height:c[3]}}:{})});await b.close()})()
