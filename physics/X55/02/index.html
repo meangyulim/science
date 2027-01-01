@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>두 상태의 섞임 · 물리 실험실</title>
+<meta name="description" content="똑같은 두 우물에 든 전자는 어느 쪽에 있을까?">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;600;700&display=swap">
+<link rel="stylesheet" href="../../kit/flow.css">
+</head>
+<body>
+<!-- physics/tools/build_index.py 가 만든 파일. 이름과 차례는 data/labs.json, 내용은 X55-02-scene.js 에서 고친다 -->
+<main id="lab"><h1>두 상태의 섞임</h1><p>똑같은 두 우물에 든 전자는 어느 쪽에 있을까?</p></main>
+<script src="../../kit/flow.js"></script>
+<script src="X55-02-model.js"></script>
+<script src="X55-02-scene.js"></script>
+<script>
+Flow.page({
+  id: "X55-02",
+  name: "두 상태의 섞임",
+  next: {"href": "../03/", "name": "변분 원리"},
+  more: [
+    {"href": "../../formulas/#f=X55.degen", "name": "축퇴 섭동과 행렬 해밀토니언"}
+  ]
+});
+</script>
+</body>
+</html>

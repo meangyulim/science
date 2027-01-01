@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>동일 입자 · 물리 실험실</title>
+<meta name="description" content="힘이 없는데도 두 전자는 왜 서로 멀리 있을까?">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;600;700&display=swap">
+<link rel="stylesheet" href="../../kit/flow.css">
+</head>
+<body>
+<!-- physics/tools/build_index.py 가 만든 파일. 이름과 차례는 data/labs.json, 내용은 X55-04-scene.js 에서 고친다 -->
+<main id="lab"><h1>동일 입자</h1><p>힘이 없는데도 두 전자는 왜 서로 멀리 있을까?</p></main>
+<script src="../../kit/flow.js"></script>
+<script src="X55-04-model.js"></script>
+<script src="X55-04-scene.js"></script>
+<script>
+Flow.page({
+  id: "X55-04",
+  name: "동일 입자",
+  next: {"href": "../../X56/01/", "name": "아인슈타인 계수와 레이저"},
+  more: [
+    {"href": "../../formulas/#f=X55.pauli", "name": "동일 입자와 파울리 배타 원리"},
+    {"href": "../../formulas/#f=X55.two", "name": "우물 속 두 동일 입자"}
+  ]
+});
+</script>
+</body>
+</html>
