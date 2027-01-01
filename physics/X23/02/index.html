@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>자기 모멘트 · 물리 실험실</title>
+<meta name="description" content="전류 고리는 왜 나침반 바늘처럼 돌까?">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;600;700&display=swap">
+<link rel="stylesheet" href="../../kit/flow.css">
+</head>
+<body>
+<!-- physics/tools/build_index.py 가 만든 파일. 이름과 차례는 data/labs.json, 내용은 X23-02-scene.js 에서 고친다 -->
+<main id="lab"><h1>자기 모멘트</h1><p>전류 고리는 왜 나침반 바늘처럼 돌까?</p></main>
+<script src="../../kit/flow.js"></script>
+<script src="X23-02-model.js"></script>
+<script src="X23-02-scene.js"></script>
+<script>
+Flow.page({
+  id: "X23-02",
+  name: "자기 모멘트",
+  next: {"href": "../03/", "name": "벡터 퍼텐셜"},
+  more: [
+    {"href": "../../formulas/#f=X23.moment", "name": "자기 쌍극자 모멘트"}
+  ]
+});
+</script>
+</body>
+</html>

@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>LRC 회로의 과도 응답 · 물리 실험실</title>
+<meta name="description" content="스위치를 닫으면 전류는 왜 출렁이다 멈출까?">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;600;700&display=swap">
+<link rel="stylesheet" href="../../kit/flow.css">
+</head>
+<body>
+<!-- physics/tools/build_index.py 가 만든 파일. 이름과 차례는 data/labs.json, 내용은 X24-03-scene.js 에서 고친다 -->
+<main id="lab"><h1>LRC 회로의 과도 응답</h1><p>스위치를 닫으면 전류는 왜 출렁이다 멈출까?</p></main>
+<script src="../../kit/flow.js"></script>
+<script src="X24-03-model.js"></script>
+<script src="X24-03-scene.js"></script>
+<script>
+Flow.page({
+  id: "X24-03",
+  name: "LRC 회로의 과도 응답",
+  next: {"href": "../../X25/01/", "name": "복사압"},
+  more: [
+    {"href": "../../formulas/#f=X24.rlc", "name": "직류 전원의 LRC 회로"}
+  ]
+});
+</script>
+</body>
+</html>

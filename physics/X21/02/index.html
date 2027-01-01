@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>영상 전하 · 물리 실험실</title>
+<meta name="description" content="아무 전하도 없던 금속판이 왜 전하를 당길까?">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;600;700&display=swap">
+<link rel="stylesheet" href="../../kit/flow.css">
+</head>
+<body>
+<!-- physics/tools/build_index.py 가 만든 파일. 이름과 차례는 data/labs.json, 내용은 X21-02-scene.js 에서 고친다 -->
+<main id="lab"><h1>영상 전하</h1><p>아무 전하도 없던 금속판이 왜 전하를 당길까?</p></main>
+<script src="../../kit/flow.js"></script>
+<script src="X21-02-model.js"></script>
+<script src="X21-02-scene.js"></script>
+<script>
+Flow.page({
+  id: "X21-02",
+  name: "영상 전하",
+  next: {"href": "../../X22/01/", "name": "유전체의 경계"},
+  more: [
+    {"href": "../../formulas/#f=X21.image", "name": "영상 전하법"}
+  ]
+});
+</script>
+</body>
+</html>
