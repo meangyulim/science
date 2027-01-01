@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>동축 케이블 · 물리 실험실</title>
+<meta name="description" content="안테나선은 왜 심을 그물로 둘러쌌을까?">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;600;700&display=swap">
+<link rel="stylesheet" href="../../kit/flow.css">
+</head>
+<body>
+<!-- physics/tools/build_index.py 가 만든 파일. 이름과 차례는 data/labs.json, 내용은 X22-02-scene.js 에서 고친다 -->
+<main id="lab"><h1>동축 케이블</h1><p>안테나선은 왜 심을 그물로 둘러쌌을까?</p></main>
+<script src="../../kit/flow.js"></script>
+<script src="X22-02-model.js"></script>
+<script src="X22-02-scene.js"></script>
+<script>
+Flow.page({
+  id: "X22-02",
+  name: "동축 케이블",
+  next: {"href": "../03/", "name": "전류 밀도와 유동 속도"},
+  more: [
+    {"href": "../../formulas/#f=X22.coax", "name": "동축 케이블의 전기 용량"}
+  ]
+});
+</script>
+</body>
+</html>

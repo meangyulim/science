@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>사이클로이드와 표류 · 물리 실험실</title>
+<meta name="description" content="전기장이 미는데 전하는 왜 옆으로 갈까?">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;600;700&display=swap">
+<link rel="stylesheet" href="../../kit/flow.css">
+</head>
+<body>
+<!-- physics/tools/build_index.py 가 만든 파일. 이름과 차례는 data/labs.json, 내용은 X24-02-scene.js 에서 고친다 -->
+<main id="lab"><h1>사이클로이드와 표류</h1><p>전기장이 미는데 전하는 왜 옆으로 갈까?</p></main>
+<script src="../../kit/flow.js"></script>
+<script src="X24-02-model.js"></script>
+<script src="X24-02-scene.js"></script>
+<script>
+Flow.page({
+  id: "X24-02",
+  name: "사이클로이드와 표류",
+  next: {"href": "../03/", "name": "LRC 회로의 과도 응답"},
+  more: [
+    {"href": "../../formulas/#f=X24.drift", "name": "수직인 전기장 · 자기장 속의 사이클로이드"}
+  ]
+});
+</script>
+</body>
+</html>
