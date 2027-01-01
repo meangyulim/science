@@ -610,6 +610,17 @@
     const end = () => lastStep() && k === parts.length - 1;
     const remember = () => { try { const d = JSON.parse(localStorage.getItem('physics.done') || '{}'); d[o.id] = 1; localStorage.setItem('physics.done', JSON.stringify(d)); } catch (e) { /* 저장을 막은 브라우저 */ } };
 
+    /* 단계에 적지 않은 값은 처음부터 차례로 왔을 때의 값으로 맞춘다.
+       막대를 만진 뒤 넘어가거나 앞 단계로 되돌아가도 글과 그림의 숫자가 어긋나지 않는다. 바꿔 보기는 그대로 둔다 */
+    const due = (a, b) => {
+      let v = {...P.s};
+      for (let p = 0; p <= a; p++) for (const [q, t] of (P.steps[p].tasks || [P.steps[p]]).entries()) {
+        v = {...v, ...t.s};
+        if (p === a && q === b) return v;
+        if (t.a) v = {...v, ...t.a.s};
+      }
+      return v;
+    };
     /* 순서 옮기기: a 번째 단계, b 번째 문제 */
     const go = (a, b = 0, quiet) => {
       const S = P.steps, first = m.fresh !== false;
@@ -625,7 +636,9 @@
         b: {...P.b, ...st.b}, act: st.act || P.act, ui: {...st.ui}, show: st.show || null, lit: st.lit || null, fix: st.fix || 0,
         task: !!st.task, t: 0, run: true, hold: null, after: null, again: 0,
       });
-      if (st.s) m.to(st.s, first || st.task || st.jump || !i ? 0 : 650);
+      const v = {...st.s};
+      if (!st.free) for (const [q, x] of Object.entries(due(i, j))) if (m.s[q] !== x) v[q] = x;
+      if (Object.keys(v).length) m.to(v, first || st.task || st.jump || !i ? 0 : 650);
       say = [st.h, st.p];
       if (P.enter) P.enter(m, st);
       buttons(st.ask, choose);
