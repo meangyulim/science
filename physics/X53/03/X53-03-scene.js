@@ -140,8 +140,8 @@
   const one = {
     k: '투과율 셈', nick: '네모난 벽의 투과율', s: {E: 2, V: 5, a: .3}, b: {E: 2, V: 5, a: .3}, act: 'a', cols: '1fr 1.2fr 1.15fr',
     n: {
-      E: {i: 1, at: [0, 0], n: '전자의 에너지 E', u: 'eV', d: 2, min: .5, max: 12, step: .05, c: EN, tag: () => ''},
-      V: {i: 1, at: [0, 1], n: '벽의 높이 V₀', u: 'eV', d: 1, min: 1, max: 8, step: .5, c: HI, tag: () => ''},
+      E: {i: 1, at: [0, 0], n: '에너지 E', u: 'eV', d: 2, fmt: v => trim(v, 2), min: .5, max: 12, step: .05, c: EN, tag: () => ''},
+      V: {i: 1, at: [0, 1], n: '벽 높이 V₀', u: 'eV', d: 1, fmt: v => trim(v, 1), min: 1, max: 8, step: .5, c: HI, tag: () => ''},
       a: {i: 1, at: [0, 2], n: '벽의 폭 a', u: 'nm', d: 2, min: .05, max: 1, step: .05, c: WALL, t: WT, tag: () => ''},
       K: {at: [1, .5], n: '벽 속에서 κa', d: 2, c: WV, f: ka, lo: () => 0, tag: () => '', e: s => `5.12 × √${s.E > s.V ? `(${tint(EN, trim(s.E, 2))} − ${tint(HI, trim(s.V, 1))})` : `(${tint(HI, trim(s.V, 1))} − ${tint(EN, trim(s.E, 2))})`} × ${tint(WT, trim(s.a, 2))}`},
       T: {at: [2, .5], n: '투과율 T', c: TR, f: ord, fmt: pc, lo: () => 0, hi: () => 1, tag: () => '', e: s => (s.E < s.V ? (ka(s) > 1 ? `어림한 식으로는 ${pc(M.Tap(s.E, s.V, s.a))}` : 'κa가 1보다 작아 어림은 못 써요') : '나머지는 되돌아와요')},
@@ -176,7 +176,7 @@
         s: {E: 7.35, V: 5, a: .4}, b: {E: 6, V: 5, a: .4}, show: ['K', 'T'], lit: ['E', 'K', 'T'], fix: 1, ui: {reso: 1},
       },
       {
-        k: '바꿔 보기', free: 1, h: ({s}) => `폭 ${num(s.a, 2)} nm인 벽을<br>${pc(ord(s))} 지나가요`, p: ({s}) => (s.E < s.V ? 'E가 V₀보다 작으면 <b>T = 1 ÷ (1 + V₀² sinh²(κa) ÷ 4E(V₀ − E))</b>예요. 두꺼운 벽에서는 16E(V₀ − E)/V₀² × e<sup>−2κa</sup>로 어림해요.' : 'E가 V₀보다 크면 sinh이 sin으로 바뀌어요. <b>T = 1 ÷ (1 + V₀² sin²(ka) ÷ 4E(E − V₀))</b>이고, ka가 π의 정수배이면 모두 지나가요.'),
+        k: '바꿔 보기', free: 1, h: ({s}) => `폭 ${num(s.a, 2)} nm인 벽의<br>투과율은 ${pc(ord(s))} 정도예요`, p: ({s}) => (s.E < s.V ? 'E가 V₀보다 작으면 <b>T = 1 ÷ (1 + V₀² sinh²(κa) ÷ 4E(V₀ − E))</b>예요. 두꺼운 벽에서는 16E(V₀ − E)/V₀² × e<sup>−2κa</sup>로 어림해요.' : 'E가 V₀보다 크면 sinh이 sin으로 바뀌어요. <b>T = 1 ÷ (1 + V₀² sin²(ka) ÷ 4E(E − V₀))</b>이고, ka가 π의 정수배이면 모두 지나가요.'),
         s: {E: 2, V: 5, a: .4}, b: {E: 2, V: 5, a: .3}, ui: {free: 1, ap: 1},
       },
       {
@@ -298,8 +298,8 @@
   const two = {
     k: '알파 붕괴', nick: '우라늄과 폴로늄', s: {E: 4.27, Z: 90}, b: {E: 4.27, Z: 90}, act: 'E', cols: '1fr 1.15fr 1.15fr',
     n: {
-      E: {i: 1, at: [0, 0], n: '알파의 에너지', u: 'MeV', d: 2, min: 4, max: 9, step: .01, c: EN, tag: () => ''},
-      Z: {i: 1, at: [0, 1], n: '남은 핵의 전하 Z', d: 0, min: 80, max: 92, step: 1, c: HI, tag: () => ''},
+      E: {i: 1, at: [0, 0], n: '알파의 에너지', u: 'MeV', d: 2, min: 4, max: 9, x0: 4, step: .01, c: EN, tag: () => ''},
+      Z: {i: 1, at: [0, 1], n: '남은 핵의 전하 Z', d: 0, min: 80, max: 92, x0: 80, step: 1, c: HI, tag: () => ''},
       P: {at: [1, .5], n: '나올 확률(지수)', c: TR, f: s => M.lgP(s.E, s.Z), fmt: v => p10(v), lo: () => -45, hi: () => 0, tag: () => '', e: s => `두께 ${tint(WT, num(M.exit(s.E, s.Z) - M.R0) + ' fm')}인 벽을 한 번 두드릴 때`},
       H: {at: [2, .5], n: '반감기(모형)', c: C.plum, f: s => M.lgHalf(s.E, s.Z), fmt: tm, lo: () => -9, hi: () => 26, tag: () => '', e: s => `0.69 ÷ (1초에 ${sci(M.knock(s.E), 0)}번 × ${tint(TR, p10(M.lgP(s.E, s.Z)))})`},
     },

@@ -124,9 +124,14 @@
     /* 시간의 지도: 가로는 시간, 세로는 자리. 두 바늘이 겹칠 때마다 왼쪽으로 돌아온다 */
     beat(g, m, G) {
       const {small, fs} = m, all = T12 * 3, t = still ? all * .999 : (m.t / 9 % 1) * all, r = min(G.H * .24, small ? 40 : 84), dw = r * 2 + (small ? 30 : 64), x = G.x0 + dw, w = G.x1 - x - (small ? 4 : 10), y = G.top + (small ? 18 : 30), h = G.yb - y - (small ? 34 : 54), cx = G.x0 + r + 2, cy = y + h / 2;
-      const nx = 96, ny = 26, dx = w / nx, dy = h / ny;
-      pen.box(g, x, y, w, h, 2, '#fff'); g.fillStyle = CLOUD;
-      for (let i = 0; i < nx; i++) { const T = (i + .5) / nx * all, f = T <= t ? 1 : .22, c = T / T12 * TAU; for (let j = 0; j < ny; j++) { g.globalAlpha = min(.95, M.rho(1, 2, .5, 1 - (j + .5) / ny, c) / 3.1) * f; g.fillRect(x + i * dx, y + j * dy, dx, dy); } }
+      const nx = small ? 96 : 150, ny = 16, dx = w / nx;
+      pen.box(g, x, y, w, h, 2, '#fff');
+      /* 세로 띠마다 색이 부드럽게 이어지게 칠한다. 화소에 맞춰야 띠 사이에 줄이 안 생긴다 */
+      for (let i = 0; i < nx; i++) {
+        const T = (i + .5) / nx * all, f = T <= t ? 1 : .22, c = T / T12 * TAU, a = round(x + i * dx), q = g.createLinearGradient(0, y, 0, y + h);
+        for (let j = 0; j <= ny; j++) q.addColorStop(j / ny, `rgba(160,58,148,${(min(.95, M.rho(1, 2, .5, 1 - j / ny, c) / 3.1) * f).toFixed(3)})`);
+        g.fillStyle = q; g.fillRect(a, y, round(x + (i + 1) * dx) - a, h);
+      }
       g.globalAlpha = 1;
       for (const q of [y - (small ? 4 : 8), y + h]) pen.box(g, x, q, w, small ? 4 : 8, 1, WALL);
       const X = T => x + w * T / all, Y = v => y + h * (1 - v), n = max(2, round(100 * t / all));

@@ -5,7 +5,7 @@ const M = require('../physics/X53/01/X53-01-model.js');
 const near = (a, b, e = 1e-9) => assert.ok(Math.abs(a - b) <= e, `${a} ≠ ${b}`);
 
 test('벤젠 반지름 0.139 nm: E₁ = 1.97 eV, 전자 여섯이 흡수하는 빛은 5.9 eV, 약 210 nm', () => {
-  near(M.E1(.139), 1.972, 1e-3); near(M.gap(.139), 5.916, 2e-3); near(M.gap(.139), 3 * M.E1(.139), 1e-12); near(M.light(M.gap(.139)), 209.6, .1);
+  near(M.E1(.139), 1.972, 1e-3); near(M.gap(.139), 5.916, 2e-3); near(M.gap(.139), 3 * M.E1(.139), 1e-12); near(M.light(M.gap(.139)), 209.6, .1); near(M.gap(.14), 5.832, 2e-3); near(M.light(M.gap(.14)), 212.6, .1); near(M.energy(2, .14), 7.78, .01);
 });
 
 test('n = 0 이면 에너지가 0 이고, ±n 은 에너지가 같다', () => {

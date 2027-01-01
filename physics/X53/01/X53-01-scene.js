@@ -62,7 +62,7 @@
     for (let i = 0; i < N; i += 2) { const a = q[i], b = q[i + 2], u = d(a), v = d(b); pen.area(g, [P(a), P(b), P(b, v), P(a, u)], u + v > 0 ? 'rgba(35,96,196,.2)' : 'rgba(96,108,140,.18)'); }
     pen.line(g, q.map(a => P(a)), o.w || WIRE, s ? 3 : 5); pen.line(g, q.map(a => P(a, d(a))), o.c || WV, s ? 2.6 : 4.6);
   };
-  const walls = (g, m, P, z, a = 1) => faint(g, a, () => { for (const [s, e] of [[0, -1], [1, 1]]) { const p = P(s, -z), q = P(s, z), t = m.small ? 7 : 13, dx = (q[1] - p[1]) / (2 * z) * t * -e, dy = -(q[0] - p[0]) / (2 * z) * t * -e; pen.area(g, [p, q, [q[0] + dx * -1, q[1] + dy * -1], [p[0] + dx * -1, p[1] + dy * -1]].map(v => v), '#77839a'); } });
+  const walls = (g, m, P, z, a = 1) => faint(g, a, () => { for (const [s, e] of [[0, -1], [1, 1]]) { const p = P(s, -z), q = P(s, z), t = m.small ? 7 : 13, dx = (q[1] - p[1]) / (2 * z) * t * -e, dy = -(q[0] - p[0]) / (2 * z) * t * -e; pen.area(g, [p, q, [q[0] - dx, q[1] - dy], [p[0] - dx, p[1] - dy]], '#77839a'); } });
 
   /* 1-1. 상자를 휘어 고리로 */
   const guess = (g, m, done) => {
@@ -84,7 +84,7 @@
     const {small} = m, R = room(m), P = fit({...R, y: R.y + (small ? 24 : 44), h: R.h - (small ? 46 : 88)}), u = still ? 2 : key(m.t, [[0, 2.5], [1.3, 2.5], [3.2, 2], [6.6, 2], [7.9, 1.5], [8.8, 1.5], [10, 2], [11, 2], [12, 2.5]]), A = .34, y = f => { const s = ((f + PI / 2) % TAU + TAU) % TAU; return A * cos(u * s); };
     /* 앞쪽 이음매에서 끊어 그린다 */
     wireHalf(g, m, P, 0); curtain(g, m, P, y, 0); wireHalf(g, m, P, 1);
-    const S0 = -PI / 2, e1 = A * cos(u * TAU), lw = small ? 2.6 : 4.6, seg = (a, b) => { const n = 44; for (let i = 0; i < n; i++) { const p = mix(a, b, i / n), q = mix(a, b, (i + 1) / n), h = f => (f >= S0 ? A * cos(u * (f - S0)) : A * cos(u * (f - S0 + TAU))), v = [min(p, q) === S0 && b < S0 ? p : p, q], yy = v.map(f => (b <= S0 && abs(f - S0) < 1e-9 ? e1 : h(f))); pen.area(g, [P(p), P(q), P(q, yy[1]), P(p, yy[0])], yy[0] + yy[1] > 0 ? 'rgba(35,96,196,.26)' : 'rgba(96,108,140,.26)'); pen.line(g, [P(p, yy[0]), P(q, yy[1])], WV, lw); } };
+    const S0 = -PI / 2, e1 = A * cos(u * TAU), lw = small ? 2.6 : 4.6, seg = (a, b) => { const n = 44; for (let i = 0; i < n; i++) { const p = mix(a, b, i / n), q = mix(a, b, (i + 1) / n), h = f => (f >= S0 ? A * cos(u * (f - S0)) : A * cos(u * (f - S0 + TAU))), v = [p, q], yy = v.map(f => (b <= S0 && abs(f - S0) < 1e-9 ? e1 : h(f))); pen.area(g, [P(p), P(q), P(q, yy[1]), P(p, yy[0])], yy[0] + yy[1] > 0 ? 'rgba(35,96,196,.26)' : 'rgba(96,108,140,.26)'); pen.line(g, [P(p, yy[0]), P(q, yy[1])], WV, lw); } };
     seg(-PI, S0); seg(S0, 0);
     const a = P(S0, A), b = P(S0, e1), off = M.miss(u), ok = off < .012; if (!ok) pen.line(g, [a, b], C.red, small ? 3 : 5, [5, 4]); for (const q of [a, b]) { pen.dot(g, q[0], q[1], small ? 5 : 8.5, '#fff'); pen.dot(g, q[0], q[1], small ? 3.6 : 6.4, ok ? C.green : C.red); }
     pill(g, m, `한 바퀴에 ${num(u, 1)}개`, R.x + R.w / 2, R.y + (small ? 14 : 26), NC, {px: 18}); pill(g, m, ok ? '딱 이어져요' : '어긋나요', R.x + R.w / 2, R.y + R.h - (small ? 12 : 22), ok ? C.green : C.red, {px: 17});
@@ -103,7 +103,7 @@
     loop(g, m, P, () => .3); faint(g, al, () => { for (let i = 0; i < n; i++) { const f = TAU * SPOT[i], p = P(f, 0, 1 + .05 * sin(i * 7.7)); pen.dot(g, p[0], p[1], small ? 1.6 : 2.8, '#c9820a'); B[floor(SPOT[i] * 12)]++; } });
     pill(g, m, 'ψ가 어디서나 같아요', L.x + L.w / 2, L.y + L.h - (small ? 12 : 22), WV);
     card(g, Q.x, Q.y, Q.w, Q.h); say(g, m, small ? '재어 본 자리' : '재어 본 전자의 자리', Q.x + Q.w / 2, Q.y + (small ? 15 : 28), {halo: 0, px: 16, c: '#8a5a00'});
-    const cx = Q.x + Q.w / 2, cy = Q.y + Q.h * .55, r0 = min(Q.w, Q.h * .8) * .17, rr = min(Q.w, Q.h * .8) * .27; pen.dot(g, cx, cy, r0, '#f0eef8'); faint(g, al, () => { for (let i = 0; i < 12; i++) { const a = -TAU * i / 12 - .03, b = -TAU * (i + 1) / 12 + .03, r = r0 + rr * B[i] / 20, k = [0, .25, .5, .75, 1]; pen.area(g, [...k.map(v => [cx + r0 * cos(mix(a, b, v)), cy + r0 * sin(mix(a, b, v))]), ...k.map(v => [cx + r * cos(mix(b, a, v)), cy + r * sin(mix(b, a, v))])], '#f0b64a'); } }); pen.text(g, `${n}번`, cx, cy, small ? 13 : 16, {w: 600, halo: 0, c: C.soft});
+    const cx = Q.x + Q.w / 2, cy = Q.y + Q.h * .55, r0 = min(Q.w, Q.h * .8) * .17, rr = min(Q.w, Q.h * .8) * .235; pen.dot(g, cx, cy, r0, '#f0eef8'); faint(g, al, () => { for (let i = 0; i < 12; i++) { const a = -TAU * i / 12 - .03, b = -TAU * (i + 1) / 12 + .03, r = r0 + rr * B[i] / 20, k = [0, .25, .5, .75, 1]; pen.area(g, [...k.map(v => [cx + r0 * cos(mix(a, b, v)), cy + r0 * sin(mix(a, b, v))]), ...k.map(v => [cx + r * cos(mix(b, a, v)), cy + r * sin(mix(b, a, v))])], '#f0b64a'); } }); pen.text(g, `${n}번`, cx, cy, small ? 13 : 16, {w: 600, halo: 0, c: C.soft});
   };
   /* 1-5. 짝 */
   const pair = (g, m) => {
@@ -134,7 +134,7 @@
     const {small} = m, [L, Q] = split(m, .5), c = 8.5, t = still ? 6 : m.t % c, cx = L.x + L.w / 2, cy = L.y + L.h * .46, k = min(L.w / 3.9, L.h / 4.4), D = ladder(g, m, Q, 4.3, {}), r = min(D.hw * .42, small ? 6.5 : 12), u = ease((t - 2.5) / .9) * (1 - ease((t - 7.6) / .8)), len = L.w * .55, h = L.x - len + (len + k * 1 + cx - L.x) * clamp(t / 2.4, 0, 1);
     benzene(g, m, cx, cy, k); g.save(); g.beginPath(); g.rect(L.x, L.y, cx - L.x, L.h); g.clip(); ray(g, m, h, h + len, cy, small ? 15 : 28, small ? 8 : 15, t * 6, '#7b3fd0'); g.restore(); steps3(m, D);
     for (let i = 0; i < 6; i++) { const p = seat(m, D, i, r), j = i === 4 ? u : 0; elec(g, p[0], mix(p[1], D.Y(4) - r - 3, j), r, i % 4 < 2 ? i !== 1 : 0); }
-    if (u > .02) { const x = D.X(1) + D.hw * 1.25; faint(g, u, () => { pen.arrow(g, D.X(0), D.Y(1), D.X(0), D.Y(4), EC, small ? 2.6 : 4.4); pill(g, m, `3E₁ = ${num(M.gap(R0), 1)} eV`, D.X(0), D.Y(2.5), EC); }); void x; }
+    if (u > .02) { faint(g, u, () => { pen.arrow(g, D.X(0), D.Y(1), D.X(0), D.Y(4), EC, small ? 2.6 : 4.4); pill(g, m, `3E₁ = ${num(M.gap(R0), 1)} eV`, D.X(0), D.Y(2.5), EC); }); }
     pill(g, m, '약 210 nm 자외선', cx, L.y + L.h - (small ? 14 : 26), '#6a35b8');
   };
   /* 1-8. 바꿔 보기 */
@@ -160,7 +160,7 @@
   /* 문제 2: 같은 길이의 상자와 고리 */
   const versus = (g, m, done) => {
     const {small} = m, [L, Q] = done ? split(m, .62) : [room(m)], t = still ? .3 : m.t, z = small ? 17 : 34, W = min(L.w * .76, L.h * 1.9), cx = L.x + L.w / 2, P = bend(W, cx, L.y + L.h * .2, 0), N = bend(W, cx, L.y + L.h * .66, 1);
-    walls(g, m, P, z * 1.15); strand(g, m, P, s => z * sin(PI * s) * cos(1.1 * t)); strand(g, m, N, s => z * .8 * cos(TAU * s + (done ? 4.4 : 1.1) * t)); say(g, m, '길이 L인 상자의 바닥', cx, L.y + L.h * .2 + z * 1.55, {c: C.soft}); say(g, m, '둘레 L', cx, L.y + L.h * .66 - (small ? 8 : 12), {c: RC, px: 16}); say(g, m, 'n = 1', cx, L.y + L.h * .66 + (small ? 9 : 13), {c: NC, px: 16});
+    walls(g, m, P, z * 1.15); strand(g, m, P, s => z * sin(PI * s) * cos(1.1 * t)); strand(g, m, N, s => z * .8 * cos(TAU * s + (done ? 4.4 : 1.1) * t)); say(g, m, '길이 L인 상자의 바닥', cx, L.y + L.h * .2 + z * 1.55, {c: C.soft}); if (done) say(g, m, '둘레 L인 고리의 n = 1', cx, L.y + L.h - (small ? 12 : 26), {c: RC}); else { say(g, m, '둘레 L', cx, L.y + L.h * .66 - (small ? 8 : 12), {c: RC, px: 16}); say(g, m, 'n = 1', cx, L.y + L.h * .66 + (small ? 9 : 13), {c: NC, px: 16}); }
     if (done) { card(g, Q.x, Q.y, Q.w, Q.h); const u = still ? 1 : ease(t / 1.3), y = Q.y + Q.h - (small ? 28 : 52), H = (Q.h - (small ? 76 : 140)); say(g, m, '에너지', Q.x + Q.w / 2, Q.y + (small ? 15 : 28), {c: EC, halo: 0, px: 16}); [[.28, .25, '상자', '1'], [.72, 1, '고리', '4']].forEach(([x, v, a, b]) => { const X = Q.x + Q.w * x; bars(g, m, X, y, H, v * u, EC, u > .9 ? b : ''); say(g, m, a, X, y + (small ? 13 : 22), {halo: 0}); }); }
   };
   /* 문제 3: 반지름이 두 배인 고리 */
@@ -215,7 +215,7 @@
         s: {n: 1, r: R0}, b: {n: 1, r: R0}, show: ['n', 'r', 'p', 'E'], lit: ['r', 'E'], fix: 1, ui: {fill: 1},
       },
       {
-        k: '빛', h: '5.8 eV의 빛을 만나면<br>한 칸 위로 뛰어요', p: '꽉 찬 ±1 칸에서 빈 ±2 칸까지는 4E₁ − E₁ = 3E₁이에요. 파장으로 약 210 nm인 자외선이지요. 아주 단순한 모형이라 실제 벤젠의 흡수선과는 조금 달라요.',
+        k: '빛', h: '5.8 eV의 빛을 만나면<br>한 칸 위로 뛰어요', p: '꽉 찬 ±1 칸에서 빈 ±2 칸까지는 4E₁ − E₁ = 3E₁이에요. 파장으로 약 210 nm인 자외선이지요. 실제 벤젠은 전자끼리 밀어서 184, 204, 256 nm 부근의 세 띠로 갈라져요.',
         s: {n: 2, r: R0}, b: {n: 1, r: R0}, show: ['n', 'r', 'p', 'E'], lit: ['n', 'E'], fix: 1, ui: {absorb: 1},
       },
       {
@@ -283,13 +283,13 @@
 
   const askF = (g, m, done) => {
     const {small, mem} = m, t = still ? 3 : m.t;
-    if (!done) { const R = room(m), P = fitT(R), F = still ? 1 : key(t, [[0, 0], [1, 0], [3, 1], [5.4, 1], [7, 0]]); wireHalf(g, m, P, 0); tube(g, m, P, F); wireHalf(g, m, P, 1); const p = P(-PI / 2); ghost(g, p[0], p[1], small ? 6 : 10.5); const q = P(0, .5, 0); pill(g, m, F > .05 ? '선속 켬' : '선속 끔', q[0] + (small ? 30 : 60), R.y + (small ? 16 : 30), MAGT, {al: 'left'}); const e = P(PI, 0, 1.05); pen.text(g, '?', e[0] - (small ? 14 : 30), e[1], small ? 30 : 56, {c: EC, w: 700, halo: 0}); return; }
+    if (!done) { const R = room(m), P = fitT(R), F = still ? 1 : key(t, [[0, 0], [1, 0], [3, 1], [5.4, 1], [7, 0]]); wireHalf(g, m, P, 0); tube(g, m, P, F); wireHalf(g, m, P, 1); const p = P(-.9); ghost(g, p[0], p[1], small ? 6 : 10.5); const q = P(0, .5, 0); pill(g, m, F > .05 ? '선속 켬' : '선속 끔', q[0] + (small ? 30 : 60), R.y + (small ? 16 : 30), MAGT, {al: 'left'}); const e = P(PI, 0, 1.05); pen.text(g, '?', e[0] - (small ? 14 : 30), e[1], small ? 30 : 56, {c: EC, w: 700, halo: 0}); return; }
     const [L, Q] = split(m, .62), F = still ? .3 : key(t, [[0, 0], [.8, 0], [2.6, .3], [6.6, .3], [7.8, 0]]), P = fitT(L), D = ladder(g, m, Q, 2, {}); mem.F = F; track(g, m, P, F, [1]); D.step(0, 1, '', '#c6cdd7'); D.step(0, En(1, F), '', EC); ghost(g, D.X(0), D.Y(En(1, F)) - (small ? 8 : 13), small ? 5.5 : 9); pill(g, m, F > .02 ? '내려가요' : '처음', D.X(0), D.Y(1) - (small ? 32 : 56), EC);
   };
   /* 2-2. 느려지는 쪽과 빨라지는 쪽 */
   const slow = (g, m) => {
     const {small, mem} = m, R = room(m), t = still ? 5 : m.t, F = key(t, [[0, 0], [1.6, 0], [3.4, .3], [8, .3], [9, 0]]); mem.F = F;
-    [1, -1].forEach((n, i) => { const q = {x: R.x + R.w / 2 * i, y: R.y + (small ? 24 : 42), w: R.w / 2, h: R.h - (small ? 46 : 84)}, P = fitT(q); track(g, m, P, F, [n]); const x = q.x + q.w / 2; pill(g, m, `n = ${num(n)}`, x, R.y + (small ? 13 : 24), col(n), {px: 17}); pill(g, m, F < .01 ? '빠르기 1' : `${n > 0 ? '느려져요' : '빨라져요'} ${num(abs(n - F), 2)}`, x, R.y + R.h - (small ? 12 : 22), col(n)); });
+    [1, -1].forEach((n, i) => { const q = {x: R.x + R.w / 2 * i, y: R.y + (small ? 24 : 42), w: R.w / 2, h: R.h - (small ? 46 : 84)}, P = fitT(q); track(g, m, P, F, [n]); const x = q.x + q.w / 2; pill(g, m, `n = ${num(n)}`, x, R.y + (small ? 13 : 24), col(n), {px: 17}); pill(g, m, F < .01 ? '빠르기 1' : `${n > 0 ? '느려져요' : '빨라져요'} ${num(abs(n - F), 2)}`, x, R.y + R.h - (small ? 12 : 22), col(n)); }); say(g, m, small ? '아주 느리게' : '실제보다 아주 느리게', R.x + R.w / 2, R.y + R.h - (small ? 12 : 22));
   };
   /* 포물선 위의 점들: 가로는 n − F */
   const bowl = (g, m, Q, F, o = {}) => {
@@ -310,7 +310,7 @@
   /* 선속과 에너지의 그래프 */
   const curves = (g, m, Q, a, b, o = {}) => {
     const {small} = m, px = small ? 13 : 15, l = small ? 26 : 50, top = o.top || 2.4, y1 = Q.y + Q.h - (small ? 38 : 66), y0 = Q.y + (small ? 28 : 52), X = v => Q.x + l + (Q.w - l - (small ? 12 : 26)) * (v - a) / (b - a), Y = e => y1 - (y1 - y0) * e / top;
-    card(g, Q.x, Q.y, Q.w, Q.h); say(g, m, small ? 'E ÷ E₁' : '에너지 (E₁의 몇 배)', Q.x + (small ? 7 : 14), Q.y + (small ? 13 : 26), {al: 'left', c: EC, halo: 0, px: 16}); for (let e = 0; e <= top; e++) { pen.line(g, [[X(a), Y(e)], [X(b), Y(e)]], e ? '#e9ebf2' : '#9aa6b5', e ? 1.2 : 1.8); say(g, m, `${e}`, X(a) - (small ? 7 : 13), Y(e), {halo: 0, px}); }
+    card(g, Q.x, Q.y, Q.w, Q.h); say(g, m, small ? 'E ÷ E₁' : '에너지 (E₁의 몇 배)', Q.x + (small ? 7 : 14), Q.y + (small ? 13 : 26), {al: 'left', c: EC, halo: 0, px: 16}); for (let e = 0; e <= top; e++) { pen.line(g, [[X(a), Y(e)], [X(b), Y(e)]], e ? '#e9ebf2' : '#9aa6b5', e ? 1.2 : 1.8); say(g, m, `${e}`, X(a) - (small ? 12 : 22), Y(e), {halo: 0, px}); }
     for (let v = a; v <= b + .01; v += o.dx || 1) { pen.line(g, [[X(v), y1], [X(v), y1 + 5]], '#9aa6b5', 1.6); say(g, m, trim(v, 1), X(v), y1 + (small ? 12 : 19), {halo: 0, px}); } say(g, m, '선속 Φ (h/e)', X((a + b) / 2), y1 + (small ? 28 : 45), {halo: 0, c: MAGT, px});
     const line = (n, c, w, p = a, q = b) => { const s = sqrt(top), u = max(p, n - s), v = min(q, n + s); if (v > u) pen.line(g, Array.from({length: 61}, (_, i) => mix(u, v, i / 60)).map(f => [X(f), Y(En(n, f))]), c, w); }; return {X, Y, y1, y0, line};
   };
@@ -326,12 +326,12 @@
     const D = curves(g, m, Q, -2, 2, {top: 4.2}); for (let q = -2; q <= 2; q++) D.line(q, q === n ? col(q) : '#cdd3de', q === n ? (small ? 3 : 5) : small ? 1.8 : 2.6); const e = En(n, s.F), x = D.X(s.F); pen.line(g, [[x, D.y1], [x, D.y0]], 'rgba(179,79,5,.35)', 1.6, [4, 4]); if (e <= 4.2) { ghost(g, x, D.Y(e), small ? 6 : 10); } pill(g, m, `${e > 4.2 ? '↑ ' : ''}${trim(e, 2)}E₁`, clamp(x, Q.x + (small ? 50 : 90), Q.x + Q.w - (small ? 34 : 60)), e > 2.4 ? D.Y(min(e, 4.2)) + (small ? 26 : 46) : D.Y(e) - (small ? 22 : 40), EC);
   };
   const stop = (g, m) => {
-    const {small, s, ui, mem} = m, R = room(m), go = !ui.wait, t = still ? 3 : m.t, F = go ? s.F * ease(t / 1.4) : 0, P = fitT({...R, h: R.h - (small ? 20 : 34)}), n = -1; mem.F = F; track(g, m, P, F, [n]); const q = P(0, .5, 0), e = P(0, 0, 1.1); pill(g, m, 'n = −1', P(PI, 0, 1.1)[0] + (small ? 6 : 0), R.y + (small ? 16 : 30), col(n), {px: 18}); pill(g, m, go ? '선속 켬' : '선속 끔', q[0] + (small ? 30 : 60), R.y + (small ? 16 : 30), MAGT, {al: 'left'}); pill(g, m, go ? `빠르기 ${num(abs(n - F), 2)}` : '빠르기 1', R.x + R.w / 2, R.y + R.h - (small ? 12 : 20), EC); void e;
+    const {small, s, ui, mem} = m, R = room(m), go = !ui.wait, t = still ? 3 : m.t, F = go ? s.F * ease(t / 1.4) : 0, P = fitT({...R, h: R.h - (small ? 20 : 34)}), n = -1; mem.F = F; track(g, m, P, F, [n]); const q = P(0, .5, 0); pill(g, m, 'n = −1', P(PI, 0, 1.1)[0] + (small ? 6 : 0), R.y + (small ? 16 : 30), col(n), {px: 18}); pill(g, m, go ? '선속 켬' : '선속 끔', q[0] + (small ? 30 : 60), R.y + (small ? 16 : 30), MAGT, {al: 'left'}); pill(g, m, go ? `빠르기 ${num(abs(n - F), 2)}` : '빠르기 1', R.x + R.w / 2, R.y + R.h - (small ? 12 : 20), EC);
   };
   /* 문제: 고른 자기장을 건 50 nm 고리 */
   const howB = (g, m, done) => {
     const {small} = m, R = room(m), t = still ? 3 : m.t, u = done ? 1 : still ? 1 : key(t, [[0, .15], [2.4, 1], [4.6, 1], [6.6, .15]]), P = fit({...R, h: R.h - (small ? 26 : 44)}, .55, 38); wireHalf(g, m, P, 0); const A = [[0, 0], ...[0, 1, 2, 3, 4, 5].map(i => [i * PI / 3 + .3, .62])].sort((a, b) => b[1] * sin(b[0]) - a[1] * sin(a[0])); pen.area(g, arcP(P, 0, TAU), `rgba(238,128,40,${.06 + .16 * u})`);
-    for (const [f, r] of A) { const a = P(f, .5 * u, r), b = P(f, -.5 * u, r); pen.arrow(g, a[0], a[1], b[0], b[1], C.orange, small ? 3.2 : 5.6); } wireHalf(g, m, P, 1); const c = P(0, 0, 1), o = P(0, 0, 0); pill(g, m, '반지름 50 nm', R.x + R.w / 2, R.y + R.h - (small ? 12 : 22), C.soft); void o; pill(g, m, done ? 'B = 0.53 T' : 'B = ?', c[0] + (small ? 8 : 20), c[1] - (small ? 50 : 96), MAGT, {px: 18, al: 'left'});
+    for (const [f, r] of A) { const a = P(f, .5 * u, r), b = P(f, -.5 * u, r); pen.arrow(g, a[0], a[1], b[0], b[1], C.orange, small ? 3.2 : 5.6); } wireHalf(g, m, P, 1); const c = P(0, 0, 1); pill(g, m, '반지름 50 nm', R.x + R.w / 2, R.y + R.h - (small ? 12 : 22), C.soft); pill(g, m, done ? 'B = 0.53 T' : 'B = ?', c[0] + (small ? 8 : 20), c[1] - (small ? 50 : 96), MAGT, {px: 18, al: 'left'});
   };
   const half = (g, m, done) => {
     const {small, mem} = m, t = still ? 3 : m.t; if (!done) { const R = room(m), P = fitT({...R, h: R.h - (small ? 20 : 34)}), F = still ? .5 : key(t, [[0, 0], [1, 0], [2.6, .5], [6, .5], [7.4, 0]]); wireHalf(g, m, P, 0); tube(g, m, P, F * 2); wireHalf(g, m, P, 1); pill(g, m, F > .48 ? 'Φ = ½ h/e' : `Φ = ${num(F, 2)} h/e`, R.x + R.w / 2, R.y + R.h - (small ? 12 : 20), MAGT, {px: 18}); const e = P(PI, 0, 1.05); pen.text(g, 'E = ?', e[0] - (small ? 26 : 50), e[1], small ? 18 : 28, {c: EC, w: 700, halo: 0}); mem.F = F; return; }
@@ -372,7 +372,7 @@
         s: {F: .3, n: -1}, b: {F: 0, n: -1}, show: ['F', 'n', 'k', 'E'], lit: ['F', 'E'], fix: 1, ui: {parted: 1},
       },
       {
-        k: '한 칸', h: '선속이 h/e가 되면<br>처음과 똑같아져요', p: '점들이 꼭 한 칸씩 밀려서 n = 1이 0의 자리에, n = 2가 1의 자리에 와요. 에너지만 재면 선속이 0일 때와 구별할 수 없어요. 전자의 줄무늬가 h/e마다 되풀이된 것과 같아요.',
+        k: '한 칸', h: '선속이 h/e가 되면<br>처음과 똑같아져요', p: '점들이 꼭 한 칸씩 밀려서 n = 1이 0의 자리에, n = 2가 1의 자리에 와요. 에너지만 재면 선속이 0일 때와 구별할 수 없어요. 벡터 퍼텐셜 실험의 줄무늬가 h/e마다 되풀이된 것과 같은 까닭이에요.',
         s: {F: 1, n: 1}, b: {F: 0, n: 1}, show: ['F', 'n', 'k', 'E'], lit: ['F', 'E'], fix: 1, ui: {whole: 1},
       },
       {
@@ -399,7 +399,7 @@
           },
           {
             h: '선속이 ½ h/e일 때<br>바닥 에너지는요?', p: 'E₁은 선속이 없을 때 n = 1의 에너지예요. 전자는 한 개예요.',
-            s: {F: .5, n: 0}, b: {F: 0, n: 0}, show: [], lit: [], keep: 1, fix: 1, ui: {half: 1}, after: {half: 2}, then: m => { m.t = 0; }, ask: ['0', '¼E₁', '½E₁'], ok: 1,
+            s: {F: .5, n: 0}, b: {F: 0, n: 0}, show: [], lit: [], keep: 1, fix: 1, ui: {half: 1}, after: {half: 2}, then: m => { m.t = 0; }, ask: ['0이다', '¼E₁이다', '½E₁이다'], ok: 1,
             yes: '맞았어요. ¼E₁이에요', yp: '남은 도는 수가 n = 0은 −½, n = 1은 ½이에요. 제곱하면 둘 다 ¼이라 바닥 상태가 둘이 돼요.',
             why: ['n = 0이어도 선속이 있으면 남은 도는 수가 0이 아니에요.', '', '남은 도는 수는 ½이 맞아요. 에너지는 그 제곱에 비례해요.'],
           },

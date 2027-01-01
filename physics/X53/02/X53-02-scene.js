@@ -93,14 +93,14 @@
   };
   /* 되돌아오는 파를 조금씩 더하면 이음매의 꺾임이 펴진다 */
   const joint = (g, m, G, E, V) => {
-    const {small} = m, T = 8, q = m.t % T, rho = still ? 1 : key(m.t, [[0, 0], [1.4, 0], [3.6, 1], [7.4, 1], [T, 0]]), f0 = 1.15, f = still ? f0 : f0 + TAU * 2 * ease((q - 4) / 3.2), k = M.k1(E), b = M.k2(E, V), r = M.solve(E, V).r[0] * rho, a = G.H * .25, y = G.top + G.H * .44, v = (1 + r) * cos(f);
+    const {small} = m, T = 8, q = m.t % T, rho = still ? 1 : key(m.t, [[0, 0], [1.4, 0], [3.6, 1], [7.4, 1], [T, 0]]), f0 = .9, f = still ? f0 : f0 + TAU * 2 * ease((q - 4) / 3.2), k = M.k1(E), b = M.k2(E, V), r = M.solve(E, V).r[0] * rho, a = G.H * (small ? .24 : .2), y = G.top + G.H * .42, v = (1 + r) * cos(f);
     const L = x => cos(k * x - f) + r * cos(k * x + f), D = x => (1 + r) * cos(b * x - f);
     pen.line(g, [[G.x0, y], [G.x1, y]], '#b9c3d0', 1.4);
     pen.line(g, [[G.xw, G.top + 2], [G.xw, G.Y(V)]], '#a5835f', 1.6, [5, 5]);
     curve(g, G, y, a, x => r * cos(k * x + f), 'rgba(194,58,43,.55)', small ? 1.6 : 2.4, -1e9, 0);
     curve(g, G, y, a, L, WAVE, small ? 2.4 : 3.8, -1e9, 0); curve(g, G, y, a, D, WAVE, small ? 2.4 : 3.8, 0);
     /* 이음매의 두 기울기 */
-    const s1 = k * (1 - r) * sin(f) * a / G.nm, s2 = b * (1 + r) * sin(f) * a / G.nm, l = small ? 30 : 62, yj = y - a * v, tan = (s, d, c) => { const n = hypot(1, s); pen.line(g, [[G.xw, yj], [G.xw + d * l / n, yj - d * s * l / n]], c, small ? 3.4 : 5.5); };
+    const s1 = k * (1 - r) * sin(f) * a / G.nm, s2 = b * (1 + r) * sin(f) * a / G.nm, l = small ? 34 : 78, yj = y - a * v, tan = (s, d, c) => { const n = hypot(1, s); pen.line(g, [[G.xw, yj], [G.xw + d * l / n, yj - d * s * l / n]], c, small ? 3.4 : 5.5); };
     tan(s1, -1, EN); tan(s2, 1, STEP); pen.dot(g, G.xw, yj, small ? 4 : 6.5, '#fff'); pen.dot(g, G.xw, yj, small ? 2.6 : 4.5, C.ink);
     const px = small ? 13 : 16, ok = rho > .995;
     pen.chip(g, ok ? '매끄럽게 이어져요' : rho < .005 ? '이음매가 꺾여요' : '꺾임이 펴져요', (G.xw + G.x1) / 2, G.y0 - G.H * .09, px, {c: ok ? OVER : BACK, W: m.w});
@@ -141,13 +141,13 @@
   };
 
   const R1 = s => M.R(s.E, s.V) * 100, Q1 = s => M.ratio(s.E, s.V), minus = v => trim(v, 1).replace('-', '−');
-  const geo1 = m => { const {s, ui} = m; return ui.free ? frame(m, {lo: -3, hi: 6, part: .7, wide: 19}) : frame(m, {lo: min(0, s.V), hi: min(0, s.V) + 4, part: ui.zoom ? .58 : .56, wide: ui.zoom ? 4.6 : 19, at: ui.zoom ? .5 : .52}); };
+  const geo1 = m => { const {s, ui} = m; return ui.free ? frame(m, {lo: -3, hi: 6, part: .7, wide: 19}) : frame(m, {lo: min(0, s.V), hi: min(0, s.V) + 4, part: ui.zoom ? .58 : .56, wide: ui.joint ? 2.5 : ui.zoom ? 4.6 : 19, at: ui.zoom ? .5 : .52}); };
   const low = {
     k: '낮은 계단', nick: '낮은 계단', s: {E: 4, V: 3}, b: {E: 4, V: 3}, act: 'E', cols: '1fr 1.15fr 1.15fr',
     n: {
       E: {i: 1, at: [0, 0], n: '전자의 에너지 E', u: 'eV', d: 1, min: 1, max: 6, step: .1, c: EN, tag: () => ''},
       V: {i: 1, at: [0, 1], n: '계단의 높이 V', u: 'eV', d: 1, min: -3, max: 4, step: .1, c: STEP, t: STEPT, tag: () => '', fmt: minus},
-      q: {at: [1, .5], n: '너머의 파동수는 앞의 몇 배', u: '배', d: 2, c: WAVE, f: Q1, tag: () => '', e: s => (s.E > s.V ? `√((${tint(EN, trim(s.E, 1))} − ${s.V < 0 ? '(' : ''}${tint(STEPT, minus(s.V))}${s.V < 0 ? ')' : ''}) ÷ ${tint(EN, trim(s.E, 1))})` : '넘을 에너지가 모자라요')},
+      q: {at: [1, .5], n: '너머의 파동수는 앞의 몇 배', u: '배', d: 2, c: WAVE, f: Q1, tag: () => '', e: s => (s.E > s.V ? `√((${tint(EN, trim(s.E, 1))} − ${s.V < 0 ? '(' : ''}${tint(STEPT, minus(s.V))}${s.V < 0 ? ')' : ''}) ÷ ${tint(EN, trim(s.E, 1))})` : '남는 에너지가 없어요')},
       R: {at: [2, .5], n: '되돌아올 확률 R', u: '%', d: 1, fmt: pc, c: BACK, f: R1, tag: () => '', lo: () => 0, hi: () => 100, e: s => (s.E > s.V ? `((1 − ${tint(WAVE, num(Q1(s), 2))}) ÷ (1 + ${tint(WAVE, num(Q1(s), 2))}))²` : '모두 되돌아와요')},
     },
     l: [['E', 'q', '넉넉할수록 1에 가까워요'], ['V', 'q', '계단이 바꿔 놓아요'], ['q', 'R', '1에서 멀수록 많이']],
@@ -182,7 +182,7 @@
         s: {E: 1, V: -3}, b: {E: 1, V: -3}, show: ['q', 'R'], lit: ['V', 'q', 'R'], fix: 1, jump: 1, ui: {pack: 1},
       },
       {
-        k: '바꿔 보기', free: 1, h: ({s}) => (s.E > s.V ? `전자의 ${pc(R1(s))}%가<br>되돌아와요` : '에너지가 모자라면<br>모두 되돌아와요'), p: '<b>R = ((k₁ − k₂)/(k₁ + k₂))²</b>예요. k₁은 계단 앞, k₂는 계단 너머의 파동수예요. 계단이 한 점에서 갑자기 바뀐다고 본 모형이에요.',
+        k: '바꿔 보기', free: 1, h: ({s}) => (s.E > s.V ? `전자의 ${pc(R1(s))}%가<br>되돌아와요` : '남는 에너지가 없으면<br>모두 되돌아와요'), p: '<b>R = ((k₁ − k₂)/(k₁ + k₂))²</b>예요. k₁은 계단 앞, k₂는 계단 너머의 파동수예요. 계단이 한 점에서 갑자기 바뀐다고 본 모형이에요.',
         s: {E: 4, V: 3}, ui: {pack: 1, free: 1, k: 1},
       },
       {
@@ -221,7 +221,7 @@
       if (ui.joint) return joint(g, m, G, E, V);
       level(g, m, G, E);
       if (ui.longer) { longer(g, m, G, E, V); return names(g, m, G, E, V, 1); }
-      const a0 = G.H * (ui.free ? .15 : .24), before = ui.first || ui.mute, u = loopPack(g, m, G, E, V, a0, {before});
+      const a0 = G.H * (ui.free ? .112 : .24), before = ui.first || ui.mute, u = loopPack(g, m, G, E, V, a0, {before});
       if (!ui.free) names(g, m, G, E, V);
       if (before) pen.text(g, '?', G.X(4.6), G.Y(E) - a0 * .9, m.small ? 26 : 46, {halo: 0, w: 600, c: C.soft}); else split(g, m, G, E, V, u);
       for (const k of low.knobs(m)) pen.knob(g, k.x, k.y, k.id === 'V' ? STEP : EN, PI / 2, m.hot === k.id || m.hold === k.id, m.small ? 10 : 14);

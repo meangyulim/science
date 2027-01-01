@@ -45,7 +45,7 @@
       pen.area(g, [[X(-HX) - 20, P[0][1]], ...P, [X(HX) + 20, P[120][1]], [X(HX) + 20, R.y + R.h], [X(-HX) - 20, R.y + R.h]], s);
       pen.line(g, P, BOWL, small ? 2 : 3.2);
     });
-    return {X, Y, W, a, U, base, top, R, V, cx};
+    return {X, Y, W, a, U, base, top, R, V, V2: {...V, h: base - V.y + 2}, cx};
   };
   const axis = (g, m, B) => { for (const v of [-.5, 0, .5]) { pen.line(g, [[B.X(v), B.base + (m.small ? 2 : 4)], [B.X(v), B.base + (m.small ? 6 : 10)]], '#98a3af', 1.4); say(g, v === .5 ? '0.5 nm' : trim(v, 1).replace('-', '−'), B.X(v), B.base + (m.small ? 13 : 21), m.small ? 13 : 14); } };
   /* 이어 그린 파동 함수: 가장 높은 곳을 1로 맞춘다 */
@@ -61,7 +61,7 @@
     const {small} = m, P = wave(e), y0 = B.Y(e * B.W), amp = (o.amp ?? .78) * (B.base - B.Y(M.hw(4))), to = o.to ?? 5, c = o.c || PSI, H = B.R.h * 3, Q = [];
     for (const [x, y] of P) { if (x > to) break; Q.push([B.X(x * B.a), y0 - clamp(y * amp, -H, H)]); }
     if (!Q.length) return;
-    inside(g, B.V, () => {
+    inside(g, B.V2, () => {
       if (!o.bare) { pen.line(g, [[B.X(-HX), y0], [B.X(HX), y0]], 'rgba(31,138,76,.3)', small ? 1.4 : 2); pen.line(g, [[B.X(-B.a * sqrt(2 * e)), y0], [B.X(B.a * sqrt(2 * e)), y0]], EN, small ? 2.2 : 3.4); }
       if (o.fill) pen.area(g, [[Q[0][0], y0], ...Q, [Q[Q.length - 1][0], y0]], 'rgba(160,58,148,.14)');
       pen.line(g, Q, c, (small ? 2.6 : 4.2) * (o.wd || 1), o.dash);
@@ -121,7 +121,7 @@
     if (lead < 4.9) { g.save(); g.globalAlpha = .25; ride(g, m, B, e); g.restore(); ride(g, m, B, e, {to: max(-4.4, lead)}); } else ride(g, m, B, v === e && hit != null ? hit + .5 : v, o);
     axis(g, m, B);
     head(g, m, R, small ? '초록 선이 에너지예요' : '초록 선이 에너지이고, 그 선이 파동 함수의 0이에요', EN);
-    const f = fate(v); pen.chip(g, FT[f + 1], B.X(small ? .72 : .8), R.y + (small ? 42 : 76), fs, {c: f ? OUT : EN, W: w});
+    const f = fate(v); say(g, `꼬리: ${FT[f + 1]}`, R.x + R.w - (small ? 8 : 16), R.y + (small ? 13 : 23), small ? 13 : 17, {al: 'right', c: f ? OUT : EN, w: 600});
     for (const q of tune.knobs(m)) pen.knob(g, q.x, q.y, EN, 'y', m.hot === q.id || m.hold === q.id, small ? 10 : 14);
   };
   const frame = m => { const R = area(m), {small} = m, base = R.y + R.h - (small ? 20 : 36), y1 = R.y + (small ? 28 : 50), sx = (R.w / 2 - (small ? 4 : 10)) / HX; return {R, base, y1, X: v => R.x + R.w / 2 + v * sx, Y: e => base - (base - y1) * e / 6.6}; };
@@ -148,7 +148,7 @@
     const {small, fs} = m, R = area(m), [L, Q] = cut(R, small ? .46 : .48, m), z = still ? 1 : key(m.t, [[0, 2.2], [.5, 2.2], [2.2, .46], [3, .46], [4.6, 1], [8.2, 1], [9, 2.2]]), q = M.cost(z), B = bowl(g, m, L, 4, {top: 4.4}), y0 = B.base;
     const amp = (L.h * (small ? .36 : .4)) / sqrt(max(z, .46) / .46) * 1, H = path(x => [B.X(x * B.a), y0 - amp * exp(-x * x / (z * z))], -4.4, 4.4, 120);
     inside(g, B.V, () => { pen.area(g, [[H[0][0], y0], ...H, [H[120][0], y0]], 'rgba(217,100,12,.26)'); pen.line(g, H, RHO, small ? 2.4 : 4); });
-    head(g, m, L, small ? '확률의 폭' : '입자를 찾을 확률의 폭', RHOT);
+    head(g, m, L, small ? '종 모양 확률' : '종 모양으로 퍼진 확률', RHOT);
     say(g, abs(z - 1) < .02 ? '비긴 곳' : z < 1 ? '좁힘' : '넓힘', B.cx, B.base + (small ? 10 : 18), small ? 13 : 16, {w: 600, c: C.ink});
     card(g, Q);
     const l = Q.x + (small ? 14 : 36), r = Q.x + Q.w - (small ? 10 : 26), b = Q.y + Q.h - (small ? 22 : 40), tp = Q.y + (small ? 46 : 66), X = v => l + (r - l) * (v - .3) / 2.1, Y = v => b - (b - tp) * min(v, 1.5) / 1.5;
@@ -168,7 +168,7 @@
     ladder(g, m, B, 3, {c: EN});
     inside(g, B.V, () => { const y = B.Y(.5 * B.W), a = (B.base - B.Y(M.hw(4))) * .62, P = path(x => [B.X(x), y - a * exp(-((x / B.a) ** 2) / 2)], -HX, HX, 100); pen.area(g, [[P[0][0], y], ...P, [P[100][0], y]], 'rgba(160,58,148,.16)'); pen.line(g, P, PSI, small ? 2.4 : 4); });
     const x = B.X(B.a * M.edge(1) + .1), y0 = B.Y(.5 * B.W), y1 = B.Y(1.5 * B.W);
-    pen.span(g, x, y0 - 1, x, y1 + 1, C.ink, small ? 1.6 : 2.6, small ? 3 : 6); pen.chip(g, `한 칸 ${num(B.W, 2)} eV`, x + (small ? 8 : 16), (y0 + y1) / 2, fs, {al: 'left', W: w});
+    pen.span(g, x, y0 - 1, x, y1 + 1, C.ink, small ? 1.6 : 2.6, small ? 3 : 6); if (small) say(g, `한 칸 ${num(B.W, 2)} eV`, R.x + R.w - 8, R.y + 13, 13, {al: 'right', w: 600, c: C.ink}); else pen.chip(g, `한 칸 ${num(B.W, 2)} eV`, x + 16, (y0 + y1) / 2, fs, {al: 'left', W: w});
     head(g, m, R, `용수철 상수 ${num(k, 1)} N/m`, KC); axis(g, m, B);
   };
   /* 문제 2: 바닥만 아는 사다리 */
@@ -187,11 +187,11 @@
     const {small, fs} = m, R = area(m), t = still ? .5 : m.t;
     if (!show) { const B = bowl(g, m, R, 4, {top: 3}), y = B.Y(.5 * B.W), x = B.a * cos(t * 2.4), r = small ? 7 : 12; pen.line(g, [[B.X(-B.a), y], [B.X(B.a), y]], EN, small ? 2.4 : 4); part(g, B.X(x), y - r, r); pen.chip(g, '이렇게 오갈까요?', B.cx, y - (small ? 42 : 80), fs, {W: w}); head(g, m, R, '가장 낮은 칸의 입자'); return; }
     const [L, Q] = cut(R, .5, m), one = (S, f, c, fill, t1) => { card(g, S); const b = S.y + S.h * .55, X = v => S.x + S.w / 2 + v * (S.w / 2 - 8) / 3.6, k = S.h * .3, P = path(v => [X(v), b - k * f(v)], -3.5, 3.5, 120); pen.area(g, [[P[0][0], b], ...P, [P[120][0], b]], fill); pen.line(g, [[X(-3.5), b], [X(3.5), b]], '#8b97a2', 1.8); pen.line(g, P, c, small ? 2.6 : 4.4); head(g, m, S, t1, c); };
-    one(L, v => exp(-v * v / 2) * cos(t * 2.2), PSI, 'rgba(160,58,148,.14)', small ? '파동 함수(실수부)' : '파동 함수의 실수부: 제자리에서 오르내림'); one(Q, v => exp(-v * v), RHOT, 'rgba(217,100,12,.26)', small ? '확률 밀도' : '확률 밀도: 그대로');
+    one(L, v => exp(-v * v / 2) * cos(t * 2.2), PSI, 'rgba(160,58,148,.14)', small ? '파동 함수(실수부)' : '파동 함수의 실수부: 제자리에서 오르내림'); one(Q, v => exp(-v * v), RHOT, 'rgba(217,100,12,.26)', small ? '확률 밀도' : '확률 밀도: 그대로'); fine(g, m, L, small ? '느리게 그림' : '빠르기는 아주 느리게 그렸어요');
   };
   const Wk = s => M.hw(s.k);
   const steps1 = {
-    k: '고른 사다리', nick: '고른 사다리', s: {E: .8, k: 4}, b: {E: .5, k: 4}, act: 'E', cols: '1fr 1.05fr 1.15fr',
+    k: '사다리', nick: '고른 사다리', s: {E: .8, k: 4}, b: {E: .5, k: 4}, act: 'E', cols: '1fr 1.05fr 1.15fr',
     n: {
       E: {i: 1, at: [0, 0], n: '맞춰 볼 에너지', u: 'ħω', d: 2, fmt: v => trim(v, 2), min: .1, max: 3.7, step: .05, x0: 0, c: EN, tag: () => ''},
       k: {i: 1, at: [0, 1], n: '용수철 상수', u: 'N/m', d: 1, fmt: v => trim(v, 1), min: 1, max: 6, step: .5, x0: 0, c: KC, tag: () => ''},
@@ -208,7 +208,7 @@
         go: '왜 그럴까요?',
       },
       {
-        k: '이어 그리기', h: '에너지가 조금만 어긋나도<br>꼬리가 터져 나가요', p: '골짜기 안에서는 0 쪽으로, 벽 너머에서는 0에서 먼 쪽으로 굽어요. 왼쪽 끝에서 이어 그리면 0.5 ħω일 때만 오른쪽 끝도 0으로 가라앉아요. ħω는 떨리는 빠르기 ω에 ħ를 곱한 에너지예요.',
+        k: '잇기', h: '에너지가 조금만 어긋나도<br>꼬리가 터져 나가요', p: '골짜기 안에서는 0 쪽으로, 벽 너머에서는 0에서 먼 쪽으로 굽어요. 왼쪽 끝에서 이어 그리면 0.5 ħω일 때만 오른쪽 끝도 0으로 가라앉아요. ħω는 떨리는 빠르기 ω에 ħ를 곱한 에너지예요.',
         s: {E: .5, k: 4}, show: ['T'], lit: ['E', 'T'], fix: 1, ui: {trace: 1},
       },
       {
@@ -221,7 +221,7 @@
         s: {E: 2.5, k: 4}, show: ['T', 'W', 'V'], lit: ['W', 'V'], fix: 1, ui: {rungs: 1},
       },
       {
-        k: '영점 에너지', h: '좁혀도 넓혀도 에너지가 들어서<br>0이 될 수 없어요', p: '한가운데로 좁히면 운동량이 크게 퍼져 운동 에너지가 커지고, 넓히면 벽을 올라 위치 에너지가 커져요. 둘이 비긴 곳의 ½ħω가 가장 작은 값이에요. 이것이 <b>영점 에너지</b>예요.',
+        k: '영점', h: '좁혀도 넓혀도 에너지가 들어서<br>0이 될 수 없어요', p: '한가운데로 좁히면 운동량이 크게 퍼져 운동 에너지가 커지고, 넓히면 벽을 올라 위치 에너지가 커져요. 둘이 비긴 곳의 ½ħω가 가장 작은 값이에요. 이것이 <b>영점 에너지</b>예요.',
         s: {E: .5, k: 4}, show: ['T', 'W', 'V'], lit: ['V'], fix: 1, ui: {trade: 1},
       },
       {
@@ -322,7 +322,7 @@
     g.save(); g.globalAlpha = al; for (let i = 0; i < n; i++) { const o = abs(F0[i]) > 1; c += o; pen.dot(g, Q.X(clamp(F0[i], -2.95, 2.95)), Q.Y(M.rho(0, F0[i]) * (.02 + .95 * LOT[i])), small ? 1.5 : 2.4, o ? '#b3261e' : 'rgba(150,110,80,.4)'); } g.restore();
     head(g, m, R, small ? `${n.toLocaleString('en-US')}번 가운데 밖에서 ${c}번` : `${n.toLocaleString('en-US')}번 찾아서 점선 밖에서 나온 것은 ${c}번`, OUT);
     for (const s of [-1, 1]) pen.chip(g, small ? '공은 못 감' : '공은 갈 수 없는 곳', Q.X(s * (small ? 2.05 : 2.1)), Q.Y(.3), small ? 13 : 16, {c: OUT, W: w});
-    say(g, '공이 되돌아오는 곳', Q.X(1), Q.b + (small ? 11 : 19), small ? 13 : 14); say(g, '가운데', Q.X(0), Q.b + (small ? 11 : 19), small ? 13 : 14);
+    for (const s of [-1, 1]) say(g, small ? '공의 끝' : '공이 되돌아오는 끝', Q.X(s), Q.b + (small ? 12 : 20), small ? 13 : 14);
   };
   /* 4 · 7. n 을 키우면 */
   const NS = [0, 1, 2, 4, 8, 20];
@@ -356,7 +356,7 @@
   const trio = (g, w, h, m) => {
     room(g, w, h, m, '#f6eef1', '#fdfcfd');
     const {small, s} = m, R = area(m), gap = small ? 5 : 12, H = (R.h - gap * 2) / 3;
-    M.MOL.forEach((q, i) => { const S = {x: R.x, y: R.y + i * (H + gap), w: R.w, h: H}, u = M.mu(q.ma, q.mb), k = M.spring(q.v, u), sc = min(H * .3, small ? 15 : 30), y = S.y + H / 2; card(g, S, '#fff'); molec(g, S.x + S.w * (small ? .3 : .3), y, .75 * sin((still ? .5 : m.t) * 5 * q.v / 2143), sc, q, mix(1.4, small ? 4 : 7, k / 1860)); const tx = S.x + S.w * (small ? .55 : .56); say(g, `${q.v.toLocaleString('en-US')} cm⁻¹`, tx, y - (small ? 9 : 15), small ? 13 : 17, {al: 'left', c: PSI, w: 600}); say(g, `약 ${tens(k)} N/m`, tx, y + (small ? 9 : 15), small ? 14 : 20, {al: 'left', c: KC, w: 600}); if (i === 2) fine(g, m, S, small ? '크고 느리게 그림' : '떨림은 크고 느리게 그렸어요. 빠르기의 비는 실제와 같아요'); });
+    M.MOL.forEach((q, i) => { const S = {x: R.x, y: R.y + i * (H + gap), w: R.w, h: H}, u = M.mu(q.ma, q.mb), k = M.spring(q.v, u), sc = min(H * .3, small ? 15 : 30), y = S.y + H / 2; card(g, S, '#fff'); molec(g, S.x + S.w * (small ? .3 : .3), y, .75 * sin((still ? .5 : m.t) * 5 * q.v / 2143), sc, q, mix(1.4, small ? 4 : 7, k / 1860)); const tx = S.x + S.w * (small ? .55 : .56); say(g, `${q.v.toLocaleString('en-US')} cm⁻¹`, tx, y - (small ? 15 : 15), small ? 13 : 17, {al: 'left', c: PSI, w: 600}); say(g, `약 ${tens(k)} N/m`, tx, y + (small ? 2 : 15), small ? 14 : 20, {al: 'left', c: KC, w: 600}); if (i === 2) fine(g, m, S, small ? '크고 느리게 그림' : '떨림은 크고 느리게 그렸어요. 빠르기의 비는 실제와 같아요'); });
   };
   /* 문제 2: 산소를 무거운 것으로 바꾸기 */
   const heavy = (g, w, h, m, show) => {
@@ -366,7 +366,7 @@
   };
 
   const steps2 = {
-    k: '큰 수에서', nick: '큰 수에서', s: {n: 0, mol: 0}, b: {n: 0, mol: 0}, act: 'n', cols: '1fr 1.1fr 1.15fr',
+    k: '큰 수', nick: '큰 수에서', s: {n: 0, mol: 0}, b: {n: 0, mol: 0}, act: 'n', cols: '1fr 1.1fr 1.15fr',
     n: {
       n: {i: 1, at: [0, 0], n: '칸의 번호 n', u: '', d: 0, min: 0, max: 30, step: 1, x0: 0, c: EN, tag: () => ''},
       mol: {i: 1, at: [0, 1], n: '분자', opts: ['CO', 'NO', 'HCl'], c: GREY, tag: () => ''},
@@ -400,7 +400,7 @@
         s: {n: 0, mol: 0}, show: ['n', 'mol', 'A', 'W', 'O'], lit: ['mol', 'W'], fix: 1, ui: {scan: 1},
       },
       {
-        k: '결합의 세기', h: '떨리는 빠르기와 질량에서<br>용수철 상수가 나와요', p: '흡수한 빛의 진동수가 떨리는 빠르기예요. 거기에 두 원자의 환산 질량을 넣으면 k = μω²이에요. HCl은 가장 빠르게 떨지만 수소가 가벼워서 그럴 뿐, 용수철은 가장 약해요.',
+        k: '세기', h: '떨리는 빠르기와 질량에서<br>용수철 상수가 나와요', p: '흡수한 빛의 진동수가 떨리는 빠르기예요. 거기에 두 원자의 환산 질량을 넣으면 k = μω²이에요. HCl은 가장 빠르게 떨지만 수소가 가벼워서 그럴 뿐, 용수철은 가장 약해요.',
         s: {n: 0, mol: 0}, act: 'mol', lit: ['mol', 'W', 'K'], ui: {trio: 1},
       },
       {

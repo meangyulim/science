@@ -173,7 +173,7 @@
       if (o.same && abs(a - b) < .002) { const y = y1 - H * a / hi; pen.line(g, [[q.x + q.w * .29 + w / 2, y], [q.x + q.w * .71 - w / 2, y]], TIME, small ? 2 : 3, [5, 4]); }
     },
     draw(g, w, h, m) {
-      const {ui, s, small, fs, mem} = m, t = m.t, c = mem.c || 0, V = beach(m, ui.nudge ? (small ? 158 : 340) : undefined), r = R(s);
+      const {ui, s, small, fs, mem} = m, t = m.t, c = mem.c || 0, V = beach(m, ui.nudge ? (small ? 158 : 340) : undefined), r = R(s); g.clearRect(0, 0, w, h);
       if (ui.race) {
         shore(g, m, V); names(g, m, V); const done = ui.race === 2, z = 4, T = 22.2 / z + 2.6, u = still ? 99 : done ? t % T : 0, tm = u * z;
         for (const [x, col] of THREE) two(g, V, x, {c: col, a: .6, w: 3.4, dash: done ? undefined : [9, 6]}); lost(g, V, t);
@@ -339,7 +339,7 @@
       },
       {
         k: '맞추기', h: '두께를 바꿔 모든 막대의<br>끝을 맞춰 보세요', p: '렌즈 아래의 손잡이를 끌면 두께가 바뀌어요. 노란 선은 스넬 법칙대로 꺾이는 진짜 빛이에요. 막대의 끝이 나란해질 때 빛이 어떻게 되는지 보세요.',
-        s: {D: 1.5, n: 1.5}, jump: 1, b: {...LENS}, show: ['e'], fix: ['n'], ui: {fit: 1}, need: m => m.mem.own && abs(m.s.D - 4.8) < .06,
+        s: {D: 1.5, n: 1.5}, jump: 1, b: {D: 1.5, n: 1.5}, show: ['e'], fix: ['n'], ui: {fit: 1}, need: m => m.mem.own && abs(m.s.D - 4.8) < .06,
         a: {h: '시간이 모두 같아지자<br>빛이 한 점에 모였어요', p: '굴절 법칙을 하나하나 쓰지 않아도 시간만 맞추면 빛이 모여요. 모든 길의 시간이 같으니 어느 길도 더 빠르지 않고, 빛은 그 모든 길로 가요.', show: ['e', 'gap'], ui: {fit: 2}},
       },
       {
@@ -385,7 +385,7 @@
     pull(m, id, x) { const V = bench(m, m.ui.swap ? 0 : this.low(m)); m.set({D: clamp(round(((x - (m.small ? 12 : 17) - V.X(M.HALF)) / V.k) * 20) / 10, 0, 6)}, 'D'); m.mem.own = 1; },
 
     draw(g, w, h, m) {
-      const {ui, s, small, fs, mem} = m, t = m.t, c = mem.c || 0, {D, n} = s, E = M.EDGE;
+      const {ui, s, small, fs, mem} = m, t = m.t, c = mem.c || 0, {D, n} = s, E = M.EDGE; g.clearRect(0, 0, w, h);
       if (ui.cone) {
         const V = bench(m), done = ui.cone === 2, u = still ? 4.2 : done ? t % 7.4 : t % 2.9, o = u * 6; table(g, V); if (done) ways(g, V, D, n, 'rgba(224,154,18,.45)', small ? 1.6 : 2.6); else for (const y of YS) pen.line(g, M.path(y, D, n).pts.slice(0, 2).map(p => [V.X(p[0]), V.Y(p[1])]), 'rgba(224,154,18,.35)', small ? 1.5 : 2.4); glass(g, V, D, n); goal(g, V, done && !still ? ease((o - E) / 1.5) * (1 - ease((u - 6.9) / .5)) : 0); lamp(g, V, t);
         g.save(); if (!done && !still) g.globalAlpha = 1 - ease((u - 2.2) / .5); if (o < E) flock(g, V, done ? o : min(o, 11.9), D, n); g.restore(); if (!still) slow(g, m, V);
