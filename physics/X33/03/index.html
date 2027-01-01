@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>플랑크 복사와 별의 온도 · 물리 실험실</title>
+<meta name="description" content="별과 지구의 온도를 빛만 보고 어떻게 알까?">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;600;700&display=swap">
+<link rel="stylesheet" href="../../kit/flow.css">
+</head>
+<body>
+<!-- physics/tools/build_index.py 가 만든 파일. 이름과 차례는 data/labs.json, 내용은 X33-03-scene.js 에서 고친다 -->
+<main id="lab"><h1>플랑크 복사와 별의 온도</h1><p>별과 지구의 온도를 빛만 보고 어떻게 알까?</p></main>
+<script src="../../kit/flow.js"></script>
+<script src="X33-03-model.js"></script>
+<script src="X33-03-scene.js"></script>
+<script>
+Flow.page({
+  id: "X33-03",
+  name: "플랑크 복사와 별의 온도",
+  next: {"href": "../04/", "name": "광자 기체"},
+  more: [
+    {"href": "../../formulas/#f=X33.planck", "name": "플랑크 복사 법칙"},
+    {"href": "../../formulas/#f=X33.wien", "name": "빈 변위 법칙과 슈테판–볼츠만 법칙"}
+  ]
+});
+</script>
+</body>
+</html>
