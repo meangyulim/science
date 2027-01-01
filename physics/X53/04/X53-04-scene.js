@@ -49,7 +49,7 @@
   };
   const axis = (g, m, B) => { for (const v of [-.5, 0, .5]) { pen.line(g, [[B.X(v), B.base + (m.small ? 2 : 4)], [B.X(v), B.base + (m.small ? 6 : 10)]], '#98a3af', 1.4); say(g, v === .5 ? '0.5 nm' : trim(v, 1).replace('-', '−'), B.X(v), B.base + (m.small ? 13 : 21), m.small ? 13 : 14); } };
   /* 이어 그린 파동 함수: 가장 높은 곳을 1로 맞춘다 */
-  const bank = new Map(), kept = (k, f) => { if (!bank.has(k)) { if (bank.size > 500) bank.clear(); bank.set(k, f()); } return bank.get(k); };
+  const bank = new Map(), kept = (k, f) => { if (!bank.has(k)) { if (bank.size > 900) bank.clear(); bank.set(k, f()); } return bank.get(k); };
   const wave = e => kept('w' + e.toFixed(3), () => {
     const n = M.near(e), P = n != null ? path(x => [x, M.phi(n, x) * (n % 2 ? -1 : 1)], -5, 5, 250) : M.shoot(e, 5, .04), tp = sqrt(2 * e);
     let c = 0; for (const [x, y] of P) if (abs(x) <= tp + .1) c = max(c, abs(y));
@@ -68,7 +68,7 @@
       if (to < 4.9) pen.dot(g, ...Q[Q.length - 1], small ? 4 : 6.5, c);
     });
   };
-  const fate = e => (M.near(e) != null ? 0 : M.tail(e) > 0 ? 1 : -1), FT = ['아래로 터짐', '가라앉음', '위로 터짐'];
+  const fate = e => kept('f' + e.toFixed(3), () => (M.near(e) != null ? 0 : M.tail(e) > 0 ? 1 : -1)), FT = ['아래로 터짐', '가라앉음', '위로 터짐'];
 
   /* 찾은 점들이 확률대로 쌓인다 */
   const pile = (g, m, B, n, al = 1, o = {}) => {
@@ -229,7 +229,7 @@
         s: {E: .5, k: 6}, b: {E: .5, k: 1.5}, act: 'k', show: ['T', 'W', 'V'], lit: ['k', 'W', 'V'], fix: ['E'], ui: {stiff: 1},
       },
       {
-        k: '바꿔 보기', free: 1, h: ({s}) => (M.near(s.E) != null ? `${trim(s.E, 2)} ħω는 딱 맞아요.<br>0을 지나는 곳이 ${M.near(s.E)}번이에요` : `${trim(s.E, 2)} ħω에서는<br>${fate(s.E) > 0 ? '위로' : '아래로'} 터져 나가요`), p: '옅은 초록 선이 맞는 에너지예요. 용수철 상수를 바꾸면 골짜기와 칸이 함께 바뀌어요. <b>E = (n + ½)ħω</b>',
+        k: '바꿔 보기', free: 1, h: ({s}) => (M.near(s.E) != null ? `${trim(s.E, 2)} ħω는 딱 맞아요.<br>0을 ${M.near(s.E)}번 지나요` : `${trim(s.E, 2)} ħω에서는<br>${fate(s.E) > 0 ? '위로' : '아래로'} 터져 나가요`), p: '옅은 초록 선이 맞는 에너지예요. 용수철 상수를 바꾸면 골짜기와 칸이 함께 바뀌어요. <b>E = (n + ½)ħω</b>',
         s: {E: 1.5, k: 4}, b: {E: .5, k: 4}, ui: {tune: 1, grip: 1, all: 1},
       },
       {
@@ -258,7 +258,7 @@
     enter(m) { Object.assign(m.mem, {own: 0, t0: 0, found: [], v: null}); },
     touch(m) { m.mem.own = 1; m.mem.v = null; },
     grab(m) { const v = m.mem.v; m.mem.own = 1; m.mem.v = null; if (v != null) m.set({E: clamp(round(v * 20) / 20, .1, 3.7)}, 'E'); },
-    tick(m) { const q = m.mem, n = M.near(m.s.E); if (!q.found) q.found = []; q.v = m.ui.sway && !still && !q.own && !m.hold && !m.tw ? m.s.E + .2 * sin((m.t - .4) * 1.2) * clamp(m.t - .4, 0, 1) : null; if (m.ui.keep && q.own && n != null && !m.tw && !q.found.includes(n)) { q.found.push(n); m.dirty = true; } },
+    tick(m) { const q = m.mem, n = M.near(m.s.E); if (!q.found) q.found = []; q.v = m.ui.sway && !still && !q.own && !m.hold && !m.tw ? round((m.s.E + .2 * sin((m.t - .4) * 1.2) * clamp(m.t - .4, 0, 1)) * 250) / 250 : null; if (m.ui.keep && q.own && n != null && !m.tw && !q.found.includes(n)) { q.found.push(n); m.dirty = true; } },
     knobs(m) { return m.ui.grip ? tune.knobs(m) : []; },
     pull(m, id, x, y) { const f = frame(m); m.mem.own = 1; m.mem.v = null; m.set({E: clamp(round((f.base - y) / (f.base - f.y1) * 6.6 / M.hw(m.s.k) * 20) / 20, .1, 3.7)}, 'E'); },
     draw(g, w, h, m) {
@@ -373,9 +373,9 @@
       A: {at: [1, 0], n: '공이 되돌아오는 끝', u: 'pm', d: 1, c: RHO, t: RHOT, f: s => Ax(s.n) * sz(s), tag: () => '', lo: () => 0, hi: () => 90, e: s => `√(2×${tint(EN, round(s.n))} + 1) × ${num(sz(s), 1)} pm`},
       W: {at: [1, 1], n: '빛을 흡수하는 곳', u: 'cm⁻¹', d: 0, c: PSI, f: s => mo(s).v, tag: () => '', lo: () => 0, hi: () => 3200, e: () => '적외선으로 잰 값'},
       O: {at: [2, 0], n: '공이 못 가는 곳의 확률', u: '%', d: 1, c: OUT, f: s => M.outside(s.n) * 100, tag: () => '', lo: () => 0, hi: () => 18, e: () => '끝보다 바깥의 넓이를 더한 값'},
-      K: {at: [2, 1], n: '용수철 상수', u: 'N/m', c: KC, f: s => M.spring(mo(s).v, mU(s)), fmt: v => `약 ${tens(v)}`, tag: () => '', lo: () => 0, hi: () => 2100, e: s => `환산 질량 ${num(mU(s), 2)} u × (2πc${tint(PSI, 'ν̃')})²`},
+      K: {at: [2, 1], n: '용수철 상수', u: 'N/m', c: KC, f: s => M.spring(mo(s).v, mU(s)), fmt: v => `약 ${tens(v)}`, tag: () => '', lo: () => 0, hi: () => 2100, e: s => `환산 질량 ${num(mU(s), 2)} u × ${tint(PSI, 'ω')}²`},
     },
-    l: [['n', 'A', '높을수록 멀리'], ['W', 'A', '빠르게 떨수록 좁아요'], ['mol', 'W'], ['A', 'O'], ['W', 'K', '빠를수록 세요']],
+    l: [['n', 'A', '높을수록 멀리'], ['mol', 'A'], ['mol', 'W'], ['A', 'O'], ['W', 'K', '빠를수록 세요']],
     steps: [
       {
         k: '예상', h: '가장 낮은 에너지의 입자는<br>어디에서 가장 자주 나올까요?', p: '용수철에 매인 입자를 똑같이 준비하고 찾는 일을 되풀이해요. 가와 다는 공이라면 되돌아오는 양 끝이고, 나는 한가운데예요.',
@@ -404,7 +404,7 @@
         s: {n: 0, mol: 0}, act: 'mol', lit: ['mol', 'W', 'K'], ui: {trio: 1},
       },
       {
-        k: '바꿔 보기', free: 1, h: ({s}) => `${mo(s).n}가 ${round(s.n)}번 칸이면<br>${num(M.outside(s.n) * 100, 1)}%가 점선 밖이에요`, p: '칸의 번호와 분자를 바꿔 보세요. 실제 분자는 높은 칸으로 갈수록 간격이 조금씩 좁아져요. 여기서는 완전한 용수철로 셈했어요. <b>k = μω²</b>',
+        k: '바꿔 보기', free: 1, h: ({s}) => `${mo(s).n} 분자가 ${round(s.n)}번 칸이면<br>${num(M.outside(s.n) * 100, 1)}%가 점선 밖이에요`, p: '칸의 번호와 분자를 바꿔 보세요. 실제 분자는 높은 칸으로 갈수록 간격이 조금씩 좁아져요. 여기서는 완전한 용수철로 셈했어요. <b>k = μω²</b>',
         s: {n: 5, mol: 0}, b: {n: 0, mol: 0}, ui: {free: 1},
       },
       {

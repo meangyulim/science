@@ -182,7 +182,7 @@
         s: {E: 1, V: -3}, b: {E: 1, V: -3}, show: ['q', 'R'], lit: ['V', 'q', 'R'], fix: 1, jump: 1, ui: {pack: 1},
       },
       {
-        k: '바꿔 보기', free: 1, h: ({s}) => (s.E > s.V ? `전자의 ${pc(R1(s))}%가<br>되돌아와요` : '남는 에너지가 없으면<br>모두 되돌아와요'), p: '<b>R = ((k₁ − k₂)/(k₁ + k₂))²</b>예요. k₁은 계단 앞, k₂는 계단 너머의 파동수예요. 계단이 한 점에서 갑자기 바뀐다고 본 모형이에요.',
+        k: '바꿔 보기', free: 1, h: ({s}) => (s.E > s.V ? `전자의 ${pc(R1(s))}%가<br>되돌아와요` : '남는 에너지가 없으면<br>모두 되돌아와요'), p: '<b>R = ((k₁ − k₂)/(k₁ + k₂))²</b>예요. k₁은 계단 앞, k₂는 너머의 파동수예요. 계단은 한 점에서 갑자기 바뀐다고 보았어요. 그림의 파동에는 에너지가 조금 다른 것도 섞여 있어서, E와 V가 비슷하면 숫자와 그림이 달라요.',
         s: {E: 4, V: 3}, ui: {pack: 1, free: 1, k: 1},
       },
       {
@@ -209,7 +209,7 @@
       },
     ],
     touch(m) { m.t = 0; },
-    knobs(m) { if (!m.ui.k) return []; const G = geo1(m), a = [{id: 'V', x: G.X(6.6), y: G.Y(m.s.V), r: 34}]; if (!m.ui.mute) a.push({id: 'E', x: G.x0 + (m.small ? 14 : 22), y: G.Y(m.s.E), r: 34}); return a; },
+    knobs(m) { if (!m.ui.k) return []; const G = geo1(m), a = [{id: 'V', x: G.X(8.1), y: G.Y(m.s.V), r: 34}]; if (!m.ui.mute) a.push({id: 'E', x: G.x0 + (m.small ? 14 : 22), y: G.Y(m.s.E), r: 34}); return a; },
     pull(m, id, x, y) { const G = geo1(m), v = clamp(round((-3 + (G.y0 - y) / G.ev) * 10) / 10, id === 'V' ? -3 : 1, id === 'V' ? 4 : 6); if (v !== m.s[id]) { m.set({[id]: v}, id); m.t = 0; } },
     draw(g, w, h, m) {
       const {s, ui} = m, G = geo1(m), {E, V} = s;
@@ -232,8 +232,8 @@
   const geo2 = m => { const {ui} = m; return ui.near ? frame(m, {lo: 0, hi: ui.free ? 6 : 2.15, part: ui.free ? .97 : .84, wide: 2.3, at: .6}) : frame(m, {lo: 0, hi: 2.15, part: .84, wide: 19, at: .6}); };
   /* 계단 앞뒤의 |ψ|²(넓이)과 흔들리는 실수부(선). V 는 그림에만 쓰는 높이일 수 있다 */
   const seep = (g, m, G, E, V, a, o = {}) => {
-    const {small} = m, y = G.Y(E), f = still ? 0 : (o.t ?? m.t) * 2.2, pts = [], re = [], c = cos(f), s = sin(f);
-    for (let p = G.x0; p <= G.x1; p += 2) { const {v} = M.wave((p - G.xw) / G.nm, E, V); pts.push([p, y - a * (v[0] ** 2 + v[1] ** 2)]); re.push([p, y - a * .6 * (v[0] * c + v[1] * s)]); }
+    const {small} = m, y = G.Y(E), f = still ? 0 : (o.t ?? m.t) * 2.2, pts = [], re = [], c = cos(f), s = sin(f), b = min(a * .6, (G.Y(0) - y) / 2);
+    for (let p = G.x0; p <= G.x1; p += 2) { const {v} = M.wave((p - G.xw) / G.nm, E, V); pts.push([p, y - a * (v[0] ** 2 + v[1] ** 2)]); re.push([p, y - b * (v[0] * c + v[1] * s)]); }
     pen.area(g, [[pts[0][0], y], ...pts, [G.x1, y]], 'rgba(160,58,148,.3)'); pen.line(g, pts, WAVE, small ? 1.8 : 2.8);
     if (!o.only) pen.line(g, re, '#3b7bd9', small ? 1.5 : 2.2);
     return y;

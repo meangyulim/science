@@ -83,7 +83,7 @@
     const cv = z => { const P = []; for (let i = 1; i <= 150; i++) { const v = z * i / 150; P.push([X(v), Y(M.T(v, V, a))]); } return P; };
     pen.line(g, cv(12), part ? '#d5e6db' : TR, small ? 2.6 : 4.4); if (part) pen.line(g, cv(E), TR, small ? 2.6 : 4.4);
     pen.text(g, '투과율', gx + (small ? 6 : 16), y0 + (small ? 12 : 22), px, {al: 'left', halo: 0, c: TR, w: 600});
-    pen.text(g, small ? '벽' : '벽보다 낮음', (L + X(V)) / 2, B - (small ? 12 : 20), px, {halo: 0, c: WT});
+    pen.text(g, small ? '벽' : '벽보다 낮음', (L + X(V)) / 2, T0 + (small ? 13 : 20), px, {halo: 0, c: WT});
     pen.dot(g, X(E), Y(M.T(E, V, a)), small ? 5 : 8, TR);
     return {X, Y};
   };
@@ -279,7 +279,7 @@
     if (ui.chart) return chart(g, m, B, s, {grow: ui.chart > 1, me: ui.me});
     let E = s.E, Z = s.Z;
     if (ui.swap && !own) { const k = key(m.t, [[0, 0], [.8, 0], [3.4, 1], [6.8, 1], [7.8, 0]]); E = mix(U.E, P.E, k); Z = mix(U.z, P.z, k); }
-    const Q = pot(g, m, B, E, Z, {hz: ui.knock ? 1.4 : .8, slow: ui.knock ? 0 : 1}), {X, Y} = Q, rx = B.x1 - (small ? 8 : 20), ty = B.y0 + (small ? 14 : 30);
+    const Q = pot(g, m, B, E, Z, {hz: ui.knock ? 1.4 : .8, slow: ui.knock ? 0 : 1, ball: ui.out > 1 ? 0 : 1}), {X, Y} = Q, rx = B.x1 - (small ? 8 : 20), ty = B.y0 + (small ? 14 : 30);
     pen.text(g, `${num(E, 2)} MeV`, X(0), Y(E) - (small ? 16 : 28), px, {w: 600, c: EN, halo: 0});
     if (ui.knock) { pen.text(g, '1초에 두드리는 횟수', rx, ty, px, {al: 'right', halo: 0, c: C.soft}); txt(g, ui.knock > 1 ? '약 10²¹번' : `약 ${sci(M.knock(E), 0)}번`, rx, ty + (small ? 21 : 36), small ? 16 : 26, {al: 'right', halo: 0, w: 600, c: AL}); pen.text(g, small ? '아주 느린 화면' : '아주 느리게 보여 줘요', rx, ty + (small ? 42 : 68), small ? 13 : 14, {al: 'right', halo: 0, c: C.soft}); return; }
     if (ui.hill) {

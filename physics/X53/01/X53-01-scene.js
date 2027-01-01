@@ -166,7 +166,7 @@
   /* 문제 3: 반지름이 두 배인 고리 */
   const larger = (g, m, done) => {
     const {small} = m, t = still ? 1.2 : m.t; split(m, .5).forEach((Q, i) => {
-      card(g, Q.x, Q.y, Q.w, Q.h); const k = min(Q.w / 2.6, Q.h * .215) * (i ? 1 : .5), cx = Q.x + Q.w / 2, cy = Q.y + Q.h * (done ? .36 : .46); g.beginPath(); g.arc(cx, cy, k, 0, 7); g.strokeStyle = WIRE; g.lineWidth = small ? 3 : 5; g.stroke(); for (let j = 0; j < 6; j++) { const a = -j * PI / 3 - .5 * t / (i ? 4 : 1); ghost(g, cx + k * cos(a), cy + k * sin(a), small ? 4.5 : 8); }
+      card(g, Q.x, Q.y, Q.w, Q.h); const k = min(Q.w / 2.6, Q.h * (done ? .175 : .215)) * (i ? 1 : .5), cx = Q.x + Q.w / 2, cy = Q.y + Q.h * (done ? .395 : .46); g.beginPath(); g.arc(cx, cy, k, 0, 7); g.strokeStyle = WIRE; g.lineWidth = small ? 3 : 5; g.stroke(); for (let j = 0; j < 6; j++) { const a = -j * PI / 3 - .5 * t / (i ? 4 : 1); ghost(g, cx + k * cos(a), cy + k * sin(a), small ? 4.5 : 8); }
       say(g, m, i ? '반지름 2배' : '처음 고리', cx, Q.y + (small ? 15 : 28), {c: RC, halo: 0, px: 16}); const y = Q.y + Q.h * .76; if (done) { const l = Q.w * .2 * (i ? 4 : 1); g.save(); g.beginPath(); g.rect(Q.x, Q.y, Q.w, Q.h); g.clip(); const n = 90; pen.line(g, Array.from({length: n + 1}, (_, j) => { const x = Q.x + Q.w * (.08 + .84 * j / n); return [x, y + Q.h * .065 * sin(TAU * (x - Q.x) / l - 2 * t)]; }), '#7b3fd0', small ? 2.4 : 4); g.restore(); pill(g, m, i ? '파장 4배' : '파장 1', cx, Q.y + Q.h - (small ? 14 : 26), '#6a35b8'); } else pill(g, m, '전자 여섯 개', cx, Q.y + Q.h - (small ? 16 : 30), '#8a5a00');
     });
   };
@@ -225,7 +225,7 @@
       {
         k: '문제', tasks: [
           {
-            h: '두 고리의 에너지가<br>같아지게 해 보세요', p: '왼쪽은 n = 1이고 반지름이 0.10 nm예요. 오른쪽은 n = 2예요. 오른쪽 고리의 반지름을 정해 보세요.',
+            h: '두 고리의 에너지가<br>같아지게 해 보세요', p: '왼쪽은 n = 1이고 반지름이 0.10 nm예요. 오른쪽은 n = 2예요. 오른쪽 고리의 반지름을 정해 보세요.',
             s: {n: 2, r: .14}, b: {n: 2, r: .14}, act: 'r', show: ['n', 'r'], lit: ['r'], fix: ['n'], ui: {tune: 1, wait: 1}, after: {wait: 0}, btn: '에너지 재기', throw: () => 1.4,
             ok: ({s}) => abs(s.r - .2) < .004, yes: '맞았어요. 0.20 nm예요', yp: '둘레가 두 배면 파장이 두 개 들어도 파장의 길이가 같아요. 에너지는 둘 다 3.8 eV예요.',
             no: ({s}) => (s.r < .2 ? '에너지가 더 커요. 파장이 너무 짧아요.' : '에너지가 더 작아요. 파장이 너무 길어요.'),
