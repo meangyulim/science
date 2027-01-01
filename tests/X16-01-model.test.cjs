@@ -61,3 +61,16 @@ test('둥근 관 둘레의 흐름: 맨 앞에서 멈추고, 뒤쪽 옆면에서�
   let f = 0; const n = 400; for (let i = 0; i < n; i++) { const y = body + (side - body) * (i + .5) / n; f += M.flow(5, y)[0] * y * (side - body) / n; }
   near(f, far * far / 2, 2e-3);
 });
+
+test('앞 구멍이 막힌 채 300 m 올라가면 약 92 m/s 를 가리키고, 강물이 20 cm 올라오면 2 m/s', () => {
+  near(M.iced(1.2, 50, 0), 50, 1e-9);
+  near(M.iced(1.2, 50, 300), 92.2, .05);
+  near(M.back(M.RHO, M.RHO * M.G * .2), 2);
+});
+
+test('표준 대기: 5 km 에서 0.736 kg/m³, 밀도가 절반인 0.6 은 약 7 km', () => {
+  near(M.alt(.7364), 5000, 15);
+  near(M.alt(.59), 7000, 15);
+  assert.equal(Math.round(M.alt(.6) / 1000), 7);
+  assert.ok(M.alt(1.2) < 500);
+});

@@ -45,9 +45,9 @@
     const {small} = m, {k, X, Y} = G, L = lane(m, G, s.a), n = 110, xs = Array.from({length: n + 1}, (_, i) => mix(G.xa, G.xb, i / n)), R = xs.map(x => M.radius(x, s.a)), H = xs.map(x => s.z * M.neck(x)), up = xs.map((x, i) => [X(x), Y(H[i] + R[i])]), dn = xs.map((x, i) => [X(x), Y(H[i] - R[i])]);
     /* 받침과 들어 올리는 잭 */
     if (o.legs !== 0) {
-      for (const x of [20, 86]) { const y = Y(-M.radius(x, s.a)); pen.box(g, X(x) - 1.2 * k, y, 2.4 * k, max(0, G.bot + 20 - y), 2, '#93a0ad'); pen.box(g, X(x) - 2.6 * k, y - .3 * k, 5.2 * k, 1.3 * k, 2, '#7d8a97'); }
-      const y = Y(s.z - M.radius(NECK, s.a)), yb = Y(-11); pen.box(g, X(NECK) - 4 * k, yb - 1.4 * k, 8 * k, 1.6 * k, 2, '#7d8a97');
-      const c = max(2, .7 * k), d = yb - 1.4 * k - y - k; for (const e of [-1, 1]) pen.line(g, [[X(NECK) - e * 3 * k, yb - 1.4 * k], [X(NECK) + e * 3 * k, y + k]], e > 0 ? '#c08a3a' : '#a87428', c); if (d > 0) pen.dot(g, X(NECK), y + k + d / 2, c * .9, '#6b4d1c'); pen.box(g, X(NECK) - 4.6 * k, y, 9.2 * k, 1.1 * k, 2, '#8a6420');
+      for (const x of [12, 78]) { const y = Y(-M.radius(x, s.a)); pen.box(g, X(x) - 1.2 * k, y, 2.4 * k, max(0, G.bot + 20 - y), 2, '#93a0ad'); pen.box(g, X(x) - 2.6 * k, y - .3 * k, 5.2 * k, 1.3 * k, 2, '#7d8a97'); }
+      if (o.jack !== 0) { const y = Y(s.z - M.radius(NECK, s.a)), yb = Y(-11); pen.box(g, X(NECK) - 4 * k, yb - 1.4 * k, 8 * k, 1.6 * k, 2, '#7d8a97');
+      const c = max(2, .7 * k), d = yb - 1.4 * k - y - k; for (const e of [-1, 1]) pen.line(g, [[X(NECK) - e * 3 * k, yb - 1.4 * k], [X(NECK) + e * 3 * k, y + k]], e > 0 ? '#c08a3a' : '#a87428', c); if (d > 0) pen.dot(g, X(NECK), y + k + d / 2, c * .9, '#6b4d1c'); pen.box(g, X(NECK) - 4.6 * k, y, 9.2 * k, 1.1 * k, 2, '#8a6420'); }
     }
     const f = g.createLinearGradient(X(G.xa), 0, X(G.xb), 0); for (let i = 0; i <= 14; i++) { const x = mix(G.xa, G.xb, i / 14); f.addColorStop(i / 14, blend('#e3f1fb', '#86bbe4', o.flat ? .55 : M.at(x, s.a, s.v, s.z).p / 4200)); }
     pen.area(g, [...up, ...dn.slice().reverse()], f);
@@ -104,16 +104,16 @@
     g.restore();
     /* 같은 부피의 두 원기둥 */
     const cyl = (cx, r, len, y, on, t1) => { if (on <= 0) return; g.save(); g.globalAlpha = on * fade; const e = r * .32, a = cx - len / 2, z = cx + len / 2; pen.box(g, a, y - r, len, r * 2, 0, '#f3a765'); oval(g, a, y, e, r, '#f3a765'); oval(g, z, y, e, r, '#fbd3ac'); g.strokeStyle = SPDT; g.lineWidth = small ? 1.4 : 2.2; g.beginPath(); g.ellipse(z, y, e, r, 0, 0, 7); g.stroke(); g.beginPath(); g.moveTo(a, y - r); g.lineTo(z, y - r); g.moveTo(a, y + r); g.lineTo(z, y + r); g.stroke(); g.beginPath(); g.ellipse(a, y, e, r, 0, PI / 2, PI * 1.5); g.stroke(); pen.text(g, t1, cx, G.top + (small ? 9 : 16), px, {w: 600}); g.restore(); };
-    const yc = small ? G.top + 47 : G.top + 90; cyl(X(16), M.radius(0, 160) * k, 5 * k, yc, first ? 1 : 0, small ? '160 × 5' : '160 cm² × 5 cm'); cyl(X(54), M.radius(53, 40) * k, 20 * k, yc, neck ? 1 : 0, small ? '40 × 20' : '40 cm² × 20 cm'); if (neck) { g.save(); g.globalAlpha = fade; pen.chip(g, '둘 다 0.8 L', X(35), yc, px, {c: SPDT, W: w}); g.restore(); }
+    const yc = small ? G.top + 47 : G.top + 90; cyl(X(16), M.radius(0, 160) * k, 5 * k, yc, first ? 1 : 0, small ? '160 × 5' : '160 cm² × 5 cm'); cyl(X(54), M.radius(53, 40) * k, 20 * k, yc, neck ? 1 : 0, small ? '40 × 20' : '40 cm² × 20 cm'); if (neck) { g.save(); g.globalAlpha = fade; pen.chip(g, '둘 다 0.8 L', X(small ? 31.5 : 33.5), yc, px, {c: SPDT, W: w}); g.restore(); }
     slowNote(g, m); veil(g, m.A.x0, h);
   };
   /* 물 덩어리의 앞뒤를 누르는 압력 */
   const push = (g, w, h, m) => {
     const {s, small} = m, G = geo(m), {k, X, Y} = G, L = lane(m, G, s.a), dq = 460 / L.V, rate = SLOW * M.A1 * s.v * 100 / L.V, q0 = L.vol(12), q1 = L.vol(84), T = (q1 - q0) / rate, t = still ? T * .47 : m.t % (T + .5), q = q0 + min(t, T) * rate, f = still ? 1 : min(1, t * 3, (T + .5 - t) * 3), xa = L.pos(q), xb = L.pos(q + dq), xc = L.pos(q + dq / 2), pa = M.at(xa, s.a, s.v), pb = M.at(xb, s.a, s.v), u = M.at(xc, s.a, s.v).u;
     lab(g, w, h, m, G.bot + 20);
-    pipe(g, m, G, s);
-    const lv = Array.from({length: 101}, (_, i) => [X(i), Y(M.cm(M.at(i, s.a, s.v).p))]); for (const x of [5, 12, 19, 26, 31, 36, 41, 47, 53, 59, 65, 70, 75, 81, 88, 95]) stand(g, m, G, s, x, M.cm(M.at(x, s.a, s.v).p), {r: small ? .9 : .7}); pen.line(g, lv, PR, small ? 1.6 : 2.4, [6, 5]);
-    pen.chip(g, '압력', X(small ? 22 : 24), Y(small ? 44 : 43.6), small ? 13 : 16, {c: PR, W: w});
+    pipe(g, m, G, s, {legs: 0});
+    const lv = Array.from({length: 101}, (_, i) => [X(i), Y(M.cm(M.at(i, s.a, s.v).p))]); for (const x of [5, 12, 19, 26, 31, 36, 41, 47, 53, 59, 65, 70, 75, 81, 88, 95]) stand(g, m, G, s, x, M.cm(M.at(x, s.a, s.v).p), {r: small ? .9 : .7, top: 42.6}); pen.line(g, lv, PR, small ? 1.6 : 2.4, [6, 5]);
+    pen.chip(g, small ? '압력' : '그 자리의 압력', X(53), Y(small ? 45 : 45.6), small ? 13 : 16, {c: PR, W: w});
     g.save(); g.globalAlpha = f; const S = Array.from({length: 17}, (_, i) => mix(xa, xb, i / 16)), hh = x => M.radius(x, s.a) * .52; pen.area(g, [...S.map(x => [X(x), Y(hh(x))]), ...S.reverse().map(x => [X(x), Y(-hh(x))])], 'rgba(238,128,40,.9)');
     const l = p => p / 4000 * 12 * k, wd = small ? 4 : 8; pen.arrow(g, X(xa) - l(pa.p), Y(0), X(xa), Y(0), PR, wd); pen.arrow(g, X(xb) + l(pb.p), Y(0), X(xb), Y(0), PR, wd);
     const ys = Y(-9.4); pen.arrow(g, X(xc) - u * 5 * k, ys, X(xc) + u * 5 * k, ys, SPD, wd); g.restore();
@@ -124,7 +124,7 @@
   const workOn = (g, w, h, m) => {
     const {s, small} = m, G = geo(m, {tall: small ? 40 : 46, low: small ? 13.5 : 12}), {k, X, Y} = G, L = lane(m, G, s.a), dq = DQ / L.V, T = 7, t = m.t % T, u = still ? 1 : clamp((t - .7) / 2.6, 0, 1), f = still ? 1 : min(1, (T - t) * 2.5, t * 4 + .2), qa = L.vol(16), qb = L.vol(42), xa = L.pos(qa + u * dq), xb = L.pos(qb + u * dq), r1 = M.radius(16, s.a), r2 = M.radius(50, s.a), q = M.work(s.a, s.v, .8 * u), px = small ? 13 : 16;
     lab(g, w, h, m, G.bot + 20);
-    pipe(g, m, G, s, {ph: .3 + u * dq, slug: [[qa + u * dq, qb + u * dq, 'rgba(35,96,196,.24)']]});
+    pipe(g, m, G, s, {jack: 0, ph: .3 + u * dq, slug: [[qa + u * dq, qb + u * dq, 'rgba(35,96,196,.24)']]});
     g.save(); g.globalAlpha = f;
     const wd = small ? 4 : 8, y = Y(0); pen.line(g, [[X(xa), Y(r1)], [X(xa), Y(-r1)]], PR, wd * .7); pen.line(g, [[X(xb), Y(r2)], [X(xb), Y(-r2)]], PR, wd * .7);
     pen.arrow(g, X(xa) - 12 * k, y, X(xa) - 2, y, PR, wd); pen.arrow(g, X(xb) + 12 * k * M.press(s.a, s.v) / 4000, y, X(xb) + 2, y, PR, wd);
@@ -132,7 +132,7 @@
     if (u > .95) { pen.text(g, '5 cm', X(18.5), ys + (small ? 12 : 20), px, {w: 600, c: VIN}); pen.text(g, '20 cm', X(small ? 47 : 48), ys + (small ? 12 : 20), px, {w: 600, c: SPDT}); }
     g.restore();
     /* 막대 셋 */
-    const bx = G.x0, by = G.top, bw = G.x1 - G.x0, bh = Y(r1) - by - (small ? 10 : 30), lw = small ? 132 : 210, rw = small ? 44 : 74, z = (bw - lw - rw) / 3.2, rowh = (bh - (small ? 10 : 24)) / 3, th = min(rowh * .62, small ? 18 : 34);
+    const bx = G.x0, by = G.top, bw = G.x1 - G.x0, bh = Y(r1) - by - (small ? 10 : 30), lw = small ? 132 : 210, rw = small ? 54 : 78, z = (bw - lw - rw) / 3.2, rowh = (bh - (small ? 10 : 24)) / 3, th = min(rowh * .62, small ? 18 : 34);
     card(g, bx, by, bw, bh);
     [['뒤에서 밀어 준 일', 0, q.into, PR], ['앞을 밀어내는 데', q.into - q.out, q.into, '#c78abf'], ['빨라지는 데 남은 몫', 0, q.k2 - q.k1, SPD]].forEach(([n, a, b, c], i) => {
       const y = by + (small ? 5 : 12) + rowh * (i + .5); pen.text(g, n, bx + (small ? 8 : 18), y, px, {al: 'left', halo: 0, w: 600, c: i > 1 ? SPDT : PR});
@@ -263,8 +263,8 @@
       }
       if (ui.real) {
         pipe(g, m, G, q, {real: 1, flat: 1, dir: 1}); const lv = x => 40 - (x - 14) * .16;
-        if (ui.real > 1) { const u = still ? 1 : key(m.t, [[0, 0], [.4, 0], [2.6, 1], [7, 1], [7.8, 0]]), e = mix(14, 90, u); pen.line(g, [[X(8), Y(40)], [X(96), Y(40)]], 'rgba(60,75,90,.5)', 1.6, [6, 5]); pen.area(g, [[X(14), Y(40)], [X(e), Y(40)], [X(e), Y(lv(e))]], 'rgba(194,58,43,.28)'); if (u > .9) pen.chip(g, small ? '잃은 몫' : '문질러 잃은 몫', X(small ? 72 : 74), Y(40) - (small ? 11 : 17), px, {c: C.red, W: w}); }
-        for (const e of [14, 33, 52, 71, 90]) stand(g, m, G, q, e, lv(e)); pen.line(g, [[X(14), Y(lv(14))], [X(90), Y(lv(90))]], 'rgba(35,96,196,.55)', small ? 1.6 : 2.4, [6, 5]); slowNote(g, m); return veil(g, A.x0, h);
+        if (ui.real > 1) { const u = still ? 1 : key(m.t, [[0, 0], [.4, 0], [2.6, 1], [7, 1], [7.8, 0]]), e = mix(14, 90, u); pen.line(g, [[X(8), Y(40)], [X(96), Y(40)]], 'rgba(60,75,90,.5)', 1.6, [6, 5]); pen.area(g, [[X(14), Y(40)], [X(e), Y(40)], [X(e), Y(lv(e))]], 'rgba(194,58,43,.28)'); m.mem.lost = u > .9; }
+        for (const e of [14, 33, 52, 71, 90]) stand(g, m, G, q, e, lv(e)); if (ui.real > 1 && m.mem.lost) pen.chip(g, small ? '잃은 몫' : '문질러 잃은 몫', X(80.5), Y(43.4), px, {c: C.red, W: w}); pen.line(g, [[X(14), Y(lv(14))], [X(90), Y(lv(90))]], 'rgba(35,96,196,.55)', small ? 1.6 : 2.4, [6, 5]); slowNote(g, m); return veil(g, A.x0, h);
       }
       /* 예상, 답, 문제 */
       const dir = ui.back ? -1 : 1; if (ui.back) pipe(g, m, G, q, {dir}); else pipe(g, m, G, q);
@@ -274,13 +274,261 @@
       const y0 = Y(10.6); pen.arrow(g, X(ui.back ? 32 : 22), y0, X(ui.back ? 32 - 10 : 22 + 10 * v / .5), y0, VIN, small ? 3.4 : 6);
       if (ui.open || ui.diff) {
         const off = v < .03; pen.chip(g, '40 cm', X(WIDE) - (small ? -7 : -14), Y(40) + (small ? 0 : 0), px, {al: 'left', c: COL, W: w}); pen.chip(g, `${num(mid, ui.diff && s.a > 60 ? 2 : 0)} cm`, X(NECK) + (small ? 9 : 16), Y(mid), px, {al: 'left', c: COL, W: w});
-        if (ui.open) pen.chip(g, off ? '멈춘 물' : '흐르는 물', X(72), Y(small ? 27 : 24), px + 1, {c: off ? C.soft : SPDT, W: w});
-        if (ui.diff) { pen.line(g, [[X(NECK) + 1.4 * k, Y(40)], [X(90) - 1.4 * k, Y(40)]], COL, small ? 1.4 : 2, [5, 4]); pen.span(g, X(74), Y(40), X(74), Y(mid), PR, small ? 2.4 : 3.6, small ? 4 : 6); pen.chip(g, `${num(M.P1 - M.press(s.a, v))} Pa`, X(74), Y(mid) + (small ? 17 : 26), px, {c: PR, W: w}); }
+        if (ui.open) pen.chip(g, off ? '멈춘 물' : '흐르는 물', X(33.5), Y(24), px + 1, {c: off ? C.soft : SPDT, W: w});
+        if (ui.diff) { pen.line(g, [[X(NECK) + 1.4 * k, Y(40)], [X(90) - 1.4 * k, Y(40)]], COL, small ? 1.4 : 2, [5, 4]); pen.span(g, X(79), Y(40), X(79), Y(mid), PR, small ? 2.4 : 3.6, small ? 4 : 6); pen.chip(g, `${num(M.P1 - M.press(s.a, v))} Pa`, X(79), Y(mid) + (small ? 24 : 26), px, {c: PR, W: w}); }
       } else if (!ui.goal) pen.chip(g, '40 cm', X(WIDE) + (small ? 7 : 14), Y(40), px, {al: 'left', c: COL, W: w});
       if (ui.goal) { pen.chip(g, '목표 2200 Pa', X(74), Y(30), px, {c: PR, W: w}); if (lift > .8) pen.chip(g, `${num(P2(s))} Pa`, X(NECK) + (small ? 9 : 16), Y(mid), px, {al: 'left', c: PR, W: w}); pen.chip(g, '4000 Pa', X(WIDE) + (small ? 7 : 14), Y(40), px, {al: 'left', c: PR, W: w}); if (ui.k) for (const K of neck.knobs(m)) pen.knob(g, K.x, K.y, LIFT, 'y', m.hot === K.id || m.hold === K.id, small ? 10 : 13); pen.chip(g, `${num(s.z)} cm`, X(NECK) + (small ? 26 : 50), Y(-8), px, {al: 'left', c: LIFT, W: w}); }
       slowNote(g, m); veil(g, A.x0, h);
     },
   };
-  /*PART2*/
-  Flow.add('X16-01', {parts: [neck]});
+  /* ══ 2. 피토관 ══ 공기는 왼쪽에서 오른쪽으로 흐른다(비행기는 왼쪽으로 난다). 길이의 단위는 관의 반지름 */
+  const HOLE = 5.2, FRONT = C.plum, SIDE = '#4a6fa5', QP = s => M.dyn(s.r, s.v), HP = s => M.cm(QP(s)), UP = s => M.dial(s.r, s.v), PLUM = '#b55aa9';
+  const pcol = c => (c >= 0 ? blend('#edf4fa', PLUM, c) : blend('#edf4fa', '#b4dbf5', -c / .35));
+  const BS = [.16, .45, .8, 1.2, 1.65, 2.15, 2.7, 3.3];
+  let PATH = null, SKIN = null, MID = null;
+  const paths = () => {
+    if (PATH) return;
+    PATH = BS.map(b => M.path(b, -4.4, 9.4)); SKIN = Array.from({length: 90}, (_, i) => { const x = -.4999 + 9.6 * (i / 89) ** 1.8; return [x, i ? M.skin(x) : 0]; });
+    MID = [-3.4]; while (MID.length < 400 && MID[MID.length - 1] < -.52) { const x = MID[MID.length - 1], a = 1 - .25 / (x * x), y = x + a * .02; MID.push(x + (1 - .25 / (y * y)) * .04); }
+  };
+  /* z 는 반지름의 px, (ox, oy) 는 원천의 자리 */
+  const field = (g, m, F, x0, x1, y0, y1) => {
+    const q = m.mem, W = 150, H = max(20, round(W * (y1 - y0) / (x1 - x0))), k = [F.z, F.ox - x0, F.oy - y0, x1 - x0, y1 - y0].map(round).join();
+    if (q.fk !== k) {
+      q.fk = k; q.fc = document.createElement('canvas'); q.fc.width = W; q.fc.height = H; const c = q.fc.getContext('2d'), I = c.createImageData(W, H), D = I.data;
+      for (let j = 0; j < H; j++) for (let i = 0; i < W; i++) { const x = (mix(x0, x1, (i + .5) / W) - F.ox) / F.z, y = abs((mix(y0, y1, (j + .5) / H) - F.oy) / F.z), a = clamp(M.cp(x, max(y, .02)), -.35, 1), A = hex(a >= 0 ? '#edf4fa' : '#edf4fa'), B = hex(a >= 0 ? PLUM : '#b4dbf5'), u = a >= 0 ? a : -a / .35, n = 4 * (j * W + i); for (let e = 0; e < 3; e++) D[n + e] = mix(A[e], B[e], u); D[n + 3] = 255; }
+      c.putImageData(I, 0, 0);
+    }
+    g.imageSmoothingEnabled = true; g.drawImage(q.fc, x0, y0, x1 - x0, y1 - y0);
+  };
+  /* 관 둘레를 지나는 공기. T 는 흐른 시간(반지름 하나를 가는 시간이 1) */
+  const wind = (g, m, F, T, o = {}) => {
+    paths(); const {small} = m, lines = o.n || BS.length; g.strokeStyle = o.c || 'rgba(70,105,150,.62)'; g.lineWidth = small ? 1.5 : 2.4; g.lineCap = 'round'; g.beginPath();
+    for (let j = 0; j < lines; j++) for (const e of [-1, 1]) { const P = PATH[j], gap = 26, off = (j * .37 + (e > 0 ? .5 : 0)) * gap; for (let a = ((T / .05 + off) % gap + gap) % gap; a < P.length; a += gap) { const i = floor(a), b = max(0, i - 7), p = P[i], r = P[b]; if (i < 2) continue; g.moveTo(F.ox + r[0] * F.z, F.oy + e * r[1] * F.z); g.lineTo(F.ox + p[0] * F.z, F.oy + e * p[1] * F.z); } }
+    g.stroke();
+  };
+  /* 속이 보이는 피토관. q 는 앞 구멍 압력의 짙기(0~1) */
+  const tube = (g, m, F, q = 1, o = {}) => {
+    paths(); const {z, ox, oy} = F, {small} = m, X = x => ox + x * z, Y = y => oy + y * z, S = SKIN.filter(p => p[0] < F.end), e = F.end, up = S.map(p => [X(p[0]), Y(-p[1])]), dn = S.map(p => [X(p[0]), Y(p[1])]);
+    const f = g.createLinearGradient(0, Y(-1), 0, Y(1)); f.addColorStop(0, '#e4e9ee'); f.addColorStop(.35, '#c3ccd5'); f.addColorStop(1, '#8f9ba8');
+    pen.area(g, [...up, [X(e), Y(-.99)], [X(e), Y(.99)], ...dn.reverse()], f); pen.line(g, [...up], '#77848f', small ? 1.3 : 2); pen.line(g, SKIN.filter(p => p[0] < F.end).map(p => [X(p[0]), Y(p[1])]), '#77848f', small ? 1.3 : 2);
+    /* 바깥쪽 방(옆 구멍)과 가운데 길(앞 구멍) */
+    for (const d of [-1, 1]) { pen.box(g, X(1.2), min(Y(d * .42), Y(d * .78)), (e - 1.2) * z, .36 * z, 2, pcol(0)); pen.box(g, X(HOLE - .16), min(Y(d * .74), Y(d * 1.02)), .32 * z, .28 * z, 0, pcol(0)); }
+    pen.box(g, X(-.6), Y(-.17), (e + .6) * z, .34 * z, small ? 2 : 4, pcol(q * .92)); if (o.open !== 0) pen.dot(g, X(-.52), Y(0), .17 * z, pcol(q * .92));
+  };
+  const flowGeo = (m, cy, W = 1) => { const {w, h, A, small} = m, x0 = A.x0, x1 = x0 + (w - x0) * W, z = min((x1 - x0) / 11.4, (h - A.y0) / 6.2); return {z, ox: x0 + 3.5 * z + max(0, (x1 - x0 - 11.4 * z) * .4), oy: mix(small ? 0 : A.y0 - 30, h, cy), x0, x1, end: (x1 - x0) / z + 3}; };
+
+  /* U자관: a 는 앞 구멍 쪽, b 는 옆 구멍 쪽. zc 는 1 cm 의 px */
+  const utube = (g, m, cx, cy, zc, d, dh, o = {}) => {
+    const {small} = m, r = small ? 5 : 9, half = (o.half || 34) * zc, ya = cy + dh / 2 * zc, yb = cy - dh / 2 * zc, top = cy - half, bot = cy + half, a = cx - d / 2, b = cx + d / 2, wd = r * 2;
+    const leg = (c, w) => { g.beginPath(); g.moveTo(a, top); g.lineTo(a, bot); g.arc(cx, bot, d / 2, PI, 0, true); g.lineTo(b, top); g.strokeStyle = c; g.lineWidth = w; g.lineCap = 'butt'; g.lineJoin = 'round'; g.stroke(); };
+    leg('#8aa9c4', wd + (small ? 3 : 5)); leg('#f4f8fb', wd); pen.box(g, a - r, top, wd, ya - top, 0, pcol(clamp((o.q ?? .8), 0, 1))); pen.box(g, b - r, top, wd, yb - top, 0, pcol(0));
+    g.beginPath(); g.moveTo(a, ya); g.lineTo(a, bot); g.arc(cx, bot, d / 2, PI, 0, true); g.lineTo(b, yb); g.strokeStyle = '#6aa9dc'; g.lineWidth = wd; g.stroke();
+    if (o.hide) return {a, b, ya, yb, top};
+    if (dh > .4) { pen.line(g, [[a + r, ya], [b + r + (small ? 8 : 16), ya]], COL, 1.6, [4, 4]); pen.span(g, b + r + (small ? 5 : 10), ya, b + r + (small ? 5 : 10), yb, COL, small ? 2.2 : 3.4, small ? 4 : 6); }
+    if (o.t !== 0) pen.chip(g, `${trim(dh, 1)} cm`, b + r + (small ? 10 : 20), clamp(cy, top + 12, bot), small ? 13 : 16, {al: 'left', c: COL, W: m.w});
+    return {a, b, ya, yb, top};
+  };
+  const turn = v => (140 + 285 * (clamp(v, 0, 108) / 108) ** 2) * PI / 180;
+  const dial = (g, m, x, y, r, v, o = {}) => {
+    const {small} = m; g.save(); g.shadowColor = 'rgba(30,45,70,.3)'; g.shadowBlur = 8; g.shadowOffsetY = 2; pen.dot(g, x, y, r * 1.1, '#46525e'); g.restore(); pen.dot(g, x, y, r, '#fff');
+    g.beginPath(); g.arc(x, y, r * .64, turn(0), turn(108)); g.strokeStyle = '#ccd5dd'; g.lineWidth = r * .05; g.stroke();
+    for (const i of [0, 20, 30, 40, 50, 60, 70, 80, 90, 100]) { const a = turn(i), big = i % 20 === 0; pen.line(g, [[x + cos(a) * r * .62, y + sin(a) * r * .62], [x + cos(a) * r * (big ? .74 : .69), y + sin(a) * r * (big ? .74 : .69)]], '#3a4753', big ? 2 : 1.2); if (big && i > 20 && r > 54) pen.text(g, `${i}`, x + cos(a) * r * (i === 100 ? .84 : .865), y + sin(a) * r * .865, clamp(r * .19, 13, 16), {halo: 0, w: 600}); }
+    if (o.hide) { pen.dot(g, x, y, r * .58, '#ecdcbf'); return pen.text(g, '?', x, y, r * .7, {w: 700, c: '#8a6420', halo: 0}); }
+    const a = turn(v); if (o.old != null) { const b = turn(o.old); pen.line(g, [[x, y], [x + cos(b) * r * .58, y + sin(b) * r * .58]], '#b9c3cc', r * .05); }
+    pen.line(g, [[x - cos(a) * r * .16, y - sin(a) * r * .16], [x + cos(a) * r * .61, y + sin(a) * r * .61]], SPD, max(2.4, r * .06)); pen.dot(g, x, y, r * .09, '#3a4753');
+    if (o.t !== 0) pen.chip(g, `${num(v)} m/s`, x, y + r * (r < 100 ? 1.12 : .8), small ? 13 : 16, {c: SPDT, W: m.w});
+  };
+
+  /* ── 하늘과 비행기 ── */
+  const cloud = (g, x, y, s, a = 1) => { g.save(); g.globalAlpha = a; for (const [u, v, r] of [[-1, .1, .5], [-.4, -.2, .7], [.35, -.1, .62], [.95, .15, .42]]) pen.dot(g, x + u * s, y + v * s, r * s, '#fff'); pen.box(g, x - 1.4 * s, y + .05 * s, 2.75 * s, .52 * s, .26 * s, '#fff'); g.restore(); };
+  /* alt 0(땅 가까이)~1(약 7 km), sc 는 풍경이 밀려난 거리 */
+  const sky = (g, w, h, m, alt, sc) => {
+    const {A, small} = m, q = small ? .5 : 1, W = w - A.x0 + 260 * q, wrap = v => A.x0 - 130 * q + (((v % W) + W) % W);
+    pen.fade(g, 0, 0, w, h, blend('#a9d3f2', '#6ea6dc', alt), blend('#eaf5fc', '#cfe5f7', alt));
+    const gy = h - (small ? 26 : 60) + alt * (small ? 70 : 170);
+    if (gy < h) { pen.box(g, 0, gy, w, h - gy, 0, '#a9cf95'); for (let i = 0; i < 7; i++) { const x = wrap(i * W / 7 + sc * .5), s = (13 + rnd(i, 7) * 9) * q; pen.box(g, x - 1.5 * q, gy - s * .5, 3 * q, s * .7, 0, '#8a6a46'); pen.dot(g, x, gy - s * 1.05, s * .8, '#7fb377'); pen.dot(g, x + s * .5, gy - s * .75, s * .55, '#8fc186'); } pen.box(g, 0, gy + 8 * q, w, 3 * q, 0, '#98c184'); }
+    for (let i = 0; i < 5; i++) { const s = (16 + rnd(i, 1) * 16) * q, y0 = (.1 + .72 * rnd(i, 2)) * h, y = y0 + (alt - .35 * rnd(i, 3)) * h * .5; if (y < h + 40) cloud(g, wrap(i * W / 5 + sc * (.25 + rnd(i, 4) * .2)), y, s, .75); }
+  };
+  const plane = (g, m, x, y, s, o = {}) => {
+    const t = still ? 0 : m.t, P = f => { g.beginPath(); f(); g.closePath(); g.fill(); };
+    g.save(); g.translate(x, y); g.rotate(o.tilt || 0); g.scale(s, s);
+    g.fillStyle = '#c8452f'; P(() => { g.moveTo(.82, -.14); g.lineTo(1.1, -.56); g.lineTo(1.3, -.56); g.lineTo(1.24, -.04); });
+    g.fillStyle = '#f4f6f8'; P(() => { g.moveTo(-1.1, 0); g.bezierCurveTo(-1.08, -.2, -.72, -.23, -.48, -.25); g.lineTo(-.24, -.44); g.bezierCurveTo(-.05, -.5, .24, -.48, .42, -.29); g.lineTo(1.2, -.12); g.lineTo(1.24, .0); g.bezierCurveTo(.6, .21, -.4, .27, -.88, .19); g.bezierCurveTo(-1.05, .15, -1.1, .08, -1.1, 0); });
+    g.fillStyle = '#c8452f'; P(() => { g.moveTo(-1.1, .01); g.bezierCurveTo(-.6, .03, .4, -.02, 1.23, -.06); g.lineTo(1.24, .0); g.bezierCurveTo(.5, .1, -.6, .12, -1.09, .08); });
+    g.fillStyle = '#9fc6e2'; P(() => { g.moveTo(-.42, -.25); g.lineTo(-.22, -.4); g.lineTo(-.06, -.43); g.lineTo(-.06, -.24); }); P(() => { g.moveTo(-.01, -.24); g.lineTo(-.01, -.43); g.bezierCurveTo(.15, -.43, .24, -.4, .34, -.26); });
+    oval(g, 1.12, -.09, .24, .03, '#dfe4e9'); oval(g, -.08, .13, .5, .055, '#aeb9c4'); oval(g, -.12, .115, .5, .04, '#e8ecf0');
+    g.lineCap = 'round'; for (const e of [-.62, .12]) { g.strokeStyle = '#8b96a1'; g.lineWidth = .035; g.beginPath(); g.moveTo(e, .16); g.lineTo(e - .02, .34); g.stroke(); oval(g, e - .02, .38, .075, .075, '#333d47'); oval(g, e - .02, .38, .03, .03, '#dfe4e9'); }
+    /* 피토관 */
+    g.strokeStyle = '#33404c'; g.lineWidth = .045; g.lineJoin = 'round'; g.beginPath(); g.moveTo(-.28, .15); g.lineTo(-.28, .25); g.lineTo(-.8, .25); g.stroke(); oval(g, -.82, .25, .04, .04, o.ice ? '#fff' : FRONT); if (o.ice) { oval(g, -.79, .25, .1, .085, 'rgba(255,255,255,.96)'); oval(g, -.84, .22, .05, .05, '#d4ecfa'); }
+    g.fillStyle = 'rgba(90,100,112,.2)'; g.beginPath(); g.ellipse(-1.15, .02, .035, .46, 0, 0, 7); g.fill(); g.save(); g.translate(-1.15, .02); g.scale(.12, 1); g.rotate(t * 19); g.fillStyle = 'rgba(60,70,82,.55)'; g.fillRect(-.45, -.03, .9, .06); g.restore(); oval(g, -1.13, .02, .06, .06, '#5c6875');
+    g.restore();
+  };
+  /* 비행기와 오른쪽 계기판이 놓이는 자리 */
+  const cabin = m => { const {w, h, A, small} = m, x0 = A.x0 + (small ? 0 : 10), W = w - x0, pw = W * (small ? .5 : .46), y = A.y0 + (small ? 0 : 8), H = h - y - (small ? 6 : 20), B = {x: w - pw - (small ? 5 : 20), y, w: pw, h: H}; return {x0, W, B, L: B.x - x0, s: (B.x - x0) * (small ? .34 : .32), zc: (H - (small ? 34 : 62)) / 70, ux: B.x + pw * (small ? .2 : .22), uy: y + H * .5 - (small ? 4 : 6), dx: B.x + pw * (small ? .73 : .73), dr: min(pw * .235, H * .24)}; };
+  const panel = (g, m, K, v, r, o = {}) => {
+    const {B} = K, {small} = m, q = M.dyn(r, v), dh = o.dh ?? M.cm(q);
+    card(g, B.x, B.y, B.w, B.h); const cx = o.solo ? B.x + B.w * .42 : K.ux; utube(g, m, cx, K.uy, K.zc, small ? 24 : 46, dh, {hide: o.hideU, q: clamp(dh / 60, 0, 1) * .9 + .1, t: o.solo ? 1 : 0}); if (!o.solo && !o.hideU) pen.chip(g, `${trim(dh, 1)} cm`, small ? B.x + B.w * .73 : K.dx, B.y + B.h * (small ? .84 : .88), small ? 13 : 16, {c: COL, W: m.w});
+    if (!o.solo) { dial(g, m, K.dx, B.y + B.h * (small ? .36 : .42), K.dr, o.u ?? M.dial(r, v), {hide: o.hideD, old: o.old}); if (!small) pen.text(g, '속력계', K.dx, B.y + B.h * .42 - K.dr * 1.1 - 18, 15, {halo: 0, w: 600, c: C.soft}); }
+    if (o.hideU) { pen.box(g, cx - (small ? 26 : 44), K.uy - 35 * K.zc, small ? 52 : 88, 70 * K.zc + (small ? 18 : 34), 6, '#ecdcbf'); pen.text(g, '?', cx, K.uy, small ? 24 : 40, {w: 700, c: '#8a6420', halo: 0}); }
+  };
+
+  /* 멈춘 공기 */
+  const nose = (g, w, h, m) => {
+    const {small, A} = m, F = flowGeo(m, .54), px = small ? 13 : 16, T = 6.4, t = still ? 5.4 : m.t % T, i = min(MIDN(), floor(t / 4.6 * 128 * 1)), x = MID[i], u = 1 - .25 / (x * x), f = still ? 1 : min(1, (T - t) * 2, t * 4);
+    field(g, m, F, F.x0, w, 0, h); wind(g, m, F, still ? 1 : m.t * 1.5); tube(g, m, F, 1);
+    const X = F.ox + x * F.z, Y = F.oy; g.save(); g.globalAlpha = f; pen.dot(g, X, Y, small ? 6 : 10, '#fff'); pen.dot(g, X, Y, small ? 4.6 : 8, SPD); const l = u * F.z * 1.25; if (l > 5) { pen.arrow(g, X, Y - (small ? 13 : 24), X + l, Y - (small ? 13 : 24), SPD, small ? 3.4 : 6); }
+    g.restore(); const st = u < .14; pen.chip(g, st ? '멈췄어요' : `${num(u * m.s.v)} m/s`, F.ox - F.z * 1.9, F.oy + (small ? 26 : 50), px, {c: SPDT, W: w});
+    pen.chip(g, '앞 구멍', F.ox + F.z * 1.05, F.oy - F.z * 1.42, px, {c: FRONT, W: w}); pen.line(g, [[F.ox + F.z * .5, F.oy - F.z * 1.25], [F.ox - F.z * .36, F.oy - F.z * .12]], FRONT, small ? 1.4 : 2);
+    key4(g, m, small ? 14 : 80); veil(g, A.x0, h);
+  };
+  const MIDN = () => { paths(); return MID.length - 1; };
+  /* 압력의 색띠 */
+  const key4 = (g, m, y) => { const {small, w} = m, W = small ? 92 : 190, x = w - W - (small ? 8 : 22), H = small ? 8 : 13; card(g, x - (small ? 5 : 12), y - (small ? 9 : 14), W + (small ? 10 : 24), small ? 36 : 56, 8); const f = g.createLinearGradient(x, 0, x + W, 0); f.addColorStop(0, pcol(-.35)); f.addColorStop(.26, pcol(0)); f.addColorStop(1, pcol(1)); pen.box(g, x, y - (small ? 3 : 4), W, H, 3, f); pen.text(g, small ? '낮다' : '압력이 낮다', x, y + (small ? 16 : 25), small ? 13 : 14, {al: 'left', halo: 0, c: C.soft}); pen.text(g, '높다', x + W, y + (small ? 16 : 25), small ? 13 : 14, {al: 'right', halo: 0, c: FRONT}); };
+  /* 겉면을 따라가는 점과 압력 그래프 */
+  const sideOn = (g, w, h, m) => {
+    const {small, A} = m, F = flowGeo(m, small ? .3 : .37), px = small ? 13 : 15, gy = small ? h * .62 : h * .66, gb = h - (small ? 5 : 16), xx = still ? HOLE : key(m.t, [[0, -.5], [.7, -.5], [4.2, HOLE], [7.4, HOLE], [8.3, -.5]]), X = x => F.ox + x * F.z;
+    field(g, m, F, F.x0, w, 0, h); wind(g, m, F, still ? 1 : m.t * 1.5); tube(g, m, F, 1);
+    card(g, F.x0 + (small ? 5 : 18), gy, w - F.x0 - (small ? 10 : 38), gb - gy); const y0 = gb - (gb - gy) * .3, k = (gb - gy) * .52, Y = c => y0 - c * k;
+    pen.line(g, [[F.x0 + (small ? 10 : 30), y0], [w - (small ? 12 : 34), y0]], GREY, 1.6, [5, 4]); const L = SKIN.filter(p => X(p[0]) < w - (small ? 12 : 36)), pr = p => M.cp(p[0], max(p[1], 1e-6)); pen.line(g, L.map(p => [X(p[0]), Y(pr(p))]), FRONT, small ? 2.4 : 4);
+    pen.text(g, '바깥 압력', w - (small ? 13 : 36), y0 + (small ? 11 : 17), px, {al: 'right', halo: 0, c: C.soft}); pen.text(g, '겉면의 압력', w - (small ? 13 : 36), gy + (small ? 13 : 24), px, {al: 'right', halo: 0, w: 600, c: FRONT});
+    const ys = xx <= -.49 ? 0 : M.skin(xx), c = M.cp(xx, max(ys, 1e-6)); pen.line(g, [[X(xx), F.oy + ys * F.z], [X(xx), Y(c)]], SPD, small ? 1.4 : 2, [5, 4]); for (const [a, b] of [[X(xx), F.oy + ys * F.z], [X(xx), Y(c)]]) { pen.dot(g, a, b, small ? 6 : 10, '#fff'); pen.dot(g, a, b, small ? 4.4 : 7.6, SPD); }
+    pen.chip(g, '옆 구멍', X(HOLE), F.oy - F.z * 1.42, px + 1, {c: SIDE, W: w}); pen.chip(g, '앞 구멍', X(-1.7), F.oy + (small ? 20 : 40), px + 1, {c: FRONT, W: w}); veil(g, A.x0, h);
+  };
+  /* 두 구멍을 U자관에 잇는다 */
+  const joined = (g, w, h, m) => {
+    const {small, A, s} = m, px = small ? 13 : 16, F = flowGeo(m, small ? .3 : .33, small ? .7 : .7), v = still || m.mem.own ? s.v : s.v * key(m.t, [[0, 0], [.7, 0], [3.4, 1], [7.4, 1], [8.4, 0]]), q = M.dyn(s.r, v), k = q / 1500; F.end = small ? 6.6 : 6.4;
+    lab(g, w, h, m, h + 9); g.save(); g.beginPath(); g.rect(F.x0, 0, w, h); g.clip(); wind(g, m, F, (m.mem.sc || 0) * .02, {n: small ? 4 : 5}); g.restore();
+    const xe = F.ox + F.end * F.z, cx = small ? w - 88 : w - 150, d = small ? 26 : 54, zc = (h - A.y0 - (small ? 46 : 84)) / 44, cy = h - (small ? 26 : 50) - 21 * zc + (small ? 0 : 6), top = cy - 21 * zc, hw = small ? 4 : 7;
+    const U = utube(g, m, cx, cy, zc, d, M.cm(q), {half: 21, q: k * .9, t: v > .5 ? 1 : 0});
+    pen.line(g, [[xe - 4, F.oy], [U.a, F.oy], [U.a, top + 2]].map((p, i) => (i ? p : p)), blend('#edf4fa', PLUM, k * .92), hw * 1.6); const y2 = F.oy - F.z * .6; pen.line(g, [[xe - 4, y2], [U.b, y2], [U.b, top + 2]], '#9db4d0', hw * 1.6); tube(g, m, F, k);
+    pen.chip(g, `${num(v)} m/s`, F.ox - F.z * 1.7, F.oy - F.z * (small ? 2 : 1.9), px, {c: SPDT, W: w}); if (v > 1) pen.arrow(g, F.ox - F.z * 2.9, F.oy - F.z * (small ? 1.05 : 1.25), F.ox - F.z * 2.9 + v / 50 * F.z * 1.9, F.oy - F.z * (small ? 1.05 : 1.25), SPD, small ? 4 : 7);
+    /* 두 구멍의 압력 막대 */
+    const bx = A.x0 + (small ? 8 : 40), bw = (small ? w - 128 : w - 330) - bx, by = h * (small ? .66 : .62), bh = h - by - (small ? 6 : 22), lw = small ? 62 : 120, z = (bw - lw - (small ? 12 : 30)) / 1.9; card(g, bx, by, bw, bh);
+    [['앞 구멍', 1 + k * .8, FRONT, k * .8], ['옆 구멍', 1, SIDE, 0]].forEach(([n, a, c, ex], i) => { const y = by + bh * (.32 + i * .38), t = small ? 14 : 24; pen.text(g, n, bx + (small ? 7 : 18), y, px, {al: 'left', halo: 0, w: 600, c}); pen.box(g, bx + lw, y - t / 2, z, t, 3, '#d3dde8'); if (ex > .01) pen.box(g, bx + lw + z, y - t / 2, ex * z, t, 3, PLUM); if (ex * z > (small ? 56 : 70)) pen.text(g, `${num(q)} Pa`, bx + lw + z * (1 + ex / 2), y, px, {halo: 0, w: 600, c: '#fff'}); else if (i) pen.text(g, small ? '바깥과 같다' : '바깥 압력과 같다', bx + lw + (small ? 5 : 12), y, px, {al: 'left', halo: 0, c: C.soft}); });
+    if (!small) pen.text(g, '바깥 압력의 막대는 짧게 줄였어요', bx + 18, by + bh + 13, 14, {al: 'left', c: C.soft, halo: 0}); veil(g, A.x0, h);
+  };
+  /* 속력계의 속 */
+  const inside = (g, w, h, m) => {
+    const {small, A, s} = m, px = small ? 13 : 16, x0 = A.x0 + (small ? 6 : 34), x1 = w - (small ? 6 : 26), W = x1 - x0, top = A.y0 + (small ? 4 : 18), H = h - top - (small ? 6 : 24), v = still || m.mem.own ? s.v : key(m.t, [[0, 0], [.6, 0], [2.2, 40], [3.6, 40], [5.4, 80], [8, 80], [9.4, 0]]), q = M.dyn(s.r, v), k = q / 6000;
+    lab(g, w, h, m, h + 9); const cw = W * .52, cy = top + H * .5; pen.box(g, x0, top, cw, H, small ? 10 : 20, '#5f6d7a'); pen.box(g, x0 + (small ? 5 : 9), top + (small ? 5 : 9), cw - (small ? 10 : 18), H - (small ? 10 : 18), small ? 7 : 13, pcol(0));
+    /* 얇은 통: 압력 차만큼 부푼다 */
+    const cx = x0 + cw * .5, ch = H * (small ? .44 : .46), wd = cw * (.12 + .42 * k), n = 5, L = [], Rr = []; for (let i = 0; i <= n * 8; i++) { const u = i / (n * 8), z = sin(u * PI) ** .62, e = (small ? 1 : 1.9) * cos(u * n * TAU); L.push([cx - (wd / 2 * z + e), cy - ch / 2 + ch * u]); Rr.push([cx + wd / 2 * z + e, cy - ch / 2 + ch * u]); }
+    pen.line(g, [[x0 - (small ? 2 : 24), cy], [cx, cy]], '#5f6d7a', small ? 8 : 15); pen.line(g, [[x0 - (small ? 2 : 24), cy], [cx, cy]], pcol(.1 + k * .8), small ? 5 : 10);
+    pen.area(g, [...L, ...Rr.slice().reverse()], pcol(.1 + k * .8)); pen.line(g, L, '#8a6420', small ? 2 : 3.4); pen.line(g, Rr, '#8a6420', small ? 2 : 3.4);
+    const xr = cx + wd / 2; pen.text(g, small ? '앞 구멍' : '앞 구멍의 공기', cx, cy - ch / 2 - (small ? 13 : 24), px, {w: 600, c: FRONT}); pen.text(g, small ? '옆 구멍' : '옆 구멍의 공기', cx, top + H - (small ? 17 : 34), px, {w: 600, c: SIDE});
+    /* 바늘로 이어지는 막대 */
+    const r = min(W * .2, H * .4), dx = x1 - r * 1.14, dy = cy; pen.line(g, [[xr, cy], [dx, dy]], '#a87428', small ? 3 : 5); pen.dot(g, xr, cy, small ? 3.4 : 6, '#8a6420'); dial(g, m, dx, dy, r, v); veil(g, A.x0, h);
+  };
+  /* 하늘을 나는 장면. 속력, 밀도, 계기에 적힐 값 */
+  const flight = (g, w, h, m) => {
+    const {small, A, s, b, ui, t} = m, K = cabin(m), px = small ? 13 : 16; let v = s.v, r = s.r, o = {}, climb = 0;
+    if (ui.fly === 1) o = {solo: 1}; else if (ui.fly === 2) { v = still || m.mem.own ? s.v : key(t, [[0, 50], [1, 50], [3.6, 100], [7.6, 100], [8.8, 50]]); o = {solo: 1}; }
+    if (ui.high) { r = still || m.mem.own ? s.r : key(t, [[0, 1.2], [1, 1.2], [4, s.r], [8, s.r], [9.2, 1.2]]); o = {old: v}; }
+    if (ui.aim) { const go = ui.wait === 0, u = go ? ease(t / 1.4) : 0; o = go ? {dh: M.cm(M.dyn(r, v)) * u, u: M.dial(r, v) * sqrt(u)} : {hideU: 1, hideD: 1}; }
+    if (ui.ice) { climb = still ? 300 : key(t, [[0, 0], [.8, 0], [4.6, 300], [7.6, 300], [8.6, 0]]); const q = M.dyn(r, v) + r * M.G * climb, u = M.back(M.AIR, q); o = {dh: M.cm(q), u, hideD: ui.ice < 2, hideU: ui.ice < 2, old: ui.ice > 1 ? v : null}; }
+    const alt = clamp(M.alt(r) / 7000, 0, 1), lift = ui.ice ? climb / 300 * .35 : 0; sky(g, w, h, m, max(alt, lift), m.mem.sc || 0);
+    const P = planeAt(m, K, ui.free ? {v, r} : null, max(alt, lift)); plane(g, m, P.x, P.y + (still ? 0 : sin(t * 1.7) * (small ? 1.2 : 2.4)), K.s, {ice: ui.ice, tilt: ui.ice && climb > 0 && climb < 299 && t % 8.6 < 5 ? .1 : 0});
+    if (ui.aim || ui.free) null;
+    pen.chip(g, `${num(v)} m/s`, P.x + K.s * .1, P.y - K.s * .82, px + 1, {c: SPDT, W: w}); if (ui.high || ui.free || ui.aim) pen.chip(g, M.alt(r) < 500 ? '땅 가까이' : `높이 약 ${num(M.alt(r) / 1000)} km`, K.x0 + K.L * .5, ui.free ? h - (small ? 16 : 34) : P.y + K.s * .8, px, {c: RHOC, W: w}); if (ui.ice) pen.chip(g, `${num(climb)} m 올라감`, P.x + K.s * .1, P.y + K.s * .8, px, {c: RHOC, W: w});
+    panel(g, m, K, v, r, o);
+    if (ui.aim && o.dh != null) { const z = K.zc * 19.2 / 2; pen.line(g, [[K.ux - (small ? 28 : 48), K.uy - z], [K.ux + (small ? 26 : 46), K.uy - z]], C.red, small ? 1.6 : 2.4, [5, 4]); }
+    if (ui.k) for (const q of pitot.knobs(m)) pen.knob(g, q.x, q.y, SPD, 'x', m.hot === 'p' || m.hold === 'p', small ? 10 : 13);
+    veil(g, A.x0, h, '248,250,253');
+  };
+  const planeAt = (m, K, f, alt) => { const {h, A, small} = m, y0 = A.y0 + (small ? 34 : 60), y1 = h - (small ? 66 : 150); return f ? {x: K.x0 + K.L * mix(.62, .42, (f.v - 20) / 80), y: mix(y1, y0 + (small ? 14 : 36), (1.2 - f.r) / .6)} : {x: K.x0 + K.L * .5, y: mix(y1, mix(y0, y1, .45), alt)}; };
+  /* 강물에 맞세운 ㄱ자 관 */
+  const river = (g, w, h, m, done) => {
+    const {small, A} = m, px = small ? 13 : 17, v = still || !done ? 2 : 2 * key(m.t, [[0, 0], [.6, 0], [3, 1], [7.4, 1], [8.4, 0]]), H = v * v / 20 * 100, ys = A.y0 + (h - A.y0) * .5, z = (ys - A.y0 - (small ? 22 : 44)) / 24, X0 = A.x0 + (w - A.x0) * .46, R = small ? 9 : 17, yt = ys + (h - ys) * .46, T = (m.mem.sc || 0) * .06;
+    pen.fade(g, 0, 0, w, ys, '#dbecf9', '#f5fafd'); for (let i = 0; i < 9; i++) { const x = A.x0 + (w - A.x0) * (i + .3) / 9, s = (small ? 11 : 24) * (.8 + rnd(i, 3) * .5); pen.dot(g, x, ys - s * .7, s, '#b7d6ac'); } pen.box(g, A.x0, ys - (small ? 5 : 10), w, small ? 6 : 12, 0, '#c9b98d');
+    pen.fade(g, 0, ys, w, h - ys, '#9ccbec', '#5f9fcf'); pen.box(g, 0, h - (small ? 8 : 18), w, 30, 0, '#b59d6c');
+    const F = {z: R, ox: X0 - 4 * R, oy: yt, x0: A.x0}; g.save(); g.beginPath(); g.rect(A.x0, ys, w, h - ys); g.clip(); g.strokeStyle = 'rgba(255,255,255,.75)'; g.lineWidth = small ? 1.6 : 2.6; g.lineCap = 'round'; g.beginPath(); const N = small ? 34 : 60, W = w - A.x0 + 60; for (let i = 0; i < N; i++) { const y = ys + 8 + rnd(i, 5) * (h - ys - (small ? 20 : 40)); if (abs(y - yt) < R * 1.9) continue; const x = A.x0 - 30 + (rnd(i, 6) * W + T * R) % W; g.moveTo(x - 4 - v * (small ? 4 : 9), y); g.lineTo(x, y); } g.stroke();
+    /* 관 앞에서 갈라지는 물 */
+    paths(); g.beginPath(); for (let j = 0; j < 4; j++) for (const e of [-1, 1]) { const P = PATH[j], gap = 30; for (let a = (T / .05 + j * 11 + (e > 0 ? 15 : 0)) % gap; a < P.length; a += gap) { const i = floor(a), p = P[i], q = P[max(0, i - 4)]; if (i < 2 || p[0] > 3) continue; g.moveTo(F.ox + q[0] * R, yt + e * q[1] * R); g.lineTo(F.ox + p[0] * R, yt + e * p[1] * R); } } g.stroke(); g.restore();
+    const r = R * .62, bend = (c, wd) => { g.beginPath(); g.moveTo(F.ox - R * .3, yt); g.lineTo(X0 - R, yt); g.quadraticCurveTo(X0, yt, X0, yt - R); g.lineTo(X0, A.y0 + (small ? 4 : 10)); g.strokeStyle = c; g.lineWidth = wd; g.lineCap = 'butt'; g.lineJoin = 'round'; g.stroke(); }; bend('#e9f3f9', r * 2 + (small ? 3 : 6)); bend('rgba(255,255,255,.9)', r * 2); g.save(); g.beginPath(); g.rect(A.x0, ys - H * z, w, h); g.clip(); bend('#4f97cf', r * 2); g.restore(); for (const e of [-1, 1]) pen.line(g, [[X0 + e * (r + 1), A.y0 + (small ? 4 : 10)], [X0 + e * (r + 1), yt - R]], '#89a9c2', small ? 1.3 : 2);
+    pen.line(g, [[A.x0, ys], [w, ys]], '#fff', small ? 1.4 : 2.4); const sx = X0 + R + (small ? 9 : 20); pen.line(g, [[X0, ys - H * z], [sx, ys - H * z]], COL, small ? 1.6 : 2.4, [5, 4]); if (H > 1) pen.span(g, sx, ys, sx, ys - H * z, COL, small ? 2.4 : 4, small ? 4 : 7); pen.chip(g, `${num(H)} cm`, sx + (small ? 6 : 12), ys - max(H, 5) * z / 2, px, {al: 'left', c: COL, W: w});
+    pen.chip(g, done ? `${num(v, 1)} m/s` : '? m/s', A.x0 + (small ? 40 : 90), ys + (small ? 22 : 40), px, {c: SPDT, W: w}); if (v > .1) pen.arrow(g, A.x0 + (small ? 14 : 44), ys + (small ? 42 : 76), A.x0 + (small ? 14 : 44) + v * (small ? 26 : 52), ys + (small ? 42 : 76), SPD, small ? 4 : 7); veil(g, A.x0, h);
+  };
+
+  const pitot = {
+    k: '피토관', nick: '비행기의 속력 재기',
+    s: {v: 50, r: 1.2}, b: {v: 50, r: 1.2}, act: 'v', fork: 'q', cols: '1.1fr 1.2fr 1.2fr',
+    n: {
+      v: {i: 1, at: [0, 0], n: '비행기의 속력 v', u: 'm/s', min: 20, max: 100, step: 5, x0: 0, c: SPD, t: SPDT},
+      r: {i: 1, at: [0, 1], n: '공기의 밀도 ρ', u: 'kg/m³', d: 1, min: .6, max: 1.2, step: .1, x0: 0, c: RHOC},
+      q: {at: [1, .5], n: '두 구멍의 압력 차', u: 'Pa', c: FRONT, f: QP, lo: () => 0, hi: () => 6600, e: s => `½ × ${tint(RHOC, num(s.r, 1))} × ${tint(SPDT, num(s.v))}²`},
+      h: {at: [2, 0], n: 'U자관의 물 높이 차', u: 'cm', d: 1, c: COL, f: HP, lo: () => 0, hi: () => 66, e: s => `${tint(FRONT, num(QP(s)) + ' Pa')} ÷ 100`},
+      u: {at: [2, 1], n: '속력계의 눈금', u: 'm/s', c: C.green, f: UP, lo: () => 0, hi: () => 110, e: s => `√(2 × ${num(QP(s))} ÷ 1.2)`},
+    },
+    l: [['v', 'q', '제곱으로 커져요'], ['r', 'q'], ['q', 'h'], ['q', 'u']],
+    enter(m) { m.mem.own = 0; m.mem.sc = m.mem.sc || 0; },
+    touch(m) { m.mem.own = 1; },
+    tick(m, e) { m.mem.sc = (m.mem.sc || 0) + e * (still ? 0 : m.ui.diff ? 75 * (m.mem.own ? m.s.v / 50 : key(m.t, [[0, 0], [.7, 0], [3.4, 1], [7.4, 1], [8.4, 0]])) : m.ui.river > 1 ? 80 * key(m.t, [[0, 0], [.6, 0], [3, 1], [7.4, 1], [8.4, 0]]) : m.ui.river ? 80 : m.s.v * 2.2); },
+    knobs(m) { if (!m.ui.k) return []; const K = cabin(m), P = planeAt(m, K, m.s, 0); return [{id: 'p', x: P.x - K.s * .1, y: P.y + K.s * .02, r: m.small ? 44 : 80}]; },
+    pull(m, id, x, y) { const K = cabin(m), q = planeAt(m, K, {v: 20, r: 1.2}, 0), z = planeAt(m, K, {v: 100, r: .6}, 0); m.mem.own = 1; const v = clamp(round((20 + 80 * (x + K.s * .1 - q.x) / (z.x - q.x)) / 5) * 5, 20, 100), r = clamp(round((1.2 - .6 * (y - K.s * .02 - q.y) / (z.y - q.y)) * 10) / 10, .6, 1.2); m.set({v, r}, abs(v - m.s.v) / 80 > abs(r - m.s.r) / .6 ? 'v' : r !== m.s.r ? 'r' : m.act); },
+    steps: [
+      {
+        k: '예상', h: '2배 빠르게 날면<br>물 높이의 차는 몇 cm가 될까요?', p: '날개 밑의 가는 관이 공기를 맞받아요. 이 관을 물이 든 U자관에 이었더니, 50 m/s로 날 때 15 cm 차이가 났어요. 100 m/s로 날면요?',
+        s: {v: 50, r: 1.2}, show: [], fix: 1, ui: {fly: 1}, ask: ['15 cm 그대로', '2배인 30 cm', '4배인 60 cm'],
+        a: {h: '4배인 60 cm까지<br>벌어져요', s: {v: 100}, show: ['h'], ui: {fly: 2}, p: ['공기를 더 세게 받으니 그대로일 수 없어요. 2배 빠르면 차이는 4배예요.', '빨라진 만큼만 커질 것 같지요. 그런데 속력의 제곱으로 커져서 4배예요.', '맞아요. 속력의 제곱으로 커져요. 관 속에서 무슨 일이 일어나는지 볼까요?']},
+        go: '왜 4배일까요?',
+      },
+      {
+        k: '멈춘 공기', h: '앞 구멍 앞에서는<br>공기가 멈춰 서요', p: '관을 크게 본 모습이에요. 정면으로 온 공기는 구멍 앞에서 점점 느려져 멈춰요. 속력을 잃은 만큼 압력이 높아져서 여기가 가장 짙어요.',
+        s: {v: 50, r: 1.2}, show: ['q'], lit: ['v', 'q'], fix: 1, ui: {nose: 1},
+      },
+      {
+        k: '옆 구멍', h: '옆 구멍에서는<br>바깥 압력이 그대로 재져요', p: '둥근 앞머리를 돌 때는 공기가 빨라져 압력이 잠깐 낮아져요. 뒤쪽 옆면에서는 원래 속력으로 돌아와 압력도 바깥과 같아요. 그래서 옆 구멍은 뒤쪽에 뚫어요.',
+        s: {v: 50, r: 1.2}, show: ['q'], lit: ['q'], fix: 1, ui: {side: 1},
+      },
+      {
+        k: '압력 차', h: '압력 차는 1 m³의 공기가<br>잃은 운동 에너지예요', p: '두 구멍을 U자관에 이으면 바깥 압력은 양쪽에서 지워지고 차이만 남아요. 50 m/s에서 ½ × 1.2 × 50² = 1500 Pa이에요. <b>ΔP = ½ρv²</b>',
+        s: {v: 50, r: 1.2}, show: ['q', 'h'], lit: ['v', 'r', 'q', 'h'], fix: 1, ui: {diff: 1},
+      },
+      {
+        k: '속력계', h: '압력 차가 얇은 통을 부풀려<br>바늘을 돌려요', p: '통 속은 앞 구멍, 통 밖은 옆 구멍과 이어져 있어요. 속력이 2배면 4배로 부풀어서, 빠른 쪽 눈금일수록 넓게 벌어져 있어요.',
+        s: {v: 80, r: 1.2}, b: {v: 40, r: 1.2}, show: ['q', 'h', 'u'], lit: ['q', 'u'], fix: 1, ui: {gauge: 1},
+      },
+      {
+        k: '높은 하늘', h: '높이 올라가면 속력계가<br>실제보다 느리게 가리켜요', p: '위로 갈수록 공기가 옅어요. 약 7 km 높이에서는 밀도가 절반이라 압력 차도 절반이에요. 눈금은 땅 가까이의 1.2 kg/m³에 맞춰 두어서 약 0.71배로 가리켜요.',
+        s: {v: 100, r: .6}, b: {v: 100, r: 1.2}, act: 'r', fix: 1, ui: {high: 1},
+      },
+      {
+        k: '바꿔 보기', free: 1, h: ({s}) => (s.r > 1.15 ? `${num(s.v)} m/s로 날면<br>${num(QP(s))} Pa 차이가 나요` : `실제로는 ${num(s.v)} m/s인데<br>속력계는 ${num(UP(s))} m/s를 가리켜요`), p: '비행기를 끌어 보세요. 왼쪽으로 갈수록 빠르고, 위로 갈수록 공기가 옅어요. 약 100 m/s까지는 공기가 눌리는 몫이 작아 이 식이 잘 맞아요. <b>v = √(2ΔP/ρ)</b>',
+        s: {v: 70, r: 1.2}, ui: {free: 1, k: 1},
+      },
+      {
+        k: '문제', tasks: [
+          {
+            h: '강물이 20 cm 올라왔어요.<br>강물의 속력은 몇 m/s일까요?', p: 'ㄱ자로 굽은 유리관의 입구를 흐름에 맞세웠더니, 관 속의 물이 강물 위로 20 cm 올라왔어요.',
+            s: {v: 50, r: 1.2}, show: [], lit: [], keep: 1, fix: 1, ui: {river: 1}, after: {river: 2}, then: m => { m.t = 0; }, ask: ['1.4 m/s', '2 m/s', '4 m/s'], ok: 1,
+            yes: '맞았어요. 2 m/s예요', yp: '입구에서 멈춘 물의 ½ρv²이 ρgh로 바뀌었어요. v = √(2 × 10 × 0.2) = 2 m/s예요. 물의 밀도는 양쪽에서 지워져요.',
+            why: ['½을 빠뜨린 값이에요. ½v² = gh에서 다시 구해 보세요.', '', '2gh의 값 그대로예요. 이것은 속력의 제곱이에요.'],
+          },
+          {
+            h: '물 높이의 차가 19.2 cm가<br>되도록 속력을 맞추세요', p: '공기의 밀도가 0.6 kg/m³인 높은 하늘이에요. 물 1 cm는 100 Pa이에요. 속력을 정하고 종이를 걷어 보세요.',
+            s: {v: 40, r: .6}, b: {v: 40, r: .6}, show: [], lit: ['v', 'r'], fix: ['r'], ui: {aim: 1, wait: 1}, btn: '종이 걷기', throw: () => 2, after: {aim: 0, high: 0, wait: 0},
+            ok: ({s}) => s.v === 80, yes: '맞았어요. 80 m/s예요', yp: '1920 = ½ × 0.6 × v²에서 v² = 6400이에요. 같은 압력 차라면 땅 가까이에서는 57 m/s로 충분해요.',
+            no: ({s}) => `${num(HP(s), 1)} cm 차이가 났어요. ${s.v < 80 ? '더 빨라야 해요.' : '조금 느려야 해요.'}`,
+          },
+          {
+            h: '앞쪽이 얼어 막힌 채 올라가면<br>속력계는 어떻게 될까요?', p: '속력은 50 m/s 그대로예요. 앞 구멍에는 막힐 때의 공기가 갇혀 있고, 옆 구멍은 열려 있어요.',
+            s: {v: 50, r: 1.2}, show: [], lit: [], keep: 1, fix: 1, ui: {ice: 1}, after: {ice: 2}, then: m => { m.t = 0; }, ask: ['0을 가리킨다', '그대로 가리킨다', '점점 빠르게 가리킨다'], ok: 2,
+            yes: '맞았어요. 점점 빠르게 가리켜요', yp: '갇힌 압력은 그대로인데, 올라갈수록 옆 구멍의 바깥 압력은 낮아져요. 300 m만 올라가도 약 92 m/s를 가리켜요. 그래서 비행기의 피토관은 데워서 얼지 않게 해요.',
+            why: ['갇힌 공기가 있어서 압력 차가 사라지지 않아요.', '앞쪽은 그대로예요. 그런데 옆 구멍의 바깥 압력은 높이 올라가면 어떻게 될까요?', ''],
+          },
+        ],
+      },
+    ],
+    draw(g, w, h, m) {
+      const {ui} = m;
+      if (ui.nose) return nose(g, w, h, m);
+      if (ui.side) return sideOn(g, w, h, m);
+      if (ui.diff) return joined(g, w, h, m);
+      if (ui.gauge) return inside(g, w, h, m);
+      if (ui.river) return river(g, w, h, m, ui.river > 1);
+      flight(g, w, h, m);
+    },
+  };
+  Flow.add('X16-01', {parts: [neck, pitot]});
 })();

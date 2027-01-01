@@ -30,6 +30,10 @@
   const dyn = (rho, v) => head(v, rho);                                  // 맞서는 구멍과 옆 구멍의 압력 차
   const back = (rho, dp) => sqrt(max(0, 2 * dp / rho));                  // 압력 차 → 속력
   const dial = (rho, v) => back(AIR, dyn(rho, v));                       // 1.2 kg/m³ 로 눈금을 매긴 속력계
+  /* 앞 구멍이 막힌 채 dh(m) 올라가면: 갇힌 압력은 그대로인데 옆 구멍의 바깥 압력은 ρg·dh 만큼 낮아진다 */
+  const iced = (rho, v, dh) => back(AIR, dyn(rho, v) + rho * G * dh);
+  /* 표준 대기에서 공기의 밀도가 rho 인 높이(m). 11 km 아래에서 맞다 */
+  const alt = rho => max(0, (1 - (rho / 1.225) ** (1 / 4.2559)) / 2.25577e-5);
   /* 끝이 둥근 관 둘레의 흐름: 고른 흐름(속력 1)에 원점의 원천을 더한 정확한 해. 멀리 뒤에서 관의 반지름이 1, 멈추는 점은 x = −½ */
   const Q = .25;
   const flow = (x, y) => { const r = hypot(x, y) || 1e-9, k = Q / (r * r * r); return [1 + k * x, k * y]; };
@@ -47,6 +51,6 @@
     }
     return L;
   };
-  const api = {G, RHO, AIR, A1, P1, speed2, head, press, cm, litre, work, venturi, neck, area, radius, at, lane, dyn, back, dial, flow, cp, skin, path};
+  const api = {G, RHO, AIR, A1, P1, speed2, head, press, cm, litre, work, venturi, neck, area, radius, at, lane, dyn, back, dial, iced, alt, flow, cp, skin, path};
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.X16_01 = api;
 })(typeof window !== 'undefined' ? window : globalThis);
