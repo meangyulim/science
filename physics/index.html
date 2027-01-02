@@ -4,42 +4,48 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>물리 실험실</title>
-<meta name="description" content="하나를 바꾸면 무엇이 따라 변할까요? 막대를 움직여 보며 물리를 이해하는 고등학교 물리 실험실">
+<meta name="description" content="막대를 움직여 보며 물리를 이해하는 실험실. 물리학, 역학과 에너지, 전자기와 양자, 고급 물리학, 임용 물리의 실험이 있어요.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;600;700&display=swap">
 <link rel="preload" href="data/labs.json" as="fetch" crossorigin>
+<link rel="preload" href="data/concepts_2022.json" as="fetch" crossorigin>
+<link rel="preload" href="data/concepts_exam.json" as="fetch" crossorigin>
 <link rel="stylesheet" href="kit/flow.css">
 <link rel="stylesheet" href="home.css">
 </head>
 <body>
-<!-- 첫 화면. 움직이는 다섯 장면은 그 실험의 <ID>-scene.js 를 그대로 쓰고, 목록은 data/labs.json · concepts_2022.json 으로 home.js 가 그린다 -->
+<!-- 첫 화면. 과목의 이름과 차례는 data/concepts_2022.json · concepts_exam.json 과 같아야 한다(테스트가 견준다). 나머지는 home.js 가 자료에서 읽어 그린다 -->
 <header class="hd">
-  <strong>물리 실험실 <small>β</small></strong>
-  <nav aria-label="바로 가기"><a href="#find">실험 찾기</a><a href="formulas/">공식 지도</a><a href="../"><span>지구과학</span><span class="lg"> 실험실</span></a></nav>
+  <a class="wm" href="#">물리 실험실&nbsp;<small>β</small></a>
+  <label class="fd"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="m20 20-4.2-4.2"/></svg><input id="q" type="search" placeholder="실험 찾기: 굴절, 전동기, 속력" autocomplete="off" aria-label="실험 찾기"></label>
+  <nav aria-label="다른 곳"><a href="formulas/">공식 지도</a><a href="../">지구과학</a></nav>
 </header>
 <main>
-  <div class="tp"><h1>하나를 바꾸면 무엇이 따라 변할까요?</h1><p>막대를 움직여 보세요. 처음 값(회색 눈금)의 몇 배가 됐는지 바로 보여요.</p></div>
-  <div class="tls" id="tls"></div>
-
-  <section class="fm" aria-labelledby="fmh">
-    <div class="ft">
-      <h2 id="fmh">이 공식은 어디에서 나왔을까요?</h2>
-      <p><span id="fmc">공식들이</span> 서로 어떻게 이어지는지 그린 지도예요. 위에서 움직여 본 실험의 공식부터 따라가 보세요.</p>
-      <div class="pk" id="pk" role="group" aria-label="길을 볼 공식"></div>
-      <a class="btn" href="formulas/">공식 지도 열기</a>
+  <div id="home">
+    <h1 class="sr">물리 실험실</h1>
+    <nav class="doors" id="doors" aria-label="과목">
+      <a class="door" href="#P" data-s="P"><canvas aria-hidden="true"></canvas><h2>물리학</h2><p></p><small></small></a>
+      <a class="door" href="#M" data-s="M"><canvas aria-hidden="true"></canvas><h2>역학과 에너지</h2><p></p><small></small></a>
+      <a class="door" href="#E" data-s="E"><canvas aria-hidden="true"></canvas><h2>전자기와 양자</h2><p></p><small></small></a>
+      <a class="door" href="#G" data-s="G"><canvas aria-hidden="true"></canvas><h2>고급 물리학</h2><p></p><small></small></a>
+      <a class="door" href="#X" data-s="X"><canvas aria-hidden="true"></canvas><h2>임용 물리</h2><p></p><small></small></a>
+    </nav>
+    <nav class="fl" id="fl" aria-label="분야로 보기"><span>분야로 보기</span></nav>
+    <div class="duo">
+      <section class="try" aria-labelledby="tryh">
+        <div class="th"><h2 id="tryh">하나를 바꾸면 무엇이 따라 변할까요?</h2><div class="sw" id="fs" role="group" aria-label="분야"></div></div>
+        <div class="tls" id="tls"></div>
+      </section>
+      <section class="fm" id="fm" aria-labelledby="fmh">
+        <h2 id="fmh">이 공식은 어디에서 나왔을까요?</h2>
+        <p>지금 움직여 본 실험의 공식이 나온 길이에요.</p>
+        <div class="nt" id="net"></div>
+        <a class="btn" href="formulas/">공식 지도 열기</a>
+      </section>
     </div>
-    <div class="nt" id="net"></div>
-  </section>
-
-  <section class="al" id="find" aria-labelledby="alh">
-    <div class="ah">
-      <h2 id="alh">바꿔 보고 싶은 것을 찾아보세요</h2>
-      <label class="fd"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="m20 20-4.2-4.2"/></svg><input id="q" type="search" placeholder="찾기: 굴절, 전동기, 속력" autocomplete="off" aria-label="실험 찾기"></label>
-      <div class="sw" id="tabs" role="group" aria-label="과목"></div>
-    </div>
-    <div id="mp"><p class="mt">실험 목록을 불러오는 중이에요.</p></div>
-  </section>
+  </div>
+  <div id="view" hidden></div>
 </main>
 <script src="kit/flow.js"></script>
 <script src="kit/water.js"></script>
@@ -55,6 +61,7 @@
 <script src="III1/11/III1-11-scene.js"></script>
 <script src="III2/02/III2-02-model.js"></script>
 <script src="III2/02/III2-02-scene.js"></script>
+<script src="home-art.js"></script>
 <script src="home.js"></script>
 </body>
 </html>

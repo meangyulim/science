@@ -107,6 +107,20 @@ test('첫 화면의 장면과 공식 길은 있는 실험 · 있는 공식을 �
   for (const f of way) assert.ok(known.has(f), f);
 });
 
+test('첫 화면의 과목 문이 자료의 과목과 같고, 문마다 색과 그림이 있다', () => {
+  const s = text('home.js'), art = text('home-art.js'), want = [...read('concepts_2022.json').subjects, read('concepts_exam.json').subject].map(x => [x.id, x.name]);
+  const door = [...text('index.html').matchAll(/<a class="door" href="#(\w)" data-s="(\w)"><canvas[^>]*><\/canvas><h2>([^<]+)<\/h2>/g)];
+  assert.deepEqual(door.map(d => [d[1], d[3]]), want);
+  for (const d of door) assert.equal(d[1], d[2]);
+  assert.deepEqual([...s.matchAll(/^ {4}(\w): \{bg: '#/gm)].map(k => k[1]), want.map(w => w[0]), '과목의 색');
+  for (const [id] of want) assert.ok(new RegExp(`function ${id}\\(|const ${id} = `).test(art), `과목 그림 ${id}`);
+});
+
+test('모든 실험이 첫 화면의 과목 목록 어딘가에 나온다', () => {
+  const seen = new Set([...read('concepts_2022.json').subjects, read('concepts_exam.json').subject].flatMap(s => s.areas.flatMap(a => a.units.flatMap(u => u.labs || []))));
+  assert.deepEqual(labs.map(x => x.id).filter(i => !seen.has(i)), []);
+});
+
 /* ── 새 틀로 만든 실험 ── */
 const str = (v, m, n) => (typeof v === 'function' ? v(m) : Array.isArray(v) ? v[n] : v);
 const clean = (t, where) => {

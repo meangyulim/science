@@ -1,19 +1,52 @@
 /* 물리 실험실 첫 화면
-   1) 다섯 장면: 실험의 장면과 노선을 줄여서 그 자리에서 움직여 본다
-   2) 공식 지도 띠: 위에서 움직여 본 실험의 공식이 어디에서 나왔는지 노선으로 보여 준다
-   3) 실험 찾기: 실험을 「바꾸는 것 → 변하는 것」으로 보여 준다. 모든 과목은 분야별, 과목을 고르면 영역 · 성취기준별
-   이름과 차례는 data/labs.json, 성취기준마다 있는 실험과 만들 실험은 data/concepts_2022.json 에서 읽는다 */
+   1) 과목 문 다섯: 누르면 그 과목의 색으로 이어진 실험 목록이 열린다. 아래에서는 분야로도 들어간다
+   2) 움직여 보기: 분야마다 실험 하나의 장면과 노선을 줄여서 그 자리에서 움직여 본다
+   3) 공식의 길: 그 실험의 공식이 어디에서 나왔는지 노선으로 보여 준다
+   4) 목록: 실험을 「바꾸는 것 → 변하는 것」으로 보여 준다. 과목은 영역 · 성취기준별, 분야는 과목별, 찾기는 낱말로
+   주소: #M 과목, #M2 과목의 영역, #wave 분야. 이름과 차례는 data/labs.json · concepts_2022.json · concepts_exam.json 에서 읽는다 */
 (function () {
   'use strict';
-  const {$, el, esc, num, C, mount, Stage, Line} = Flow;
+  const {$, el, esc, num, C, mount, Stage, Line, still} = Flow;
   const get = f => fetch(`data/${f}.json`).then(r => { if (!r.ok) throw new Error(f); return r.json(); });
   const href = id => id.replace('-', '/') + '/';
   const keep = (k, v) => { try { sessionStorage.setItem(k, v); } catch (e) { /* 저장을 막은 브라우저 */ } };
   const kept = (s, k) => { try { return JSON.parse(window[s].getItem(k)); } catch (e) { return null; } };
-  const paint = c => `--f:${c[1]};--d:${c[0]};--p:${c[2]};--q:${c[3]}`;
-  let field = {}, labs = [], lab = new Map();
+  /* 과목의 색: bg 문의 바탕, t 글자, main · hot · shade 그림, soft 카드의 바탕, deep 카드의 진한 색, pop 카드에서 눈에 띄는 색 */
+  const DOOR = {
+    P: {bg: '#1f58d6', t: '#ffffff', main: '#ffffff', hot: '#ffd23f', shade: '#1746b3', soft: '#eaf1fe', deep: '#1b4bb8', pop: '#e0701c'},
+    M: {bg: '#ce460d', t: '#ffffff', main: '#ffffff', hot: '#ffd98a', shade: '#a93707', soft: '#fdeee6', deep: '#ad3a08', pop: '#1f58d6'},
+    E: {bg: '#6a41c8', t: '#ffffff', main: '#ffffff', hot: '#ffc247', shade: '#5330a5', soft: '#f2edfc', deep: '#5a35b0', pop: '#e0701c'},
+    G: {bg: '#15304e', t: '#ffffff', main: '#cfe3fb', hot: '#ff8a4c', shade: '#0d2239', soft: '#e9eef4', deep: '#1d4066', pop: '#d8531a'},
+    X: {bg: '#ffc928', t: '#2c2200', main: '#3a2c00', hot: '#d8361f', shade: '#f2b300', soft: '#fff6d8', deep: '#6a4d00', pop: '#d8361f'},
+  };
+  let field = {}, labs = [], lab = new Map(), subjects = [], home = new Map();
 
-  /* ── 1. 다섯 장면 ── */
+  /* ── 1. 과목 그림 ── */
+  const arts = new Map();
+  const near = new IntersectionObserver(es => es.forEach(e => { if (arts.has(e.target)) arts.get(e.target).see = e.isIntersecting; }), {rootMargin: '40px'});
+  /* 글이 그림 위에 있으면 top: 넓은 화면의 과목 문 */
+  const art = (c, id) => { arts.set(c, {id, see: false, top: () => !c.dataset.art && innerWidth >= 1000}); near.observe(c); };
+  function drawArt(c, a, t) {
+    const w = c.clientWidth, h = c.clientHeight, d = Math.min(2, devicePixelRatio || 1), W = Math.round(w * d), H = Math.round(h * d);
+    if (!w || !h || (still && a.w === w && a.h === h)) return;
+    if (c.width !== W || c.height !== H) { c.width = W; c.height = H; }
+    a.w = w;
+    a.h = h;
+    const g = c.getContext('2d'), s = a.top() ? g.createLinearGradient(0, 0, 0, h * .3 * d) : g.createLinearGradient(0, 0, w * .34 * d, 0);
+    g.setTransform(d, 0, 0, d, 0, 0);
+    g.clearRect(0, 0, w, h);
+    HomeArt[a.id](g, w, h, t, DOOR[a.id]);
+    /* 글 쪽 가장자리는 바탕으로 스며든다 */
+    s.addColorStop(0, '#000');
+    s.addColorStop(1, 'rgba(0,0,0,0)');
+    g.setTransform(1, 0, 0, 1, 0, 0);
+    g.globalCompositeOperation = 'destination-out';
+    g.fillStyle = s;
+    g.fillRect(0, 0, W, H);
+    g.globalCompositeOperation = 'source-over';
+  }
+
+  /* ── 2. 움직여 보기 ── */
   const warmer = (n, k, at) => ({at, n, u: '°C', c: C.plum, f: s => k * s.Q / 2.5, fmt: v => '+' + num(v), tag: () => ''});
   const TILE = {
     'A1-08': {s: {v: 20, h: 20}, ui: {ghost: 1, level: 1}, l: [['v', 'R']], pick: n => ({v: n.v, R: {...n.R, at: [1, 0]}, t: {...n.t, at: [2, 0]}})},
@@ -22,36 +55,49 @@
     'III1-11': {s: {x: -1.5, lam: 2}, ui: {k: 1, len: 1, more: 1, map: 1, res: 1}, l: [['x', 'dl'], ['dl', 'A']], pick: n => ({x: n.x, dl: {...n.dl, at: [1, 0]}, A: {...n.A, at: [2, 0]}})},
     'III2-02': {s: {E: 1.8, n: 60, W: 2.3}, ui: {}, l: [['E', 'hf'], ['hf', 'N']], pick: n => ({E: n.E, hf: {...n.hf, at: [1, 0], n: '광자 하나', tag: () => ''}, N: {...n.N, at: [2, 0], n: '나오는 전자', tag: () => ''}})},
   };
-  const tiles = [];
+  const tiles = new Map();
+  let now = '';
   function tile(id) {
-    const o = TILE[id], X = Flow.lab[id].parts[0], x = lab.get(id), F = field[x.f];
+    const o = TILE[id], X = Flow.lab[id].parts[0], x = lab.get(id);
     const m = mount({...X, n: o.pick(X.n), l: o.l, fork: 0, flow: 0, cols: ''}, {s: o.s});
     m.ui = {...o.ui};
     m.act = o.l[0][0];
     if (X.enter) X.enter(m, {});
-    const box = el('section', {class: 'tl', style: `--f:${F.c[0]}`}), sc = el('div', {class: 'sc'});
+    const box = el('div', {class: 'tl'}), sc = el('div', {class: 'sc'});
     const cv = el('canvas', {role: 'img', 'aria-label': `${x.name} 장면`});
-    const ask = el('a', {class: 'qa', href: href(id)}, `<span>${F.name}</span><h2>${esc(x.ask)}</h2>`);
+    const ask = el('a', {class: 'qa', href: href(id)}, `<h3>${esc(x.ask)}</h3>`);
     const line = el('div', {class: 'ch'}), go = el('a', {class: 'go', href: href(id), 'aria-label': `${x.ask} 하나씩 알아보기`}, '왜 그럴까요?');
     sc.append(cv, ask);
     box.append(sc, line, go);
     $('tls').append(box);
-    const t = {m, see: false, draw: Stage(cv, m, {area: (w, h) => ({x0: 0, y0: ask.offsetTop + ask.offsetHeight + (w < 520 ? 8 : 4), x1: w, y1: h})}), line: Line(line, m, {flat: 1, pre: 'h-' + id, touch: k => X.touch && X.touch(m, k)})};
+    const t = {m, box, see: false, draw: Stage(cv, m, {area: (w, h) => ({x0: 0, y0: ask.offsetTop + ask.offsetHeight + (w < 520 ? 8 : 4), x1: w, y1: h})}), line: Line(line, m, {flat: 1, pre: 'h-' + id, touch: k => X.touch && X.touch(m, k)})};
     /* 손잡이가 아닌 곳을 누르면 그 실험으로 간다 */
     let press = false;
     cv.addEventListener('pointerdown', () => { press = !m.hold; });
     cv.addEventListener('click', () => { if (press && !m.used) location.href = href(id); m.used = false; });
     cv.style.cursor = 'pointer';
     new IntersectionObserver(e => { t.see = e[0].isIntersecting; }, {rootMargin: '60px'}).observe(cv);
-    tiles.push(t);
     t.line.paint();
+    return t;
+  }
+  /* 분야 하나를 고르면 장면과 공식의 길이 함께 바뀐다 */
+  function play(f) {
+    const id = Object.keys(TILE).find(i => lab.get(i).f === f);
+    if (!id) return;
+    now = f;
+    if (!tiles.has(id)) tiles.set(id, tile(id));
+    tiles.forEach((t, k) => { t.box.hidden = k !== id; });
+    tiles.get(id).line.layout();
+    [...$('fs').children].forEach(b => b.setAttribute('aria-pressed', b.dataset.f === f));
+    $('fm').style.cssText = `--q:${field[f].c[3]}`;
+    if (ways) { way = trace(ways, ROUTE.find(r => r[1] === id)[0]); drawWay(); }
   }
 
-  /* ── 2. 공식 지도 띠: 공식 하나가 나오기까지의 길 ── */
-  const ROUTE = [['A1.range', '공이 날아간 거리'], ['B2.rail', '막대를 막는 힘'], ['I2.isobaric', '기체에 준 열'], ['III1.interf', '두 소리의 간섭'], ['III2.stop', '튀어나온 전자']];
+  /* ── 3. 공식의 길: 공식 하나가 나오기까지. [공식, 그 공식을 쓰는 실험] ── */
+  const ROUTE = [['A1.range', 'A1-08'], ['B2.rail', 'B2-11'], ['I2.isobaric', 'A2-09'], ['III1.interf', 'III1-11'], ['III2.stop', 'III2-02']];
   /* 공식의 분야(formulas.json 의 field) → 색. 없는 것은 역학 */
   const HUE = {thermo: 'heat', wave: 'wave', relativity: 'modern', quantum: 'modern', electric: 'em', circuit: 'em', magnetic: 'em'};
-  let way = null, at = 0;
+  let ways = null, way = null;
   /* id 로 이어지는 공식들과 선. 다른 공식을 거쳐 가는 길이 있으면 지름길은 뺀다 */
   function trace(D, id) {
     const up = new Set([id]);
@@ -112,170 +158,153 @@
       + [...n.values()].sort((a, b) => a.no - b.no).map(o => `<a class="s${o.base ? ' base' : ''}${o.far ? '' : ' end'}" href="formulas/#f=${o.id}" style="--c:${o.c[1]};--d:${o.c[0]};left:${X(o)}px;top:${Y(o)}px;${wide ? `width:${wideName(o)}px;margin-left:${-wideName(o) / 2}px;` : ''}animation-delay:${late(o)}"><i></i><span${wide ? '' : ` style="margin-left:${(way.wide - o.tr) * 26 + (o.far ? 14 : 10)}px"`}>${esc(o.name)}</span></a>`).join('');
   }
   function setWay() {
-    const go = (D, i) => {
-      at = i;
-      way = trace(D, ROUTE[i][0]);
-      [...$('pk').children].forEach((b, k) => b.setAttribute('aria-pressed', k === i));
-      drawWay();
-    };
-    const near = new IntersectionObserver(e => {
+    const close = new IntersectionObserver(e => {
       if (!e[0].isIntersecting) return;
-      near.disconnect();
-      get('formulas').then(D => {
-        $('fmc').textContent = `공식 ${D.nodes.length}개가`;
-        ROUTE.forEach(([, t], i) => { const b = el('button', {type: 'button'}, t); b.onclick = () => go(D, i); $('pk').append(b); });
-        go(D, at);
-      }).catch(() => {});
+      close.disconnect();
+      get('formulas').then(D => { ways = D; play(now); }).catch(() => {});
     }, {rootMargin: '500px'});
-    near.observe($('net'));
+    close.observe($('fm'));
     let w = 0;
     new ResizeObserver(() => { if (Math.abs($('net').clientWidth - w) > 1) { w = $('net').clientWidth; drawWay(); } }).observe($('net'));
   }
 
-  /* ── 3. 실험 찾기 ── */
-  const TABS = [['A', '모든 과목'], ['P', '물리학'], ['M', '역학과 에너지'], ['E', '전자기와 양자'], ['G', '고급 물리학'], ['X', '임용 물리']];
-  let tab = 'A', full = {}, fold = {}, subjects = null, plan = new Map(), home = new Map();
+  /* ── 4. 목록 ── */
   const done = () => kept('localStorage', 'physics.done') || {};
-  const per = () => (innerWidth < 600 ? 2 : innerWidth < 1000 ? 5 : innerWidth < 1200 ? 6 : 7);
+  const per = () => (innerWidth < 600 ? 2 : innerWidth < 1000 ? 4 : innerWidth < 1200 ? 5 : innerWidth < 1500 ? 6 : 7);
   const norm = s => s.toLowerCase().replace(/[\s·,:()[\]]/g, '');
-  const card = (x, D) => `<li style="${paint(field[x.f].c)}"${D[x.id] ? ' class="done"' : ''}><a href="${href(x.id)}"><canvas data-id="${x.id}" aria-hidden="true"></canvas><i></i><span>${esc(x.from)}</span><b>${esc(x.to)}</b><small>${esc(x.name)}${D[x.id] ? '<span class="sr"> (끝까지 해 봄)</span>' : ''}</small></a></li>`;
-
-  /* 모든 과목: 분야마다 노선 하나 */
-  function byField(D) {
-    const n = per(), first = innerWidth < 600 ? 4 : n;
-    return Object.entries(field).map(([k, F]) => {
-      const all = labs.filter(x => x.f === k), open = full[k] || all.length <= first, L = open ? all : all.slice(0, first);
-      return `<section class="rw" style="${paint(F.c)}" aria-label="${F.name}"><h3>${F.name} <small>${all.length}</small></h3><ol style="--n:${n}"${open ? '' : ' class="go-on"'}>${L.map(x => card(x, D)).join('')}</ol>`
-        + (all.length > first ? `<button type="button" class="mr" data-k="${k}" aria-expanded="${!!full[k]}">${full[k] ? '접기' : `${F.name} ${all.length - first}개 더 보기`}</button>` : '') + '</section>';
-    }).join('') + (subjects ? `<p class="mt">${covered(subjects.filter(s => s.id !== 'X').flatMap(s => s.areas), '2022 개정 성취기준')} ${subjects.some(s => s.areas.some(hasPlan)) ? '과목을 고르면 앞으로 만들 실험까지 볼 수 있어요.' : '과목을 고르면 단원마다 모아 볼 수 있어요.'}</p>` : '');
+  const all = s => s.areas.flatMap(a => a.units.flatMap(u => u.labs));
+  /* 카드 하나. hue 가 있으면 과목의 색, 없으면 분야의 색 */
+  function card(id, D, hue) {
+    const x = lab.get(id), c = field[x.f].c, [soft, deep, pop] = hue ? [hue.soft, hue.deep, hue.pop] : [c[3], c[0], x.f === 'mech' || x.f === 'heat' ? C.blue : '#e0701c'];
+    return `<li style="--q:${soft};--d:${deep}"${D[id] ? ' class="done"' : ''}><a href="${href(id)}"><canvas data-id="${id}" data-ink="${deep}" data-hot="${pop}" aria-hidden="true"></canvas><span>${esc(x.from)}</span><b>${esc(x.to)}</b><small>${esc(x.name)}${D[id] ? '<span class="sr"> (끝까지 해 봄)</span>' : ''}</small></a></li>`;
   }
+  /* 묶음 하나: 카드 수만큼 자리를 차지해서 작은 묶음은 옆으로 이어 붙는다 */
+  const pack = (L, D, hue, head = '') => { const k = Math.min(L.length, per()); return `<section class="un" style="--k:${k}">${head}<ol>${L.map(i => card(i, D, hue)).join('')}</ol></section>`; };
+  const group = (id, name, n, html) => `<section class="ar"${id ? ` id="${id}"` : ''}><h2>${name} <small>${n}편</small></h2><div class="us" style="--n:${per()}">${html}</div>`;
+  const other = id => `<nav class="ot" aria-label="다른 과목">${subjects.map(s => `<a href="#${s.id}"${s.id === id ? ' aria-current="page"' : ''} style="--b:${DOOR[s.id].bg};--t:${DOOR[s.id].t}">${s.name}</a>`).join('')}</nav>`;
 
-  const hasPlan = a => a.units.some(u => u.plan.length);
-  /* 성취기준 가운데 실험이 있는 것의 수 */
-  function covered(areas, name) {
-    const U = areas.flatMap(a => a.units), k = U.filter(u => u.labs.length).length;
-    return k === U.length ? `${name} ${U.length}개에 모두 실험이 있어요.` : `${name} ${U.length}개 가운데 ${k}개에 실험이 있어요.`;
-  }
-
-  /* 만들 실험: 이름 대신 질문을 앞에 보여 준다 */
-  const ask = x => `<li><p>${esc(x.ask)}</p><small>${esc(x.name)}</small>${x.formulas.length ? `<a href="formulas/#f=${x.formulas[0]}" aria-label="${esc(x.name)} 공식 보기">공식 보기</a>` : ''}</li>`;
-  const std = u => `<h4>${u.std ? `<small>${esc(u.std)}</small>` : ''}${esc(u.name)}</h4>`;
-
-  /* 과목 하나: 영역마다 노선 하나, 성취기준(임용 물리는 단원)마다 작은 이름표 */
+  /* 과목 하나: 영역마다 한 묶음, 그 안에서 성취기준(임용 물리는 단원)마다 */
   function bySubject(s, D) {
-    const n = per(), G = s.id === 'G', X = s.id === 'X', L = s.areas.flatMap(a => a.units.flatMap(u => u.labs)), old = L.filter(c => home.get(c).s !== s).length;
-    const intro = (X ? `대학 수준으로 다루는 실험 ${L.length}개가 있어요. 앞 과목에서 본 것을 끝까지 계산해 봐요.` : G ? `새 실험 ${L.length - old}개와 앞 과목에서 이어서 쓰는 실험 ${old}개가 있어요.` : covered(s.areas, `${s.name} 성취기준`)) + (s.areas.some(hasPlan) ? ' 앞으로 만들 실험은 영역마다 아래에 적어 두었어요.' : '');
-    return `<p class="mt top">${intro}</p>` + s.areas.map(a => {
-      const F = field[a.f], have = a.units.filter(u => u.labs.length), soon = a.units.filter(u => u.plan.length);
-      const nh = have.reduce((v, u) => v + u.labs.length, 0), ns = soon.reduce((v, u) => v + u.plan.length, 0);
-      const also = [...new Set(a.units.flatMap(u => u.also))].filter(c => !a.units.some(u => u.labs.includes(c)));
-      return `<section class="rw" id="${a.id}" style="${paint(F.c)}"><h3>${esc(a.name)} <small>${nh ? `실험 ${nh}` : '실험을 만들고 있어요'}</small></h3>`
-        + (have.length ? `<div class="gs">${have.map(u => { const k = Math.min(u.labs.length, n); return `<section style="width:${100 * k / n}%">${std(u)}<ol style="--n:${k}">${u.labs.map(c => card(lab.get(c), D)).join('')}</ol></section>`; }).join('')}</div>` : '')
-        + (also.length ? `<p class="as"><span>${X ? '먼저' : '함께'} 보면 좋은 실험</span> ${also.map(c => `<a href="${href(c)}">${esc(lab.get(c).name)}</a>`).join(' ')}</p>` : '')
-        + (soon.length ? `<details class="sn" data-k="${a.id}"${fold[a.id] ?? (G || X || !have.length || innerWidth >= 1000) ? ' open' : ''}><summary>만들 실험 ${ns}개</summary><div class="qs">${soon.map(u => `<section>${std(u)}<ul>${u.plan.map(ask).join('')}</ul></section>`).join('')}</div></details>` : '') + '</section>';
-    }).join('');
+    const hue = DOOR[s.id], L = all(s), old = L.filter(c => home.get(c).s !== s).length;
+    const say = `실험 ${L.length}편` + (s.id === 'X' ? '. 앞 과목에서 본 것을 끝까지 계산해 봐요.' : old ? `, 그 가운데 ${old}편은 앞 과목에서 이어서 써요.` : '');
+    return `<div class="band" style="--b:${hue.bg};--t:${hue.t}"><canvas data-art="${s.id}" aria-hidden="true"></canvas><h1>${s.name}</h1><p>${say}</p><nav class="jp" aria-label="영역">${s.areas.map(a => `<a href="#${a.id}">${esc(a.name)}</a>`).join('')}</nav></div>`
+      + s.areas.map(a => {
+        const U = a.units.filter(u => u.labs.length), also = [...new Set(a.units.flatMap(u => u.also))].filter(c => !a.units.some(u => u.labs.includes(c)));
+        return group(a.id, esc(a.name), U.reduce((n, u) => n + u.labs.length, 0), U.map(u => pack(u.labs, D, hue, `<h3>${esc(u.name)}${u.std ? ` <small>${esc(u.std)}</small>` : ''}</h3>`)).join(''))
+          + (also.length ? `<p class="as"><span>${s.id === 'X' ? '먼저' : '함께'} 보면 좋은 실험</span> ${also.map(c => `<a href="${href(c)}">${esc(lab.get(c).name)}</a>`).join(' ')}</p>` : '') + '</section>';
+      }).join('') + other(s.id);
   }
-
+  /* 분야 하나: 과목마다 한 묶음. 여러 과목에서 쓰는 실험은 처음 나오는 과목에 둔다 */
+  function byField(f, D) {
+    const F = field[f], L = labs.filter(x => x.f === f);
+    return `<div class="band flat" style="--b:${F.c[0]};--t:#fff"><h1>${F.name}</h1><p>실험 ${L.length}편</p><nav class="jp" aria-label="분야">${Object.entries(field).filter(([k]) => k !== f).map(([k, o]) => `<a href="#${k}">${o.name}</a>`).join('')}</nav></div>`
+      + subjects.map(s => { const M = L.filter(x => (home.get(x.id) || {}).s === s).map(x => x.id); return M.length ? group('', s.name, M.length, pack(M, D)) + '</section>' : ''; }).join('') + other('');
+  }
   /* 낱말로 찾기 */
   function byWord(q, D) {
     const place = id => { const p = home.get(id); return p ? `${p.s.name} ${p.a.name} ${p.u.name} ${p.u.std || ''} ${p.u.text || ''}` : ''; };
-    const words = x => norm(`${x.id} ${x.name} ${x.from || ''} ${x.to || ''} ${x.ask} ${x.f ? field[x.f].name : ''} ${place(x.id)}`);
-    const have = labs.filter(x => words(x).includes(q)), soon = [...plan.values()].filter(x => words(x).includes(q));
-    if (!have.length && !soon.length) return '<p class="mt">찾는 실험이 없어요. 다른 낱말로 찾아보세요.</p>';
-    return `<section class="rw loose" style="${paint(['#23303b', '#8b97a2', '#e4eaee', '#f4f7f9'])}"><h3>${have.length ? `실험 ${have.length}개를 찾았어요` : '아직 만들지 않은 실험이에요'}</h3>`
-      + (have.length ? `<ol style="--n:${per()}">${have.map(x => card(x, D)).join('')}</ol>` : '')
-      + (soon.length ? `<details class="sn"${have.length > 3 ? '' : ' open'}><summary>만들 실험 ${soon.length}개</summary><div class="qs one"><ul>${soon.map(ask).join('')}</ul></div></details>` : '') + '</section>';
+    /* 실험의 이름과 질문이 맞는 것이 먼저, 단원이나 성취기준이 맞는 것이 다음 */
+    const k = norm(q), hit = x => (norm(`${x.id} ${x.name} ${x.from} ${x.to} ${x.ask}`).includes(k) ? 1 : norm(`${field[x.f].name} ${place(x.id)}`).includes(k) ? 2 : 0);
+    const L = [1, 2].flatMap(n => labs.filter(x => hit(x) === n)).map(x => x.id);
+    return L.length ? group('', `「${esc(q)}」 실험`, L.length, pack(L, D)) + '</section>' : '<p class="mt">찾는 실험이 없어요. 다른 낱말로 찾아보세요.</p>';
   }
 
-  let seen = null;
-  function list() {
-    const q = norm($('q').value), D = done(), s = subjects && subjects.find(x => x.id === tab);
-    $('mp').innerHTML = (q ? byWord(q, D) : s ? bySubject(s, D) : byField(D)) + (Object.keys(D).length ? '<p class="mt">색으로 채운 동그라미는 끝까지 해 본 실험이에요.</p>' : '');
-    [...$('tabs').children].forEach(b => b.setAttribute('aria-pressed', !q && b.dataset.t === tab));
-    /* 그림은 화면에 가까워졌을 때 그린다 */
-    if (seen) seen.disconnect();
-    seen = new IntersectionObserver(es => es.forEach(e => {
-      if (!e.isIntersecting) return;
-      const c = e.target, x = lab.get(c.dataset.id);
-      seen.unobserve(c);
-      Flow.fig(c, x.id, {ink: field[x.f].c[0], hot: x.f === 'mech' || x.f === 'heat' ? C.blue : '#e0701c'});
-    }), {rootMargin: '300px'});
-    $('mp').querySelectorAll('canvas').forEach(c => seen.observe(c));
-  }
-  function choose(t) { tab = t; $('q').value = ''; list(); }
+  /* 그림은 화면에 가까워졌을 때 그린다 */
+  const figs = new IntersectionObserver(es => es.forEach(e => {
+    if (!e.isIntersecting) return;
+    figs.unobserve(e.target);
+    const c = e.target.dataset;
+    Flow.fig(e.target, c.id, {ink: c.ink, hot: c.hot});
+  }), {rootMargin: '300px'});
 
-  /* 실험의 자리: 과목 → 영역 → 성취기준. labs 는 있는 실험, plan 은 만들 실험(고급 물리학의 이름과 질문은 concepts_advanced.json). 임용 물리는 concepts_exam.json 의 단원을 따른다 */
-  function place(T, adv, exam, areas) {
-    const more = new Map(adv.concepts.map(c => [c.id, {name: c.concept.split(':')[0], ask: c.question}]));
-    const ok = L => (L || []).filter(c => lab.has(c));
-    subjects = [...T.subjects, exam.subject].map(s => ({...s, areas: s.areas.map(a => ({...a, f: areas[a.id] || 'mech', units: a.units.map(u => ({...u, labs: ok(u.labs), also: ok(u.also),
-      plan: (u.plan || []).filter(x => !lab.has(x.id)).map(x => ({formulas: adv.formula[x.id] ? [adv.formula[x.id]] : [], ...more.get(x.id), ...x}))}))}))}));
-    for (const s of subjects) for (const a of s.areas) for (const u of a.units) {
-      for (const x of u.plan) { plan.set(x.id, x); home.set(x.id, {s, a, u}); }
-      for (const c of u.labs) if (!home.has(c)) home.set(c, {s, a, u});
+  /* 주소가 가리키는 곳. 모르는 주소(예전의 #find 등)는 첫 화면 */
+  const at = () => { const h = location.hash.slice(1), m = /^([PMEGX])([1-9]?)$/.exec(h); return m ? {s: subjects.find(s => s.id === m[1]), a: m[2] && h} : field[h] ? {f: h} : {}; };
+  let shown = '';
+  function show(again) {
+    const q = $('q').value.trim(), P = at(), key = q ? 'q:' + q : P.s ? P.s.id : P.f || '';
+    if (key !== shown || again) {
+      shown = key;
+      const D = key && done();
+      arts.forEach((a, c) => { if (c.dataset.art) { near.unobserve(c); arts.delete(c); } });
+      figs.disconnect();
+      $('view').innerHTML = key ? (q ? byWord(q, D) : P.s ? bySubject(P.s, D) : byField(P.f, D)) + (Object.keys(D).length ? '<p class="mt dn">체크 표시는 끝까지 해 본 실험이에요.</p>' : '') : '';
+      $('view').hidden = !key;
+      $('home').hidden = !!key;
+      $('view').querySelectorAll('canvas[data-id]').forEach(c => figs.observe(c));
+      $('view').querySelectorAll('canvas[data-art]').forEach(c => art(c, c.dataset.art));
+      document.title = (q ? `「${q}」 찾기 · ` : P.s ? P.s.name + ' · ' : P.f ? field[P.f].name + ' · ' : '') + '물리 실험실';
+      if (!key) tiles.forEach(t => { if (!t.box.hidden) t.line.layout(); });
     }
+    return P;
   }
-
-  /* 주소: #find 실험 찾기, #M 과목, #M2 과목의 영역, #X1 임용 물리의 영역 */
-  function fromHash() {
-    const h = /^#(?:find|([PMEGX])([1-9]?))$/.exec(location.hash);
-    if (!h) return false;
-    if (h[1]) choose(h[1]);
-    const to = (h[2] && $(h[1] + h[2])) || $('find');
-    to.scrollIntoView();
-    document.fonts.ready.then(() => to.scrollIntoView());
-    return true;
-  }
+  const go = P => { const to = P.a && !$('q').value && $(P.a); if (to) to.scrollIntoView(); else scrollTo(0, 0); };
 
   /* ── 시작 ── */
-  get('labs').then(d => {
+  document.querySelectorAll('.door').forEach(d => { const o = DOOR[d.dataset.s]; d.style.cssText = `--b:${o.bg};--t:${o.t}`; art(d.querySelector('canvas'), d.dataset.s); });
+  let last = 0, clock = 2.6;
+  const frame = n => {
+    const e = Math.min(.05, (n - last) / 1000 || 0);
+    last = n;
+    if (!still) clock += e;
+    arts.forEach((a, c) => { if (a.see) drawArt(c, a, clock); });
+    /* 화면에 보이는 장면만 움직인다 */
+    tiles.forEach(t => { if (t.see && !t.box.hidden) { t.m.tick(e); t.draw(); t.line.paint(); } });
+    requestAnimationFrame(frame);
+  };
+  requestAnimationFrame(frame);
+
+  Promise.all(['labs', 'concepts_2022', 'concepts_exam'].map(get)).then(([d, T, exam]) => {
     field = d.fields;
     labs = d.labs;
     lab = new Map(labs.map(x => [x.id, x]));
-    const was = kept('sessionStorage', 'physics.home') || {};
-    tab = was.tab || 'A';
-    full = was.full || {};
-    fold = was.fold || {};
-    $('q').value = was.q || '';
-    TABS.forEach(([t, n]) => { const b = el('button', {type: 'button', 'data-t': t}, n); b.onclick = () => choose(t); $('tabs').append(b); });
-    Object.keys(TILE).forEach(tile);
-    setWay();
-    list();
-    const rest = Promise.all(['concepts_2022', 'concepts_advanced', 'concepts_exam'].map(get)).then(([T, adv, exam]) => { place(T, adv, exam, d.areas); list(); });
-
-    /* 실험을 보고 돌아오면 보던 자리로 */
-    if ('scrollRestoration' in history) history.scrollRestoration = 'manual';
-    const nav = performance.getEntriesByType('navigation')[0], y = (nav && nav.type !== 'navigate') || document.referrer.startsWith(new URL('.', location.href)) ? was.y || 0 : 0;
-    const back = () => { if (!location.hash || !fromHash()) scrollTo(0, y); };
-    back();
-    rest.then(back, () => {});
-    addEventListener('pagehide', () => keep('physics.home', JSON.stringify({tab, full, fold, q: $('q').value, y: scrollY})));
-    addEventListener('pageshow', e => { if (e.persisted) list(); });
-    addEventListener('hashchange', fromHash);
-    $('q').addEventListener('input', list);
-    $('mp').addEventListener('toggle', e => { if (e.target.dataset.k) fold[e.target.dataset.k] = e.target.open; }, true);
-    $('mp').addEventListener('click', e => {
-      const b = e.target.closest('.mr');
-      if (!b) return;
-      const k = b.dataset.k, top = b.getBoundingClientRect().top;
-      full[k] = !full[k];
-      list();
-      const again = $('mp').querySelector(`.mr[data-k="${k}"]`);
-      again.focus({preventScroll: true});
-      if (!full[k]) scrollBy(0, again.getBoundingClientRect().top - top);
+    const ok = L => (L || []).filter(c => lab.has(c));
+    subjects = [...T.subjects, exam.subject].map(s => ({...s, areas: s.areas.map(a => ({...a, units: a.units.map(u => ({...u, labs: ok(u.labs), also: ok(u.also)}))}))}));
+    for (const s of subjects) for (const a of s.areas) for (const u of a.units) for (const c of u.labs) if (!home.has(c)) home.set(c, {s, a, u});
+    subjects.forEach(s => {
+      const b = $('doors').querySelector(`[data-s="${s.id}"]`);
+      b.querySelector('p').innerHTML = s.areas.map(a => `<span>${esc(a.name)}</span>`).join('');
+      b.querySelector('small').textContent = `${all(s).length}편`;
     });
-    let w = innerWidth;
-    addEventListener('resize', () => { if (innerWidth !== w) { w = innerWidth; list(); } });
-    document.fonts.ready.then(() => tiles.forEach(t => t.line.layout()));
+    $('q').placeholder = `실험 ${labs.length}편에서 찾기: 굴절, 전동기`;
+    Object.entries(field).forEach(([k, F]) => {
+      $('fl').append(el('a', {href: '#' + k, style: `--q:${F.c[3]};--d:${F.c[0]}`}, `${F.name} <small>${labs.filter(x => x.f === k).length}</small>`));
+      const b = el('button', {type: 'button', 'data-f': k}, F.name);
+      b.onclick = () => play(k);
+      $('fs').append(b);
+    });
 
-    /* 화면에 보이는 장면만 움직인다 */
-    let last = 0;
-    const frame = n => {
-      const e = Math.min(.05, (n - last) / 1000 || 0);
-      last = n;
-      for (const t of tiles) if (t.see) { t.m.tick(e); t.draw(); t.line.paint(); }
-      requestAnimationFrame(frame);
-    };
-    requestAnimationFrame(frame);
-  }).catch(() => { $('mp').innerHTML = '<p class="mt">실험 목록을 불러오지 못했어요. 인터넷 연결을 확인하고 새로고침해 주세요.</p>'; });
+    /* 실험을 보고 돌아오면 보던 목록의 보던 자리로 */
+    const was = kept('sessionStorage', 'physics.home') || {}, nav = performance.getEntriesByType('navigation')[0];
+    const back = (nav && nav.type !== 'navigate') || document.referrer.startsWith(new URL('.', location.href));
+    if ('scrollRestoration' in history) history.scrollRestoration = 'manual';
+    if (back && was.view && !location.hash) history.replaceState(null, '', was.view);
+    const same = back && was.view === location.hash;
+    if (same) $('q').value = was.q || '';
+    play(field[was.play] ? was.play : Object.keys(field)[0]);
+    setWay();
+    const land = () => { const P = show(); if (same) scrollTo(0, was.y || 0); else go(P); };
+    land();
+    /* 글꼴이 오거나 브라우저가 주소의 자리로 옮긴 뒤에도 제자리로. 먼저 만지기 시작했으면 그대로 둔다 */
+    let free = true;
+    ['wheel', 'touchstart', 'pointerdown', 'keydown'].forEach(t => addEventListener(t, () => { free = false; }, {once: true, passive: true}));
+    const again = () => { if (free) land(); };
+    document.fonts.ready.then(() => { tiles.forEach(t => t.line.layout()); again(); });
+    const loaded = () => { again(); requestAnimationFrame(() => requestAnimationFrame(again)); };
+    if (document.readyState === 'complete') loaded(); else addEventListener('load', loaded);
+
+    addEventListener('pagehide', () => keep('physics.home', JSON.stringify({view: location.hash, q: $('q').value, y: scrollY, play: now})));
+    addEventListener('pageshow', e => { if (e.persisted) show(1); });
+    addEventListener('hashchange', () => { $('q').value = ''; go(show()); });
+    /* 찾기를 시작한 자리로 되돌아올 수 있게 적어 둔다 */
+    let y = 0;
+    $('q').addEventListener('input', () => {
+      if (!shown.startsWith('q:')) y = scrollY;
+      show();
+      scrollTo(0, $('q').value.trim() ? 0 : y);
+    });
+    /* 지금 있는 과목을 다시 누르면 맨 위로 */
+    document.addEventListener('click', e => { const a = e.target.closest('a[href^="#"]'); if (a && (a.getAttribute('href') === location.hash || (a.getAttribute('href') === '#' && !location.hash))) { e.preventDefault(); $('q').value = ''; go(show()); } });
+    let w = innerWidth;
+    addEventListener('resize', () => { if (innerWidth !== w) { w = innerWidth; show(1); } });
+  }).catch(() => { $('home').hidden = true; $('view').hidden = false; $('view').innerHTML = '<p class="mt">실험 목록을 불러오지 못했어요. 인터넷 연결을 확인하고 새로고침해 주세요.</p>'; });
 })();

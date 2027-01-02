@@ -152,7 +152,7 @@
       q.addColorStop(0, 'rgba(255,255,255,0)');
       q.addColorStop(1, 'rgba(255,255,255,.84)');
       g.fillStyle = q;
-      g.fillRect(small ? 0 : A.x0 - 10, yp, w, h - yp);
+      g.fillRect(small ? 0 : A.x0 - 10, yp, w + 10, h - yp);
       /* 자리마다의 소리 크기 */
       if (ui.map) {
         const y = yp + (small ? 33 : 47), H = small ? 9 : 13, n = 170, right = s.x > .3;
